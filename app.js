@@ -1418,6 +1418,8 @@ async function getProfile(userId){
   },0);
 }
 
+const VOLUNTEER_WORKLOAD_COLUMNS = 'source_pid,display_name,community,anchor_status,house_count,review_count,cross_community_count';
+
 function renderVolunteerRowsV2116(rows){
   return (rows||[]).map(v=>`<tr><td><strong>${esc(v.display_name||'ไม่ระบุ')}</strong></td><td>${esc(v.community||'—')}</td><td>${esc(anchorLabel(v.anchor_status))}</td><td>${num(v.house_count)}</td><td class="${Number(v.review_count)>0?'warn':'good'}">${num(v.review_count)}</td><td>${num(v.cross_community_count)}</td></tr>`).join('') || '<tr><td colspan="6">ไม่พบข้อมูล อสม. ตามสิทธิ์</td></tr>';
 }
@@ -1430,7 +1432,7 @@ async function ensureAdminVolunteerRowsV2116(){
   adminVolunteerRowsPromiseV2116=(async()=>{
     const rows=await safePortalQueryV2029(
       'admin volunteer workload lazy',
-      sharedCall('admin-volunteer-workload-v2116',async()=>await supabase.from('volunteer_workload').select('*').order('community').order('display_name'),300000),
+      sharedCall('admin-volunteer-workload-v2116',async()=>await supabase.from('volunteer_workload').select(VOLUNTEER_WORKLOAD_COLUMNS).order('community').order('display_name'),300000),
       []
     );
     if(currentProfile?.role!=='admin')return [];
@@ -1522,7 +1524,7 @@ async function loadPortal(session, requestId){
     const houseKey=`my-household-cards-v2039:${profile.user_id}:${profile.volunteer_pid||''}`;
     const housePromise=profile.volunteer_pid!=null?safePortalQueryV2029('my houses',sharedCall(houseKey,()=>supabase.rpc('my_household_cards_v1860'),HOUSEHOLD_CACHE_MS_V2039),[]):Promise.resolve([]);
     if(profile.role==='staff'){
-const workloadQuery=supabase.from('volunteer_workload').select('*').eq('community',profile.community);
+const workloadQuery=supabase.from('volunteer_workload').select(VOLUNTEER_WORKLOAD_COLUMNS).eq('community',profile.community);
  const [masterResult,directHouses,fastResult,houseResult,volunteerResult]=await Promise.all([
    safePortalQueryV2029('staff community master',masterQuery,fallbackMaster),
    housePromise,
