@@ -33,10 +33,11 @@ export async function openAdminMemberWorklistV2215(ctx){
          :'');
      const canCancel=r.linked_person_id==null&&!['completed','cancelled','field','exception'].includes(state);
      const note=[r.jhcis_verification_note,r.review_note].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(' · ');
-     return '<article class="phc190-request" data-work-id="'+esc(r.id)+'">'+
+     const correction=state==='correction';
+     return '<article class="phc190-request'+(correction?' field-returned':'')+'" data-work-id="'+esc(r.id)+'">'+
        '<strong>'+esc(r.full_name)+'</strong><small>บ้าน '+esc(r.house_no||'—')+' หมู่ '+esc(r.moo||'—')+' · '+esc(r.community||'ยังไม่ระบุ')+
        ' · '+esc(r.masked_citizen_id)+' · เกิด '+esc(fmt(r.birth_date))+'</small>'+
-       '<span class="phc190-status '+esc(state==='completed'?'verified':'pending')+'">'+esc(names[state]||state)+'</span>'+
+       '<span class="phc190-status '+esc(state==='completed'?'verified':correction?'needs_correction':'pending')+'">'+esc(names[state]||state)+'</span>'+
        '<small>ผู้แจ้ง: '+esc(r.requester_name||'ไม่ระบุ')+' · '+esc(r.requester_community||'—')+'</small>'+
        '<small>PID: '+esc(r.linked_person_id??'ยังไม่เชื่อม')+' · สมาชิกอยู่ในบ้าน: '+(r.roster_found?'ใช่':'ยังไม่ยืนยัน')+
        ' · บัญชีผู้รับผิดชอบ: '+(r.owner_account_ready?'พร้อม':'ต้องตรวจ')+'</small>'+

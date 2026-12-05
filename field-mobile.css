@@ -29,3 +29,5 @@
  .hq31-member summary :is(small,strong),.hq31-member-status{font-size:16px}
  .nf-overlay .nf-warn:not(:empty),.nf-overlay .nf-error:not(:empty){padding:12px;color:#702909;background:#fff0d5;font-size:16px}
 }
+.field-returned{border-inline-start:5px solid #a04b09!important;background:#fff3e5!important}
+.field-returned .phc190-status{color:#713300;background:#ffe1bc}

@@ -1252,6 +1252,12 @@ async function fetchCommunityHouses(community){
   }return rows;
 }
 
+document.addEventListener('phc:open-community-map',async()=>{
+ const workspace=$('#community-workspace');
+ const openButtons=[...document.querySelectorAll('#community-body [data-community-open]')];
+ if(workspace.hidden&&openButtons.length===1)await openCommunity(Number(openButtons[0].dataset.communityOpen));
+ if(!workspace.hidden)document.dispatchEvent(new Event('phc:show-community-map'));
+});
 async function openCommunity(index){
  const row=portalCommunityRows[index],workspace=$('#community-workspace');if(!row||!workspace)return;
  const request=++communityRequestId;workspace.dataset.community=String(row.community||'');workspace.hidden=false;workspace.innerHTML='<div class="community-loading">กำลังเปิดศูนย์งานชุมชน…</div>';
