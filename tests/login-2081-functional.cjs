@@ -9,7 +9,7 @@ const root=process.env.PHC_TEST_BASE||'http://127.0.0.1:8766/';
  try {
   const page=await browser.newPage();
   const results=[];
-  for(const [width,height] of [[320,568],[390,844],[430,932],[1024,768],[1440,900]]){
+  for(const [width,height] of [[320,568],[390,844],[420,844],[430,932],[1024,768],[1280,800],[1440,900]]){
    await page.setViewport({width,height,deviceScaleFactor:width<500?3:1,isMobile:width<500,hasTouch:width<500});
    await page.goto(root,{waitUntil:'domcontentloaded',timeout:25000});
    await page.waitForSelector('#line-login-v201',{timeout:12000});
@@ -51,7 +51,7 @@ const root=process.env.PHC_TEST_BASE||'http://127.0.0.1:8766/';
    assert.ok(r.b.width>=44&&r.c.width>=44,'secondary LINE buttons accessible '+width);
    assert.ok(Math.abs(r.b.top-r.c.top)<3 || width>=1024,'mobile fallback buttons use one row '+width);
    assert.ok(r.footer.top>=r.card.bottom,'footer does not overlap login '+width);
-   if(width===390||width===1440)assert.ok(r.docHeight<=r.viewportHeight+5,
+   if(width===390||width===1280||width===1440)assert.ok(r.docHeight<=r.viewportHeight+5,
        'complete mock LINE login and footer fit in typical viewport '+width);
    results.push({width,height,cardHeight:Math.round(r.card.height),
      footerTop:Math.round(r.footer.top),docHeight:r.docHeight,version:r.version});

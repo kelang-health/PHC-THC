@@ -142,7 +142,7 @@ body:has(#login-card:not([hidden])) #login-card .login-submit{
   background:linear-gradient(105deg,#247548,#175b37);color:#fff;
   box-shadow:0 9px 24px #175b372e;font-size:1.05rem;font-weight:850;
 }
-body:has(#login-card:not([hidden])) #login-card .login-card .error{min-height:0}
+body:has(#login-card:not([hidden])) #login-card #login-error:empty{display:none}
 body:has(#login-card:not([hidden])) #login-card .line-login-v201{
   display:grid;gap:7px;margin:2px 0 0;padding-top:10px;
   border-top:1px solid #e1eddf;
@@ -321,16 +321,23 @@ body:has(#login-card:not([hidden])) .phc-login-footer{
   }
   body:has(#login-card:not([hidden])) .phc-login-footer{min-height:82px}
 }
-@media(min-width:900px) and (max-height:950px){
+@media(min-width:768px){
+  body:has(#login-card:not([hidden])) #login-card{width:min(92%,460px)}
+}
+@media(min-width:768px) and (max-height:950px){
   body:has(#login-card:not([hidden])) .shell{padding-top:11px}
-  body:has(#login-card:not([hidden])) .phc-login-brand{margin-bottom:11px}
+  body:has(#login-card:not([hidden])) .phc-login-brand{margin-bottom:8px}
   .phc-login-brand .cloud-login-logo{width:68px;height:68px}
-  .phc-login-brand-copy strong{font-size:2.35rem}
+  .phc-login-brand-copy strong{font-size:1.9rem}
+  .phc-login-brand-copy span,.phc-login-brand-copy small{line-height:1.25}
+  body:has(#login-card:not([hidden])) #login-card .login-intro{gap:8px}
+  .phc-login-motto{min-width:120px;padding-left:22px;font-size:.72rem}
+  .phc-login-leaf{width:22px;height:34px}
   body:has(#login-card:not([hidden])) #login-card{
-    gap:7px;margin-bottom:12px;padding:16px 25px 14px;
+    gap:6px;margin-bottom:5px;padding:11px 22px 10px;
   }
   body:has(#login-card:not([hidden])) #login-card .login-intro h2{
-    font-size:2.12rem;
+    font-size:1.8rem;
   }
   .phc-login-tagline{margin-top:4px}
   body:has(#login-card:not([hidden])) #login-card .login-mode{
@@ -350,7 +357,7 @@ body:has(#login-card:not([hidden])) .phc-login-footer{
   }
   body:has(#login-card:not([hidden])) #login-card .line-login-state{gap:5px;padding:7px}
   body:has(#login-card:not([hidden])) .phc-login-footer{
-    min-height:80px;padding-top:8px;padding-bottom:9px;gap:6px;
+    box-sizing:border-box;min-height:72px;padding-top:8px;padding-bottom:9px;gap:6px;
   }
   .phc-login-values svg{height:20px;width:20px}
   .phc-login-values>span{font-size:.7rem}

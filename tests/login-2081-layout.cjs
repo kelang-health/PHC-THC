@@ -9,7 +9,7 @@ const root=process.env.PHC_TEST_BASE||'http://127.0.0.1:8766/';
  try{
   const page=await browser.newPage();
   const results=[];
-  for(const [width,height] of [[320,568],[375,812],[390,844],[430,932],[768,1024],[1024,768],[1125,850],[1440,900],[2250,1700]]){
+  for(const [width,height] of [[320,568],[375,812],[390,844],[420,844],[430,932],[768,1024],[1024,768],[1125,850],[1280,800],[1440,900],[2250,1700]]){
    await page.setViewport({width,height,deviceScaleFactor:width<500?3:1,isMobile:width<500,hasTouch:width<500});
    await page.goto(root,{waitUntil:'domcontentloaded',timeout:25000});
    await page.waitForSelector('#line-login-v201',{timeout:12000});
@@ -44,7 +44,8 @@ const root=process.env.PHC_TEST_BASE||'http://127.0.0.1:8766/';
    assert.ok(value.version?.visible,'version badge '+width);
    assert.ok(value.footer.top>=value.card.bottom-1,'footer after card '+width);
    assert.ok(value.line?.visible,'LINE inside card '+width);
-   if(width>=1024)assert.ok(value.card.width>=650,'desktop card not tiny '+width);
+   if(width>=768)assert.ok(value.card.width>=440&&value.card.width<=480,'desktop card width '+width);
+   if(width===1280)assert.ok(value.footer.bottom<=height+1,'footer above the fold '+width);
   }
   console.log(JSON.stringify({result:'PASS',results}));
  }finally{await browser.close();}

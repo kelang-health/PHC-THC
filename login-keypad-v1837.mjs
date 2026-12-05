@@ -38,7 +38,7 @@ function initLoginKeypad(){
     setOptionalAttribute(password,'maxlength',numeric?'12':null);
     if(loginLabel)loginLabel.textContent=numeric?'ชื่อผู้ใช้':'เบอร์โทรหรืออีเมล';
     if(passwordLabel)passwordLabel.textContent='รหัสผ่าน';
-    if(help)help.textContent='หากเข้าสู่ระบบไม่ได้ กรุณาติดต่อเจ้าหน้าที่';
+    if(help)help.textContent=numeric?'หากเข้าสู่ระบบไม่ได้ กรุณาติดต่อเจ้าหน้าที่':'หากเข้าสู่ระบบไม่ได้ กรุณาติดต่อผู้ดูแลระบบ';
     if(focus)login.focus({preventScroll:true});
   }
 

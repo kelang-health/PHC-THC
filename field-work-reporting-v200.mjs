@@ -1,6 +1,6 @@
 import { EXPORT_DATASETS, validExportRange, fetchExportDatasets } from './field-export-v2189.mjs?v=2.0.189';
 import { openFollowupCenter } from './screening-followup-center-v2213.mjs?v=2.0.202';
-import { getSharedSupabase, getSharedProfile, sharedCall, bindPortalActivation, isPortalViewActive } from './shared-runtime-v2035.mjs?v=2.0.35';
+import { getSharedSupabase, getSharedProfile, sharedCall, bindPortalActivation, isPortalViewActive } from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 const VERSION='2.0.59';
 const PAGE_SIZE=50;
 let supabase=null,profile=null,scope='self',ownerPid=null,staffVolunteers=[],loading=false,observer=null,lastDashboard=null,loadEpochV2040=0;
@@ -44,7 +44,7 @@ function statusText(s){return({complete:'เสร็จ',partial:'ทำบา�
 function priorityText(p){return({red:'เร่งด่วน',orange:'ต้องติดตาม',yellow:'คงเหลือ',normal:'ปกติ'})[p]||p}
 function followTypeText(t){return({child_development:'พัฒนาการเด็ก',mental_health:'สุขภาพจิต',elderly9:'ผู้สูงอายุ 9 ด้าน'})[t]||t}
 
-function setVersion(){const e=$('.login-version');if(e)e.textContent=`Cloud v${VERSION}`;document.title='อสม. พลัส | Field Work & Reporting Center'}
+function setVersion(){const e=$('.login-version');if(e)e.textContent=`Cloud v${VERSION}`}
 
 function prepareMobileTableCards(root=document){
   root.querySelectorAll?.('.field200-table').forEach(table=>{
