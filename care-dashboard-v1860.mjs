@@ -105,6 +105,25 @@ async function updateChildGrowthCount(button){
   }
 }
 
+async function updateDiagnosedCounts(section){
+  const selectedScope=roleScope();
+  const owner=selectedScope==='volunteer'?(ownerPid??null):null;
+  try{
+    const {data,error}=await sharedCall(
+      `care-diagnosed:${selectedScope}:${owner??''}`,
+      ()=>supabase.rpc('care_diagnosed_counts',{p_scope:selectedScope,p_owner_pid:owner}),
+      30000
+    );
+    if(error||!data)throw error||new Error('Missing diagnosis counts');
+    for(const key of ['ht_only','dm_only','both']){
+      section.querySelector(`[data-diagnosed-count="${key}"]`).textContent=`${num(data[key])} คน`;
+    }
+    section.querySelector('[data-diagnosed-status]').textContent='';
+  }catch{
+    section.querySelector('[data-diagnosed-status]').textContent='โหลดยอดผู้ป่วยไม่ได้';
+  }
+}
+
 function render(d){
   const host=$('#stats');if(!host)return;
   host.classList.add('care60-host');
@@ -140,6 +159,16 @@ function render(d){
       <button type="button" data-care60-special="bedridden"><span class="ico">🛏️</span><strong>${num(d.bedridden_people)}</strong><small>ติดเตียง · ADL ล่าสุด</small></button>
     </div><div class="care60-note">ADL ล่าสุดที่พบ ${num(d.adl_assessed_people)} คน · ติดสังคม ${num(d.social_people)} คน · ใช้รหัส SPECIALPP 1B1280/1B1281/1B1282 ตามนิยาม HDC</div></section>
     ${hdcBlock}
+    <section class="care60-section" data-care-diagnosed>
+      <h3>ผู้ป่วยที่มีประวัติวินิจฉัย</h3>
+      <p>ตามทะเบียนที่เชื่อมจาก JHCIS · นับคนไม่ซ้ำ</p>
+      <div class="care60-special">
+        <article><strong data-diagnosed-count="ht_only">—</strong><p>ความดันโลหิตสูงอย่างเดียว</p></article>
+        <article><strong data-diagnosed-count="dm_only">—</strong><p>เบาหวานอย่างเดียว</p></article>
+        <article><strong data-diagnosed-count="both">—</strong><p>เบาหวานและความดันโลหิตสูง</p></article>
+      </div>
+      <p role="status" data-diagnosed-status>กำลังโหลดยอดผู้ป่วย…</p>
+    </section>
     ${assignmentBlock}
 
   </section>`;
@@ -149,6 +178,7 @@ function render(d){
     if(openPanel('communities'))document.dispatchEvent(new Event('phc:open-community-map'));
   });
   host.querySelectorAll('[data-care60-open]').forEach(b=>b.onclick=()=>{const name=b.dataset.care60Open;if(name==='houses'&&!openPanel('houses'))openPanel('communities');});
+  updateDiagnosedCounts(host.querySelector('[data-care-diagnosed]'));
   const childButton=host.querySelector('[data-care60-child-growth]');
   childButton.onclick=()=>openHealth('all','เด็กปฐมวัย');
   updateChildGrowthCount(childButton);

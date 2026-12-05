@@ -1,6 +1,6 @@
 import { readMapReference } from './map-reference-cache-v2188.mjs?v=2.0.188';
 import { getSharedSupabase, getSharedProfile, bindPortalActivation, sharedCall, invalidateShared } from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=2.0.220';
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=2.0.221';
 import { captureSmartGps, gpsPointReady, smartGpsProgressText, smartGpsFinalText, gpsPermissionState, showGpsPermissionHelp } from './smart-gps-v2136.mjs?v=2.0.138-gps-permission&p=2178';
 const VERSION='2.0.138';
 const DEFAULT_CENTER=[18.2696,99.5071];

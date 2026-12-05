@@ -32,3 +32,7 @@
 .field-returned{border-inline-start:5px solid #a04b09!important;background:#fff3e5!important}
 .field-returned .phc190-status{color:#713300;background:#ffe1bc}
 .spatial-unassigned-button{min-height:48px;padding:10px 14px;border:1px solid #a35b14;border-radius:10px;background:#fff3dc;color:#653507;text-align:start}
+[data-care-diagnosed] .care60-special article{min-width:0;background:#f2f8f5;border:1px solid #bdd2c6;border-radius:12px;padding:12px;color:#173c2c}
+[data-care-diagnosed] .care60-special article strong{font-size:1.25rem}
+[data-care-diagnosed] .care60-special article p{margin:.3rem 0 0}
+[data-diagnosed-status]:empty{display:none}
