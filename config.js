@@ -3,12 +3,12 @@ export const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_' + 'bw0sKPthqc6S' + 'l9
 
 if (typeof window !== 'undefined') {
   // All Cloud announcements and booking activities are paused by the operator.
-  import('./community-gis-v1822.mjs?v=2.0.215')
+  import('./community-gis-v1822.mjs?v=2.0.217')
     .then(async ({ initCommunityGIS1822 }) => {
       await initCommunityGIS1822(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
       const { initHouseRegistration } = await import('./community-house-registration-v1819.mjs?v=2.0.138-gps-permission&p=2178');
       await initHouseRegistration(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
-      const { initMyHousesMobile } = await import('./my-houses-mobile-v1820.mjs?v=2.0.215');
+      const { initMyHousesMobile } = await import('./my-houses-mobile-v1820.mjs?v=2.0.217');
       await initMyHousesMobile(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
       const { initMobileSpatialCards } = await import('./mobile-community-volunteer-cards-v1821.mjs?v=2.0.133-mobile-map-focus&p=2171');
       await initMobileSpatialCards(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
@@ -22,7 +22,7 @@ if (typeof window !== 'undefined') {
       await initTrainingDashboardV2077(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
       const { initInteractionFeedback1827 } = await import('./interaction-feedback-v1827.mjs?v=1.8.28');
       await initInteractionFeedback1827();
-      const { initCareDashboard1860 } = await import('./care-dashboard-v1860.mjs?v=2.0.215');
+      const { initCareDashboard1860 } = await import('./care-dashboard-v1860.mjs?v=2.0.217-child');
       await initCareDashboard1860(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
       const { initSystemAboutNote1829 } = await import('./system-about-note-v1829.mjs?v=2.0.124&p=2124');
       initSystemAboutNote1829();
@@ -30,7 +30,7 @@ if (typeof window !== 'undefined') {
       await initCommunityHouseholdQuality1831(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
       const { initPHCFiveFeatures190 } = await import('./phc-five-features-v190.mjs?v=2.0.209');
       await initPHCFiveFeatures190(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
-      const { initFieldWorkReportingV200 } = await import('./field-work-reporting-v200.mjs?v=2.0.215');
+      const { initFieldWorkReportingV200 } = await import('./field-work-reporting-v200.mjs?v=2.0.217');
       await initFieldWorkReportingV200(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
       const { initCoordinateAuditV2132 } = await import('./coordinate-audit-v2132.mjs?v=2.0.133-mobile-map-focus&p=2171');
       await initCoordinateAuditV2132(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);

@@ -86,6 +86,25 @@ const followDate=v=>{if(!v)return'—';try{return new Date(v).toLocaleString('th
 async function openFollowups(){return openFollowupCenter(supabase,{scope:roleScope(),ownerPid:roleScope()==='volunteer'?ownerPid:null});}
 
 function metricRefCard(label,item){if(!item||item.target==null||item.result==null)return'';const p=Number(item.percentage||0);return `<article class="care60-ref-card"><small>${esc(label)}</small><strong>${num(item.result)} / ${num(item.target)}</strong><b>${Number.isFinite(p)?p.toFixed(1):'0.0'}%</b></article>`;}
+async function updateChildGrowthCount(button){
+  const label=button.querySelector('[data-care60-child-count]');
+  const scope=profile.role==='user'?'self':roleScope();
+  const owner=scope==='volunteer'?(ownerPid??null):null;
+  try{
+    const {data,error}=await sharedCall(
+      `report-snapshot:field:${scope}:${owner??''}`,
+      ()=>supabase.rpc('report_snapshot_v2033',{p_report_key:'field',p_scope:scope,p_owner_pid:owner}),
+      30000
+    );
+    if(error||!Array.isArray(data?.tasks))throw error||new Error('Missing field report');
+    const growth=data.tasks.find(task=>task.task_type==='growth');
+    const remaining=Number(growth?.due??0)+Number(growth?.partial??0);
+    label.textContent=`วัดน้ำหนัก/ส่วนสูงคงเหลือ ${num(remaining)} คน${profile.role==='user'?' · ในความรับผิดชอบ':''}`;
+  }catch{
+    label.textContent='ยังโหลดยอดคงเหลือไม่ได้';
+  }
+}
+
 function render(d){
   const host=$('#stats');if(!host)return;
   host.classList.add('care60-host');
@@ -98,7 +117,7 @@ function render(d){
   const hdcBlock=(profile.role==='admin'&&h)?`<section class="care60-section care60-hdc"><div class="care60-section-head"><h3>เทียบตัวชี้วัด HDC ปี ${esc(h.fiscal_year_be||'')}</h3><small>ภาพรวมหน่วยบริการ ${esc(h.hospcode||'')}</small></div><div class="care60-ref-grid">${metricRefCard('ประเมิน ADL ผู้สูงอายุ',h.elderly_adl)}${metricRefCard('คัดกรองผู้สูงอายุ 9 ด้าน',h.elderly_9_domains)}${metricRefCard('คัดกรองเบาหวาน',h.dm_screen)}${metricRefCard('คัดกรองความดัน',h.ht_screen)}</div><div class="care60-note">แหล่งอ้างอิง: MoPH Open Data ผ่าน hdc-app · เป็นยอดรวมทางการระดับหน่วยบริการ จึงอาจไม่เท่ารายชื่อปฏิบัติงาน JHCIS/J-Report หลังการตัดซ้ำและประมวลผลส่วนกลาง</div></section>`:'';
   host.innerHTML=`<section class="care60">
     <div class="care60-head"><div><p class="eyebrow">CARE DASHBOARD</p><h2>ภาพรวมการดูแลประชากร</h2><p>${esc(d.scope_label||'ข้อมูลตามสิทธิ์')} · ${num(d.houses)} หลัง${esc(snapshotLabel(d.snapshot_generated_at))}</p></div>${scopeToggle}</div>
-    <section class="care60-section"><h3>งานที่ยังต้องทำ</h3><div class="care60-next"><button type="button" data-care60-map>เปิดแผนที่บ้าน</button><button type="button" class="map" data-care60-open="houses">📍 ไม่มีพิกัด ${num(d.missing_coordinates)} หลัง · ต้องตรวจ ${num(d.review_houses)} หลัง</button><button type="button" data-care60-health="due">🟡 NCD คงเหลือ ${num(d.ncd_due)} คน</button><button type="button" class="bad" data-care60-followup>🔴 เคสที่ต้องติดตามหลังคัดกรอง ${num(d.followup_open)} เคส<small>กดดูรายชื่อ</small></button></div></section>
+    <section class="care60-section"><h3>งานที่ยังต้องทำ</h3><div class="care60-next"><button type="button" data-care60-map>เปิดแผนที่บ้าน</button><button type="button" class="map" data-care60-open="houses">📍 ไม่มีพิกัด ${num(d.missing_coordinates)} หลัง · ต้องตรวจ ${num(d.review_houses)} หลัง</button><button type="button" data-care60-child-growth>ติดตามเด็ก 0–5 ปี <small data-care60-child-count>กำลังโหลดยอดคงเหลือ…</small></button><button type="button" data-care60-health="due">🟡 NCD คงเหลือ ${num(d.ncd_due)} คน</button><button type="button" class="bad" data-care60-followup>🔴 เคสที่ต้องติดตามหลังคัดกรอง ${num(d.followup_open)} เคส<small>กดดูรายชื่อ</small></button></div></section>
     <div class="care60-kpis">
       <article class="care60-kpi tone-info"><button type="button" data-care60-open="houses"><small>ประชากรฐานบริการ</small><strong>${num(d.service_people??d.people)} คน</strong></button></article>
       <article class="care60-kpi tone-info"><button type="button" data-care60-health="targets"><small>เป้าหมาย NCD งานเชิงรุก</small><strong>${num(d.ncd_targets)}</strong></button></article>
@@ -130,6 +149,9 @@ function render(d){
     if(openPanel('communities'))document.dispatchEvent(new Event('phc:open-community-map'));
   });
   host.querySelectorAll('[data-care60-open]').forEach(b=>b.onclick=()=>{const name=b.dataset.care60Open;if(name==='houses'&&!openPanel('houses'))openPanel('communities');});
+  const childButton=host.querySelector('[data-care60-child-growth]');
+  childButton.onclick=()=>openHealth('all','เด็กปฐมวัย');
+  updateChildGrowthCount(childButton);
   host.querySelectorAll('[data-care60-health]').forEach(b=>b.onclick=()=>openHealth(b.dataset.care60Health||'all',''));
   host.querySelector('[data-care60-followup]')?.addEventListener('click',openFollowups);
   host.querySelector('[data-care60-fallback]')?.addEventListener('click',()=>openHealth('field_targets','','fallback'));

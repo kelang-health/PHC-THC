@@ -1,7 +1,7 @@
 // Additive admin queue + field confirmation, isolated from legacy screen modules.
-import { SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY } from './config.js?v=2.0.215';
+import { SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY } from './config.js?v=2.0.217';
 import { getSharedSupabase,getSharedProfile,bindPortalActivation } from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
-import { openAdminMemberWorklistV2215,renderFieldMemberVisibilityV2215 } from './member-request-workflow-v2215.mjs?v=2.0.215';
+import { openAdminMemberWorklistV2215,renderFieldMemberVisibilityV2215 } from './member-request-workflow-v2215.mjs?v=2.0.217';
 const sb=await getSharedSupabase(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=v=>{try{return v?new Date(v).toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'}):'—';}catch{return String(v);}};
