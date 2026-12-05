@@ -1,0 +1,31 @@
+.field-progress{display:grid;gap:.6rem;padding:1rem;border:1px solid #96b9a8;border-radius:12px;background:#eff8f2;color:#143e2c}
+.field-progress progress{width:100%;height:22px;accent-color:#176444}
+@media(max-width:700px){
+ #portal{padding-bottom:calc(90px + env(safe-area-inset-bottom));font-size:16px;color:#193529}
+ #portal #portal-nav{position:fixed;inset:auto 0 0;display:flex;justify-content:space-around;gap:2px;padding:6px 2px calc(6px + env(safe-area-inset-bottom));background:#fff;border-top:2px solid #587464;z-index:80}
+ #portal #portal-nav [data-portal-view]:not([hidden]){flex:1;min-width:0;min-height:52px;display:grid;justify-items:center;align-content:center;gap:2px;padding:3px;border-radius:10px}
+ #portal #portal-nav .portal-nav-mobile-label{display:block;font-size:13px;font-weight:800}
+ #portal #portal-nav .portal-nav-copy,#portal #portal-nav-toggle{display:none}
+ #portal #portal-nav [data-portal-view].active{background:#15543a;color:white;box-shadow:inset 0 -4px #94e2ad}
+ #portal [data-portal-panel]{min-width:0;max-width:100%;overflow-wrap:anywhere}
+ #portal [data-portal-panel] :is(p,small,label,td,li,.muted,.cgis22-legend,.myh-house-pick span){font-size:1rem;line-height:1.5}
+ #portal [data-portal-panel] :is(small,.muted){color:#384d43}
+ #portal [data-portal-panel] :is(button,select,input:not([type=checkbox]):not([type=radio]),a.leaflet-control-zoom-in,a.leaflet-control-zoom-out){min-height:48px;max-width:100%;font-size:1rem}
+ #portal .leaflet-control-zoom a{min-width:48px;line-height:48px}
+ #portal .leaflet-control-zoom a+a{margin-top:12px}
+ #portal :is(.care60-next,.cgis22-tools,.health-target-actions,.health-secondary-actions,.myh-search){display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+ #portal .field-filter{display:flex;align-items:center;gap:12px;min-height:52px}
+ #portal [data-portal-panel=health] button,body :is([data-mental-answer],[data-bool-value],[data-enum-value]){min-height:52px}
+ #portal .table-wrap{max-width:100%;overflow-x:auto}
+ #portal .care60-next button{min-height:52px;text-align:start}
+}
+.field-age{display:inline-block;padding:.2em .55em;border-radius:1em;background:#e2ecff;color:#193e72}
+.field-save-receipt{margin-top:12px;padding:14px;background:#d7f4df;color:#10412a;border-left:5px solid #24764b;font-weight:700}
+@media(max-width:700px){
+ #portal #portal-nav{gap:12px}
+ #portal #portal-nav [data-portal-view][hidden]{display:none!important}
+ .nf-overlay :is(input,button,select),.hq31-member summary{min-height:52px;font-size:16px}
+ .nf-overlay .nf-actions,.nf-overlay .nf-entry-buttons{gap:12px}
+ .hq31-member summary :is(small,strong),.hq31-member-status{font-size:16px}
+ .nf-overlay .nf-warn:not(:empty),.nf-overlay .nf-error:not(:empty){padding:12px;color:#702909;background:#fff0d5;font-size:16px}
+}

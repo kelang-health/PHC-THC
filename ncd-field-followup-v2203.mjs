@@ -144,6 +144,14 @@ async function mount(parent,client){
         const card=button.closest('.nf-card');
         card.classList.toggle('done',complete(row));
         card.querySelector('p').textContent=caseState(row);
+        let receipt=card.querySelector('.field-save-receipt');
+        if(!receipt){
+          receipt=document.createElement('div');
+          receipt.className='field-save-receipt';
+          receipt.setAttribute('role','status');
+          card.append(receipt);
+        }
+        receipt.textContent='บันทึกผลติดตามแล้ว';
         button.focus();
       });
     }catch{
