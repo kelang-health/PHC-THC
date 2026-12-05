@@ -1,4 +1,4 @@
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=2.0.218';
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=2.0.219';
 import { evaluateMental2Q, mental2QLabel } from './health-2q.mjs?v=1.8.28';
 import { getSharedSupabase, setSharedSession, setSharedProfile, clearSharedAuth, sharedCall, invalidateShared, ensureSharedSession, refreshSharedSession, isSharedAuthError } from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 
@@ -1258,7 +1258,14 @@ document.addEventListener('phc:open-community-map',async()=>{
  if(workspace.hidden&&openButtons.length===1)await openCommunity(Number(openButtons[0].dataset.communityOpen));
  if(!workspace.hidden)document.dispatchEvent(new Event('phc:show-community-map'));
 });
-async function openCommunity(index){
+document.addEventListener('phc:open-unassigned-community',event=>{
+ const detail=event.detail;
+ const index=portalCommunityRows.findIndex(row=>String(row.community).trim()===String(detail.community).trim());
+ if(index<0)return;
+ detail.handled=true;
+ openCommunity(index,'unassigned');
+});
+async function openCommunity(index,initialAction='overview'){
  const row=portalCommunityRows[index],workspace=$('#community-workspace');if(!row||!workspace)return;
  const request=++communityRequestId;workspace.dataset.community=String(row.community||'');workspace.hidden=false;workspace.innerHTML='<div class="community-loading">กำลังเปิดศูนย์งานชุมชน…</div>';
  workspace.scrollIntoView({behavior:'smooth',block:'start'});
@@ -1379,6 +1386,12 @@ async function openCommunity(index){
      paging[action]?.activate();
      await ensurePopulation(action);
    });
+   if(initialAction!=='overview'){
+     const button=workspace.querySelector(`[data-community-action="${initialAction}"]`);
+     button?.click();
+     button?.focus({preventScroll:true});
+   }
+
  }catch(error){
    if(request===communityRequestId){
      const message=String(error?.message||'');
