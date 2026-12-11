@@ -43,5 +43,22 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
  assert(!JSON.stringify(result).includes('source_pid'));assert(!JSON.stringify(result).includes('volunteers'));
  const grants=await db.query("select has_function_privilege('anon','public.admin_community_summary_v2228()','execute') allowed");
  assert.equal(grants.rows[0].allowed,false);
- await db.close();console.log('PASS: weighted totals, filters, missing data, XSS, SQL aggregates, school/unknown community, admin/staff/user/inactive/anon guards');
+ await db.close();
+ // The independent entry must attach after an older renderer replaces the host.
+ const vm=require('node:vm');
+ const {parseHTML}=require('D:/Github/smart-ncd-care_D1/node_modules/linkedom');
+ const {document,window}=parseHTML('<html><head></head><body><div data-field200-host></div></body></html>');
+ const host=document.querySelector('[data-field200-host]');let activation;
+ const mountSource=fs.readFileSync(path.join(__dirname,'../admin-community-summary-v2228.mjs'),'utf8').replace(/^import .*\n/gm,'').replace('export function','function');
+ const entrySource=fs.readFileSync(path.join(__dirname,'../community-summary-entry-v2228.mjs'),'utf8').replace(/^import .*\n/gm,'');
+ const context={document,window,MutationObserver:window.MutationObserver,REPORTS:{ncd:'NCD'},reportTable,tableHtml,esc:v=>String(v),SUPABASE_URL:'',SUPABASE_PUBLISHABLE_KEY:'',getSharedSupabase:async()=>({}),getSharedProfile:async()=>({active:true,role:'admin',user_id:'fixture'}),bindPortalActivation:(_,fn)=>{activation=fn;},isPortalViewActive:()=>true};
+ await vm.runInNewContext(`(async()=>{${mountSource}\n${entrySource}})()`,context);
+ host.innerHTML='<div class="field200"><div class="field200-actions"></div></div>';
+ await new Promise(resolve=>setTimeout(resolve,0));
+ assert.equal(host.querySelectorAll('.community-summary').length,1,'attach to cached renderer');
+ await activation();assert.equal(host.querySelectorAll('.community-summary').length,1,'avoid duplicate panels');
+ host.innerHTML='<div class="field200"><div class="field200-actions"></div></div>';
+ await new Promise(resolve=>setTimeout(resolve,0));
+ assert.equal(host.querySelectorAll('.community-summary').length,1,'reattach after report render');
+ console.log('PASS: weighted totals, filters, missing data, XSS, SQL aggregates, school/unknown community, admin/staff/user/inactive/anon guards, cached renderer attachment');
 })().catch(e=>{console.error(e);process.exitCode=1});
