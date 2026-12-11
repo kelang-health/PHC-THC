@@ -1,3 +1,7 @@
+## Cloud v2.0.223 — Load community reports independently
+
+- Load the admin community summary from its own entry point so cached field-report modules do not hide the new panel. Avoid duplicate panels when both entry points are current.
+
 ## Cloud v2.0.222 — Admin community summaries
 
 - Add aggregate reports for NCD, child development, elderly nine-domain screening, growth, service population by life stage, and house registrations, with community filters and weighted totals.
