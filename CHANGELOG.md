@@ -1,3 +1,8 @@
+## Cloud v2.0.224 — Community report date ranges
+
+- Allow an inclusive date range or fiscal year for screening activity, comparing current targets with screenings in the selected period. Population and house figures remain current and are labeled accordingly.
+- Use identical rows and period metadata for the screen, Excel, and PDF. Require an active admin.
+
 ## Cloud v2.0.223 — Load community reports independently
 
 - Load the admin community summary from its own entry point so cached field-report modules do not hide the new panel. Avoid duplicate panels when both entry points are current.

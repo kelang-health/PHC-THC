@@ -43,6 +43,24 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
  assert(!JSON.stringify(result).includes('source_pid'));assert(!JSON.stringify(result).includes('volunteers'));
  const grants=await db.query("select has_function_privilege('anon','public.admin_community_summary_v2228()','execute') allowed");
  assert.equal(grants.rows[0].allowed,false);
+ await db.exec(`create table field_work_items_v200(source_pcucode text,source_pid bigint,task_type text,community text);
+ create table health_ncd_screenings(source_pcucode text,source_pid bigint,screened_on date,record_mode text);
+ create table health_growth_screenings(source_pcucode text,source_pid bigint,screened_at timestamptz);
+ create table child_development_screenings(id uuid,source_pcucode text,source_pid bigint,screened_at timestamptz,overall_status text);
+ create table screening_sessions(id uuid,source_pcucode text,source_pid bigint,screening_date date,route text,elderly9_status text,updated_at timestamptz);
+ insert into field_work_items_v200 values('x',1,'ncd','หนองวัวเฒ่า'),('x',2,'ncd','หนองวัวเฒ่า'),('x',1,'child_development','หนองวัวเฒ่า');
+ insert into health_ncd_screenings values('x',1,'2025-10-01','production'),('x',1,'2025-10-02','production'),('x',2,'2025-10-02','test');
+ insert into child_development_screenings values('00000000-0000-0000-0000-000000000001','x',1,'2025-10-01 00:00+00','incomplete');`);
+ await db.exec(fs.readFileSync(path.join(__dirname,'../supabase/migrations/20261211131659_admin_community_date_ranges.sql'),'utf8'));
+ const period=(await db.query("select admin_community_summary_period_v1('2025-10-01','2025-10-02') r")).rows[0].r;
+ const tasks=period.communities.find(c=>c.community==='หนองวัวเฒ่า').tasks;
+ assert.deepEqual(tasks.find(t=>t.task_type==='ncd'),{task_type:'ncd',target:2,complete:1,partial:0,due:1});
+ assert.equal(tasks.find(t=>t.task_type==='child_development').partial,1);
+ const later=(await db.query("select admin_community_summary_period_v1('2025-11-01','2025-11-02') r")).rows[0].r;
+ assert.equal(later.communities.find(c=>c.community==='หนองวัวเฒ่า').tasks.find(t=>t.task_type==='ncd').complete,0);
+ await assert.rejects(db.query("select admin_community_summary_period_v1('2025-11-02','2025-11-01')"),/INVALID_DATE_RANGE/);
+ await db.query("select set_config('test.uid','00000000-0000-0000-0000-000000000002',false)");
+ await assert.rejects(db.query("select admin_community_summary_period_v1('2025-10-01','2025-10-02')"),/ADMIN_REQUIRED/);
  await db.close();
  // The independent entry must attach after an older renderer replaces the host.
  const vm=require('node:vm');
