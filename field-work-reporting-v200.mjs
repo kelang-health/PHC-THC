@@ -1,3 +1,4 @@
+import { mountAdminCommunitySummary } from './admin-community-summary-v2228.mjs?v=2.0.222';
 import { EXPORT_DATASETS, validExportRange, fetchExportDatasets } from './field-export-v2189.mjs?v=2.0.189';
 import { openFollowupCenter } from './screening-followup-center-v2213.mjs?v=2.0.202';
 import { getSharedSupabase, getSharedProfile, sharedCall, bindPortalActivation, isPortalViewActive } from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
@@ -97,6 +98,7 @@ ${['admin','staff'].includes(profile.role)?`<section class="field200-panel"><div
 <p class="field200-export-note">Excel ไม่ส่งออกเลขบัตรประชาชน, HN, เบอร์โทร, ที่อยู่ หรือ LINE ID และใช้ขอบเขตสิทธิ์เดียวกับหน้าจอ</p>
 </div>`;
   prepareMobileTableCards(host);
+  mountAdminCommunitySummary(host,supabase,profile,d);
   host.querySelector('[data-field-list]')?.addEventListener('click',()=>openWorkList({}));
   host.querySelector('[data-field-unassigned]')?.addEventListener('click',()=>openWorkList({assignment:'fallback'}));
   host.querySelector('[data-field-followup]')?.addEventListener('click',openFollowups);

@@ -1,8 +1,8 @@
 {
   "schema": 2,
   "hash_mode": "sha256_lf_normalized",
-  "latest_version": "20261109102639",
-  "migration_count": 273,
+  "latest_version": "20261211021242",
+  "migration_count": 277,
   "migrations": [
     {
       "version": "20260908121831",
@@ -1641,6 +1641,30 @@
       "name": "ncd_community_fasting_dtx_v2202",
       "filename": "20261109102639_ncd_community_fasting_dtx_v2202.sql",
       "sha256": "fe16a19d8141579d8bb08797e759e34d072e86ddebba1cc127560812f51b741a"
+    },
+    {
+      "version": "20261118093000",
+      "name": "ncd_external_diagnoses",
+      "filename": "20261118093000_ncd_external_diagnoses.sql",
+      "sha256": "5894a13276e1a6b8c49747072d7ac81d87a176caa884953910c525e4ec17fb34"
+    },
+    {
+      "version": "20261119093000",
+      "name": "child_quarter_results",
+      "filename": "20261119093000_child_quarter_results.sql",
+      "sha256": "018cccbd62f91e7d75f2c991e67c864cea1571f1c73796dd64b71987f8092293"
+    },
+    {
+      "version": "20261120033115",
+      "name": "growth_work_targets_preschool_only",
+      "filename": "20261120033115_growth_work_targets_preschool_only.sql",
+      "sha256": "4340667bc8ec7985c3effe48ebbe847b0ad6a737356eff136eea3d4856be9421"
+    },
+    {
+      "version": "20261211021242",
+      "name": "admin_community_infographic_summary",
+      "filename": "20261211021242_admin_community_infographic_summary.sql",
+      "sha256": "5e30063561edb49f0a61d11cd7530c669023b691a9ece664e8c1fa4c6387164a"
     }
   ]
 }

@@ -1,3 +1,10 @@
+## Cloud v2.0.222 — Admin community summaries
+
+- Add aggregate reports for NCD, child development, elderly nine-domain screening, growth, service population by life stage, and house registrations, with community filters and weighted totals.
+- Export the selected report to Excel or a Thai PDF with reporting period and data timestamps. Read existing screening/population snapshots; count current verified houses separately and disclose their timestamp.
+- Enforce active-admin access in the UI and aggregate RPC. No person-level export, registry synchronization, or service-history changes. Separate school-only registrations from ordinary houses.
+- Validation: local PostgreSQL fixtures cover permissions, missing communities, school houses and aggregate output; browser fixtures cover filters and Excel/PDF downloads.
+
 ## Cloud v2.0.196 — Reduce Home BP / DTX list traffic
 
 - Search and page through 50 scoped cases at a time. Open a case to load its measurements.

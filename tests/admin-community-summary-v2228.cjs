@@ -1,0 +1,47 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+(async()=>{
+ const {reportTable,percent,tableHtml}=await import('../community-summary-core-v2228.mjs');
+ const data={communities:[{key:'a',community:'หนองวัวเฒ่า',care_available:true,field_available:true,people:10,early_child:1,school_age:1,youth:1,working_age:4,older_people:3,houses:5,normal_houses:4,special_houses:1,mapped_houses:3,tasks:[{task_type:'ncd',target:3,complete:1,partial:1,due:1}]},{key:'b',community:'หนองห้า',care_available:true,field_available:true,people:20,early_child:2,school_age:2,youth:2,working_age:8,older_people:6,houses:7,normal_houses:7,special_houses:0,mapped_houses:5,tasks:[{task_type:'ncd',target:7,complete:7,partial:0,due:0}]}]};
+ assert.equal(reportTable(data,'ncd').total[6],80,'weighted total, never average percentages');
+ assert.equal(reportTable(data,'ncd','a').rows.length,1);
+ assert.equal(reportTable(data,'elderly9').total[6],null);
+ assert.equal(reportTable(data,'population').total[1],30);
+ assert.deepEqual(reportTable(data,'houses').total.slice(1),[12,11,1,8]);
+ assert.equal(percent(0,0),null);
+ assert.equal(reportTable({communities:[{...data.communities[0],field_available:false}]},'ncd').total[1],null);
+ assert.throws(()=>reportTable({communities:[{...data.communities[0],tasks:[{task_type:'ncd',target:3,complete:4}]}]},'ncd'),/ยอดไม่สมดุล/);
+ assert(!tableHtml({headers:['ชุมชน'],rows:[['<img src=x onerror=alert(1)>']],total:['รวม']}).includes('<img'));
+ const {PGlite}=require('D:/Github/smart-ncd-care_D1/node_modules/@electric-sql/pglite');
+ const db=new PGlite();
+ await db.exec(`create schema auth;create schema private;create role anon;create role authenticated;
+ create function auth.uid() returns uuid language sql as $$select nullif(current_setting('test.uid',true),'')::uuid$$;
+ create table public.profiles(user_id uuid,active boolean,role text);
+ create table public.houses(community text,superseded_by uuid,verification_status text,latitude float,longitude float,school boolean);
+ create table public.communities(name text,active boolean);
+ create table public.report_snapshot_state_v2031(singleton boolean,current_generation uuid,generated_at timestamptz);
+ create table public.report_snapshot_cache_v2031(generation uuid,report_key text,scope_type text,scope_key text,payload jsonb);
+ create function private.community_key(v text) returns text language sql immutable as $$select btrim(v)$$;
+ create function private.house_is_school_only_v2225(h public.houses) returns boolean language sql immutable as $$select coalesce(h.school,false)$$;
+ insert into profiles values ('00000000-0000-0000-0000-000000000001',true,'admin'),('00000000-0000-0000-0000-000000000002',true,'staff'),('00000000-0000-0000-0000-000000000003',true,'user'),('00000000-0000-0000-0000-000000000004',false,'admin');
+ insert into report_snapshot_state_v2031 values(true,'00000000-0000-0000-0000-000000000010',now());
+ insert into communities values('หนองวัวเฒ่า',true),('หนองห้า',true),('ไม่มีบ้าน',true);
+ insert into houses values ('หนองวัวเฒ่า',null,'verified_jhcis',1,2,false),('หนองวัวเฒ่า',null,'verified_jhcis',null,null,true),('',null,'verified_jhcis',null,null,false),('หนองห้า',null,'pending',null,null,false);
+ insert into report_snapshot_cache_v2031 select current_generation,'field','community','หนองวัวเฒ่า','{"tasks":[{"task_type":"ncd","target":3,"complete":1,"partial":1,"due":1}],"volunteers":[{"source_pid":123}]}'::jsonb from report_snapshot_state_v2031;
+ insert into report_snapshot_cache_v2031 select current_generation,'care','community','หนองวัวเฒ่า','{"service_people":10,"household_people":12,"early_child":1}'::jsonb from report_snapshot_state_v2031;
+ insert into report_snapshot_cache_v2031 select current_generation,'field','all','*','{"period_start":"2026-10-01"}'::jsonb from report_snapshot_state_v2031;`);
+ await db.exec(fs.readFileSync(path.join(__dirname,'../supabase/migrations/20261211021242_admin_community_infographic_summary.sql'),'utf8'));
+ for(const uid of ['','00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000004']){
+  await db.query("select set_config('test.uid',$1,false)",[uid]);
+  await assert.rejects(db.query('select admin_community_summary_v2228()'),/ADMIN_REQUIRED/);
+ }
+ await db.query("select set_config('test.uid','00000000-0000-0000-0000-000000000001',false)");
+ const result=(await db.query('select admin_community_summary_v2228() result')).rows[0].result;
+ const a=result.communities.find(r=>r.community==='หนองวัวเฒ่า');
+ assert.equal(a.houses,2);assert.equal(a.special_houses,1);assert.equal(a.normal_houses,1);assert.equal(a.people,10);
+ assert(result.communities.find(r=>r.community==='ยังไม่ระบุชุมชน'));
+ assert(!result.communities.find(r=>r.community==='หนองห้า').care_available);
+ assert(!JSON.stringify(result).includes('source_pid'));assert(!JSON.stringify(result).includes('volunteers'));
+ const grants=await db.query("select has_function_privilege('anon','public.admin_community_summary_v2228()','execute') allowed");
+ assert.equal(grants.rows[0].allowed,false);
+ await db.close();console.log('PASS: weighted totals, filters, missing data, XSS, SQL aggregates, school/unknown community, admin/staff/user/inactive/anon guards');
+})().catch(e=>{console.error(e);process.exitCode=1});
