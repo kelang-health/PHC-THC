@@ -16,7 +16,7 @@ const {chromium}=require('playwright-core'),assert=require('node:assert'),fs=req
  if(quarter('2027-01-01')!=='2027-01-01'||quarter('2026-12-31')!=='2026-10-01')throw Error('quarter');
  install(document.querySelector('#host'),{auth:{onAuthStateChange:cb=>window.authChange=cb},rpc:async(name,args)=>{
  window.params=args;
- return {data:{communities:['ชุมชน ก'],total:31,rows:[{name:'<i>คนทดสอบ</i>',pid:1,findings:[['2026-12-01','monitor','ทดสอบ']]}]}};
+ return {data:{communities:['ชุมชน ก'],total:31,rows:Array.from({length:args.p_page?1:30},(_,i)=>({name:'<i>คนทดสอบ</i>',pid:args.p_page*30+i+1,findings:[['2026-12-01','monitor','ทดสอบ']]}))}};
  }});
  });
  if(role==='staff'){assert.equal(await p.locator('details').count(),0);continue;}
@@ -26,6 +26,12 @@ const {chromium}=require('playwright-core'),assert=require('node:assert'),fs=req
  assert.equal(await p.locator('article i').count(),0);
  assert.equal(await p.evaluate(()=>params.p_filter),'monitor');
  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ p.on('pageerror',e=>console.log(e.message));
+ p.on('requestfailed',r=>console.log(r.url(),r.failure()));
+ for(const fmt of ['Excel','PDF']){
+ const [download]=await Promise.all([p.waitForEvent('download',{timeout:25000}),p.getByText('ส่งออก '+fmt,{exact:true}).click()]);
+ await download.saveAs('../followup-check/'+download.suggestedFilename());
+ }
  await p.click('footer button:last-child');assert.equal(await p.evaluate(()=>params.p_page),1);
  await p.evaluate(()=>authChange('SIGNED_OUT'));assert.equal(await p.locator('details').count(),0);
  }

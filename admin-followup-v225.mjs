@@ -44,13 +44,14 @@ export function install(host,client){
 <label>ตั้งแต่<input type="date" name="start"></label><label>ถึง<input type="date" name="end"></label>
 <label>ชุมชนบ้าน<select name="community"></select></label>
 <label>ค้นหา<input name="query" autocomplete="off" placeholder="ชื่อ / PID / บ้าน / รหัส อสม."></label>
-<button>แสดงรายชื่อ</button></form><p class="hint"></p><p role="status"></p><div class="results"></div>
+<button>แสดงรายชื่อ</button></form><div class="downloads" hidden><button type="button">ส่งออก Excel</button> <button type="button">ส่งออก PDF</button> ทุกหน้าตามตัวกรอง · ข้อมูลสุขภาพสำหรับผู้มีสิทธิ์</div><p class="hint"></p><p role="status"></p><div class="results"></div>
 <footer hidden><button type="button">ก่อนหน้า</button><button type="button">ถัดไป</button></footer>`;
   host.before(el);
   const form=el.querySelector('form'),{kind,filter,start,end,community,query}=form.elements;
   const status=el.querySelector('[role=status]'),results=el.querySelector('.results'),footer=el.querySelector('footer'),[prev,next]=footer.children;
   let seq=0;
-  function reset(){seq++;results.replaceChildren();status.textContent='';footer.hidden=true;}
+  const downloads=el.querySelector('.downloads');
+  function reset(){seq++;downloads.hidden=true;results.replaceChildren();status.textContent='';footer.hidden=true;}
   function configure(){
    const open=kind.value==='open';
    filter.innerHTML=opt('','ทั้งหมด')+filters[kind.value].map(k=>opt(k,labels[k])).join('');
@@ -69,7 +70,9 @@ export function install(host,client){
    if(!start.value||!end.value||start.value>end.value||end.value>today()||(end.valueAsNumber-start.valueAsNumber)>365*86400000){status.textContent='เลือกวันที่ให้ถูกต้อง ไม่เกินวันนี้และไม่เกิน 366 วัน';return;}
    status.textContent='กำลังโหลดรายชื่อ…';
    try{
-    const {data,error}=await client.rpc('admin_followup_report_v225',{p_kind:kind.value,p_filter:filter.value,p_start:start.value,p_end:end.value,p_community:community.value,p_search:query.value.trim(),p_page:page});
+    const args={p_kind:kind.value,p_filter:filter.value,p_start:start.value,p_end:end.value,p_community:community.value,p_search:query.value.trim(),p_page:page};
+    const fetchPage=p=>client.rpc('admin_followup_report_v225',{...args,p_page:p});
+    const {data,error}=await fetchPage(page);
     if(!current())return;
     if(error||!data)throw Error();
     const chosen=community.value;
@@ -78,6 +81,37 @@ export function install(host,client){
     status.textContent=data.total?data.total+' คน · หน้า '+(page+1)+' จาก '+Math.ceil(data.total/30):'ไม่พบรายชื่อตามเงื่อนไข';
     results.innerHTML=(data.rows||[]).map(row).join('');
     footer.hidden=data.total<=30;prev.disabled=!page;next.disabled=(page+1)*30>=data.total;
+    downloads.hidden=!data.total;
+    const title=[groups[kind.value],filter.selectedOptions[0].textContent,chosen||'ทุกชุมชน',kind.value==='open'?'ทุกช่วงเวลา':start.value+' ถึง '+end.value,query.value.trim()?'ค้นหา '+query.value.trim():''].filter(Boolean).join(' · ');
+    async function download(type){
+     const controls=[...form.elements,...footer.children,...downloads.querySelectorAll('button')];
+     const disabled=controls.map(x=>x.disabled);
+     const check=async()=>{
+      const actor=await getSharedProfile(client,{force:true});
+      if(!current()||!actor?.active||actor.role!=='admin'||actor.user_id!==profile.user_id)throw Error();
+     };
+     try{
+      controls.forEach(x=>x.disabled=true);
+      status.textContent='กำลังตรวจสิทธิ์ส่งออก…';
+      await check();
+      const rows=[];
+      for(let p=0;p<Math.ceil(data.total/30);p++){
+       if(!current())throw Error();
+       status.textContent='กำลังรวบรวมรายชื่อ '+rows.length+' / '+data.total+' คน';
+       const result=p===page?data:(await fetchPage(p)).data;
+       if(result?.total!==data.total||!result.rows?.length)throw Error();
+       rows.push(...result.rows);
+      }
+      if(rows.length!==data.total||new Set(rows.map(r=>r.unit+'-'+r.pid)).size!==data.total)throw Error();
+      status.textContent='กำลังสร้างไฟล์ '+type.toUpperCase()+'…';
+      const {saveReport}=await import('./followup-export.mjs?v=2.0.226');
+      await saveReport(type,rows,labels,title,'PRB_'+args.p_kind+'_'+today(),check);
+      if(current())status.textContent='ส่งออก '+rows.length+' คนแล้ว · หน้า '+(page+1)+' จาก '+Math.ceil(data.total/30);
+     }catch{if(current())status.textContent='ส่งออกไม่ได้ กรุณาโหลดรายชื่อใหม่และตรวจการเชื่อมต่อ';}
+     finally{controls.forEach((x,i)=>x.disabled=disabled[i]);}
+    }
+    downloads.children[0].onclick=()=>download('xlsx');
+    downloads.children[1].onclick=()=>download('pdf');
     prev.onclick=()=>load(page-1);next.onclick=()=>load(page+1);
    }catch{if(current())status.textContent='โหลดรายชื่อไม่ได้ กรุณาตรวจสิทธิ์แอดมินและลองใหม่';}
   }
