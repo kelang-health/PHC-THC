@@ -22,3 +22,10 @@
 @media(max-width:650px){#prb-today .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}#prb-today .tiles button{font-size:14px;padding:10px}#prb-today section,#prb-today details{padding:10px 12px}}
 
 #prb-history summary{cursor:pointer;min-height:44px;font-weight:700;color:#095949;align-content:center}
+/* The desktop portal assigns every tab to cell 2/2. Overview has two panels. */
+@media(min-width:901px){
+ #portal>#stats[data-portal-panel="overview"]{grid-column:2;grid-row:3}
+ #portal:has(>#prb-today:not([hidden]))>.portal-nav{grid-row:2 / span 2}
+ #portal>.privacy-note{grid-column:2}
+ #portal>#prb-today{margin-top:0;grid-template-columns:minmax(0,1fr)}
+}

@@ -9,7 +9,7 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
  page.on('pageerror',e=>failures.push(e.message));
  await page.route('**/*',r=>{
  const file=new URL(r.request().url()).pathname.slice(1);
- if(!file)return r.fulfill({contentType:'text/html',body:'<html lang="th"><div id="prb-today"></div><section data-portal-panel="work"><details class="prb-follow"></details></section></html>'});
+ if(!file)return r.fulfill({contentType:'text/html',body:'<html lang="th"><section id="portal"><div class="welcome">ยินดีต้อนรับ</div><nav class="portal-nav"></nav><div id="prb-today" data-portal-panel="overview"></div><div id="stats" class="stats care60-host" data-portal-panel="overview"><section style="height:1400px">สรุปพื้นที่</section></div><section data-portal-panel="work" hidden><details class="prb-follow"></details></section></section></html>'});
  const body=file==='config.js'?'export const SUPABASE_URL="https://fixture.test",SUPABASE_PUBLISHABLE_KEY="test"':file.startsWith('shared-runtime')?
  `export const getSharedProfile=async()=>({role:'${role}',active:true,user_id:window.uid}),getSharedSupabase=()=>window.client,isPortalViewActive=()=>true,bindPortalActivation=(v,f)=>f(),sharedCall=(k,f)=>f(),invalidateShared=()=>{};`:fs.readFileSync(file,'utf8');
  return r.fulfill({contentType:file.endsWith('css')?'text/css':'text/javascript',body});
@@ -38,8 +38,14 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
  assert.equal(await page.locator('.usage').count(),0);
  assert.match(await page.innerText('.tiles'),/13 งาน/);
  }
- for(const width of [360,390,1366]){
+ for(const width of [360,390,900,901,1024,1366,1920]){
  await page.setViewportSize({width,height:844});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ assert(await page.evaluate(()=>document.querySelector('#stats').getBoundingClientRect().top>=document.querySelector('#prb-today').getBoundingClientRect().bottom),'overlap at '+width);
+ }
+ if(role==='admin'){
+  await page.locator('.usage summary').click();
+  await page.locator('.usage summary').click();
+  assert(await page.locator('.usage').evaluate(e=>e.open));
  }
  await page.context().setOffline(true);
  const enqueue=()=>page.evaluate(()=>queue.saveField(client,'save_health_ncd_screening_v6',{p_source_pcucode:'TEST',p_source_pid:5,p_request_id:'demo'},'u1'));
