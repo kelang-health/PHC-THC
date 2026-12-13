@@ -1,5 +1,5 @@
 import { getSharedSupabase } from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=2.0.221';
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=2.0.227';
 
 const supabase=await getSharedSupabase(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 const $=(s,r=document)=>r.querySelector(s);
@@ -183,7 +183,7 @@ async function startCodeLogin(fromFallback=false){
 }
 function init(){
   injectStyle();const form=$('#login-form');if(!form||$('#line-login-v201'))return;
-  const box=document.createElement('section');box.id='line-login-v201';box.className='line-login-v201';box.innerHTML='<div class="line-login-or">หรือ</div><button type="button" class="line-login-button" id="line-login-start">เข้าสู่ระบบด้วย LINE</button><button type="button" class="line-login-legacy" id="line-login-legacy">LINE เดิม (LINE OA)</button><p class="line-login-help">เลือกวิธี LINE ที่สะดวก ระบบจะเริ่มเชื่อมต่อเมื่อกดปุ่มเท่านั้น</p><div class="line-login-state" id="line-login-state" hidden></div>';
+  const box=document.createElement('section');box.id='line-login-v201';box.className='line-login-v201';box.innerHTML='<div class="line-login-or">หรือ</div><button type="button" class="line-login-button" id="line-login-start">เข้าสู่ระบบด้วย LINE</button><details class="old-line"><summary>วิธีเข้าใช้อื่น · LINE เดิม</summary><button type="button" class="line-login-legacy" id="line-login-legacy">เข้าใช้ผ่าน LINE OA</button></details><p class="line-login-help">เลือกวิธี LINE ที่สะดวก ระบบจะเริ่มเชื่อมต่อเมื่อกดปุ่มเท่านั้น</p><div class="line-login-state" id="line-login-state" hidden></div>';
   form.insertAdjacentElement('afterend',box);$('#line-login-start').onclick=prepareDirectLineLogin;$('#line-login-legacy').onclick=()=>startCodeLogin(false);
   window.addEventListener('pagehide',stopTimers,{once:true});
   if(hasOauthReturn())resumeOauth().catch(()=>{});

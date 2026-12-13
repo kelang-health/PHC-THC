@@ -67,9 +67,9 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
  const {parseHTML}=require('D:/Github/smart-ncd-care_D1/node_modules/linkedom');
  const {document,window}=parseHTML('<html><head></head><body><div data-field200-host></div></body></html>');
  const host=document.querySelector('[data-field200-host]');let activation;
- const mountSource=fs.readFileSync(path.join(__dirname,'../admin-community-summary-v2228.mjs'),'utf8').replace(/^import .*\n/gm,'').replace('export function','function');
- const entrySource=fs.readFileSync(path.join(__dirname,'../community-summary-entry-v2228.mjs'),'utf8').replace(/^import .*\n/gm,'');
- const context={document,window,MutationObserver:window.MutationObserver,REPORTS:{ncd:'NCD'},reportTable,tableHtml,esc:v=>String(v),SUPABASE_URL:'',SUPABASE_PUBLISHABLE_KEY:'',getSharedSupabase:async()=>({}),getSharedProfile:async()=>({active:true,role:'admin',user_id:'fixture'}),bindPortalActivation:(_,fn)=>{activation=fn;},isPortalViewActive:()=>true};
+ const mountSource=fs.readFileSync(path.join(__dirname,'../admin-community-summary-v2228.mjs'),'utf8').replace(/^import .*\r?\n/gm,'').replace('export function','function');
+ const entrySource=fs.readFileSync(path.join(__dirname,'../community-summary-entry-v2228.mjs'),'utf8').replace(/^import .*\r?\n/gm,'');
+ const context={install:()=>{},document,window,MutationObserver:window.MutationObserver,REPORTS:{ncd:'NCD'},reportTable,tableHtml,esc:v=>String(v),SUPABASE_URL:'',SUPABASE_PUBLISHABLE_KEY:'',getSharedSupabase:async()=>({}),getSharedProfile:async()=>({active:true,role:'admin',user_id:'fixture'}),bindPortalActivation:(_,fn)=>{activation=fn;},isPortalViewActive:()=>true};
  await vm.runInNewContext(`(async()=>{${mountSource}\n${entrySource}})()`,context);
  host.innerHTML='<div class="field200"><div class="field200-actions"></div></div>';
  await new Promise(resolve=>setTimeout(resolve,0));

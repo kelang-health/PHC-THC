@@ -3,14 +3,14 @@ export const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_' + 'bw0sKPthqc6S' + 'l9
 
 if (typeof window !== 'undefined') {
   // All Cloud announcements and booking activities are paused by the operator.
-  import('./community-gis-v1822.mjs?v=2.0.226')
+  import('./community-gis-v1822.mjs?v=2.0.227')
     .then(async ({ initCommunityGIS1822 }) => {
       await initCommunityGIS1822(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
       const { initHouseRegistration } = await import('./community-house-registration-v1819.mjs?v=2.0.138-gps-permission&p=2178');
       await initHouseRegistration(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
-      const { initMyHousesMobile } = await import('./my-houses-mobile-v1820.mjs?v=2.0.226');
+      const { initMyHousesMobile } = await import('./my-houses-mobile-v1820.mjs?v=2.0.227');
       await initMyHousesMobile(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
-      const { initMobileSpatialCards } = await import('./mobile-community-volunteer-cards-v1821.mjs?v=2.0.226');
+      const { initMobileSpatialCards } = await import('./mobile-community-volunteer-cards-v1821.mjs?v=2.0.227');
       await initMobileSpatialCards(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
       const { initCommunityWorkflow1822 } = await import('./community-workflow-v1822.mjs?v=2.0.204');
       await initCommunityWorkflow1822(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
@@ -22,15 +22,15 @@ if (typeof window !== 'undefined') {
       await initTrainingDashboardV2077(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
       const { initInteractionFeedback1827 } = await import('./interaction-feedback-v1827.mjs?v=1.8.28');
       await initInteractionFeedback1827();
-      const { initCareDashboard1860 } = await import('./care-dashboard-v1860.mjs?v=2.0.226-child');
+      const { initCareDashboard1860 } = await import('./care-dashboard-v1860.mjs?v=2.0.227-child');
       await initCareDashboard1860(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
       const { initSystemAboutNote1829 } = await import('./system-about-note-v1829.mjs?v=2.0.124&p=2124');
       initSystemAboutNote1829();
       const { initCommunityHouseholdQuality1831 } = await import('./community-household-quality-v1831.mjs?v=2.0.212-admin-residence&p=2212');
       await initCommunityHouseholdQuality1831(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
-      const { initPHCFiveFeatures190 } = await import('./phc-five-features-v190.mjs?v=2.0.209');
+      const { initPHCFiveFeatures190 } = await import('./phc-five-features-v190.mjs?v=2.0.227');
       await initPHCFiveFeatures190(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
-      const { initFieldWorkReportingV200 } = await import('./field-work-reporting-v200.mjs?v=2.0.226');
+      const { initFieldWorkReportingV200 } = await import('./field-work-reporting-v200.mjs?v=2.0.227');
       await initFieldWorkReportingV200(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
       const { initCoordinateAuditV2132 } = await import('./coordinate-audit-v2132.mjs?v=2.0.133-mobile-map-focus&p=2171');
       await initCoordinateAuditV2132(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
@@ -42,7 +42,7 @@ if (typeof window !== 'undefined') {
 if(typeof window!=="undefined") import("./house-registration-review-v2202.mjs?v=2.0.200").then(m=>m.initHouseRegistrationReview2202(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY)).catch(()=>{});
 
 // Independent NCD field capture; overview and existing follow-up work remain usable.
-if(typeof window!=="undefined") import("./ncd-field-followup-v2203.mjs?v=2.0.209").then(m=>m.initNcdFieldFollowup2203(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY)).catch(()=>{});
+if(typeof window!=="undefined") import("./ncd-field-followup-v2203.mjs?v=2.0.227").then(m=>m.initNcdFieldFollowup2203(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY)).catch(()=>{});
 
 // House groups are isolated from health target calculations.
 if(typeof window!=="undefined") import("./house-groups-v2225.mjs?v=2.0.200").then(m=>m.initHouseGroupsV2225(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY)).catch(error=>{document.querySelector('[data-portal-panel="houses"]')?.removeAttribute('data-house-groups-mode');document.dispatchEvent(new CustomEvent('phc:portal-view-changed',{detail:{view:'houses'}}));console.error("House groups unavailable",error);});

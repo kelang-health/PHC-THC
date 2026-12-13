@@ -1,3 +1,4 @@
+import {saveField} from './field-queue-v227.mjs?v=2.0.227';
 import {getSharedSupabase,getSharedProfile,sharedCall,invalidateShared,bindPortalActivation} from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
@@ -220,7 +221,7 @@ function open(r,client,onSaved){if(!r)return;document.querySelector('.nf-entry-o
  edit.disabled=true;
  reviewError.textContent='';
  try{
-   const result=await client.rpc('save_ncd_field_result_v2203',payload);
+   const result=await saveField(client,'save_ncd_field_result_v2203',payload);
    if(result.error)throw result.error;
    const measurement={
      kind:payload.p_kind,measured_on:payload.p_measured_on,period:payload.p_period,
@@ -230,7 +231,7 @@ function open(r,client,onSaved){if(!r)return;document.querySelector('.nf-entry-o
    overlay.remove();
    onSaved([...r.measurements,measurement]);
  }catch(err){
-   reviewError.textContent=String(err.code)==='23505'?'มีผลวัน/ช่วงนี้แล้ว กรุณาปิดแล้วเปิดรายการนี้ใหม่':String(err.message||'').includes('DATE_INVALID')?'ผลติดตามต้องเป็นวันถัดจากคัดกรอง และไม่เกินวันนี้':'บันทึกไม่สำเร็จ ข้อมูลที่กรอกยังอยู่ กดอีกครั้งเพื่อทดลองใหม่';
+   reviewError.textContent=err.queued?err.message:String(err.code)==='23505'?'มีผลวัน/ช่วงนี้แล้ว กรุณาปิดแล้วเปิดรายการนี้ใหม่':String(err.message||'').includes('DATE_INVALID')?'ผลติดตามต้องเป็นวันถัดจากคัดกรอง และไม่เกินวันนี้':'บันทึกไม่สำเร็จ ข้อมูลที่กรอกยังอยู่ กดอีกครั้งเพื่อทดลองใหม่';
  }finally{
    saving=false;
    verified.disabled=false;

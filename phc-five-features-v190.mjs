@@ -1,3 +1,4 @@
+import {saveField} from './field-queue-v227.mjs?v=2.0.227';
 import { getSharedSupabase, getSharedProfile, sharedCall, invalidateShared, bindPortalActivation, isPortalViewActive } from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 const VERSION=document.querySelector('meta[name="phc-release"]')?.content||'2.0.59';
 let supabase=null,profile=null,activeOverlay=null,globalBound=false,toastTimer=null;
@@ -92,7 +93,7 @@ function injectStyle(){if($('#phc190-style'))return;const s=document.createEleme
 @media(max-width:700px){.phc190-overlay{padding:0;overflow-x:hidden}.phc190-modal{width:100%;max-width:100vw;min-height:100vh;border-radius:0;margin:0;padding:12px 10px max(22px,env(safe-area-inset-bottom));overflow-x:hidden}.phc190-actions,.phc190-grow{grid-template-columns:1fr}.phc190-primary,.phc190-secondary,.phc190-screen-button{min-height:62px;font-size:1.04rem}.phc190-state-row{grid-template-columns:1fr}.phc190-state{min-height:56px}.phc190-kpis,.phc190-admin-kpis{grid-template-columns:1fr 1fr}.phc190-head h2{font-size:1.25rem}[data-phc190-body],.phc190-route,.phc190-step,.phc207-wizard,.phc207-question{width:100%;max-width:100%;overflow-x:hidden}.phc207-stepbar{margin-left:0;margin-right:0;width:100%;max-width:100%;overflow:hidden}.phc207-step-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;overflow:visible;padding:2px 0 6px}.phc207-step-tab{width:100%;min-width:0;min-height:46px;border-radius:11px;font-size:1rem;padding:4px}.phc207-step-title{align-items:flex-start;min-width:0}.phc207-step-title .icon{flex:0 0 auto}.phc207-choice-row,.phc207-choice-grid,.phc207-timer{grid-template-columns:1fr}.phc207-nav{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);width:100%;max-width:100%;gap:7px}.phc207-nav button{font-size:.96rem}}
 `;document.head.appendChild(s)}
 
-function friendlyError(e){const m=String(e?.message||e||'');if(m.includes('ELDERLY_BASIC_HEALTH_REQUIRED_FIRST'))return 'กรุณาบันทึกตรวจสุขภาพเบื้องต้นก่อนทำ 9 ด้าน โดยปิดแล้วเปิดรายการนี้ใหม่';if(m.includes('ELDERLY_BASIC_HEALTH_NOT_REQUIRED'))return 'สถานะโรคมีการเปลี่ยนแปลง กรุณาปิดแล้วเปิดรายการใหม่';const map={INVALID_THAI_CITIZEN_ID:'เลขประจำตัวประชาชนไม่ถูกต้อง กรุณาตรวจสอบ 13 หลัก',DUPLICATE_MEMBER_REQUEST:'มีคำขอของบุคคลนี้อยู่ระหว่างตรวจสอบแล้ว',PERSON_ALREADY_EXISTS_REVIEW_LINK:'พบบุคคลนี้ในทะเบียนแล้ว กรุณาให้ผู้ดูแลระบบตรวจสอบการเชื่อม',FIRST_NAME_REQUIRED:'กรุณากรอกชื่อ',LAST_NAME_REQUIRED:'กรุณากรอกนามสกุล',HOUSE_OUT_OF_SCOPE:'บัญชีนี้ไม่มีสิทธิ์ดำเนินการกับบ้านนี้',ADMIN_REQUIRED:'ต้องใช้สิทธิ์ผู้ดูแลระบบ',NCD_SCREENING_REQUIRED_FIRST:'ต้องบันทึก NCD Screening ก่อนจึงทำ 9 ด้านต่อได้',NCD_SCREENING_REQUIRED_SAME_DAY:'ยังไม่พบ NCD Screening ของวันนี้ กรุณาบันทึก NCD ก่อน'};return map[m]||(/permission|rls|not authorized/i.test(m)?'ไม่มีสิทธิ์ดำเนินการในข้อมูลนี้':m.replace(/^.*?error:\s*/i,'')||'เกิดข้อผิดพลาด กรุณาลองใหม่')}
+function friendlyError(e){if(e?.queued)return e.message;const m=String(e?.message||e||'');if(m.includes('ELDERLY_BASIC_HEALTH_REQUIRED_FIRST'))return 'กรุณาบันทึกตรวจสุขภาพเบื้องต้นก่อนทำ 9 ด้าน โดยปิดแล้วเปิดรายการนี้ใหม่';if(m.includes('ELDERLY_BASIC_HEALTH_NOT_REQUIRED'))return 'สถานะโรคมีการเปลี่ยนแปลง กรุณาปิดแล้วเปิดรายการใหม่';const map={INVALID_THAI_CITIZEN_ID:'เลขประจำตัวประชาชนไม่ถูกต้อง กรุณาตรวจสอบ 13 หลัก',DUPLICATE_MEMBER_REQUEST:'มีคำขอของบุคคลนี้อยู่ระหว่างตรวจสอบแล้ว',PERSON_ALREADY_EXISTS_REVIEW_LINK:'พบบุคคลนี้ในทะเบียนแล้ว กรุณาให้ผู้ดูแลระบบตรวจสอบการเชื่อม',FIRST_NAME_REQUIRED:'กรุณากรอกชื่อ',LAST_NAME_REQUIRED:'กรุณากรอกนามสกุล',HOUSE_OUT_OF_SCOPE:'บัญชีนี้ไม่มีสิทธิ์ดำเนินการกับบ้านนี้',ADMIN_REQUIRED:'ต้องใช้สิทธิ์ผู้ดูแลระบบ',NCD_SCREENING_REQUIRED_FIRST:'ต้องบันทึก NCD Screening ก่อนจึงทำ 9 ด้านต่อได้',NCD_SCREENING_REQUIRED_SAME_DAY:'ยังไม่พบ NCD Screening ของวันนี้ กรุณาบันทึก NCD ก่อน'};return map[m]||(/permission|rls|not authorized/i.test(m)?'ไม่มีสิทธิ์ดำเนินการในข้อมูลนี้':m.replace(/^.*?error:\s*/i,'')||'เกิดข้อผิดพลาด กรุณาลองใหม่')}
 function cidValid(cid){const v=String(cid||'').replace(/\s/g,'');if(!/^\d{13}$/.test(v))return false;let sum=0;for(let i=0;i<12;i++)sum+=Number(v[i])*(13-i);return ((11-(sum%11))%10)===Number(v[12])}
 function statusLabel(s){return({pending:'🟡 กำลังตรวจสอบ',verified:'🟢 ตรวจสอบแล้ว',needs_correction:'🟠 กรุณาตรวจสอบข้อมูล',rejected:'🔴 ไม่สามารถเพิ่มได้'})[s]||s}
 
@@ -532,7 +533,7 @@ function bindGrowth(root,s){
   const save=root.querySelector('[data-growth-save]');
   if(save)save.onclick=async()=>{
     const w=Number(weightInput.value),h=Number(heightInput.value),err=root.querySelector('[data-growth-error]');err.textContent='';if(result)result.hidden=true;
-    try{await ensureScreeningSessionV2023(s);const {data,error}=await supabase.rpc('save_growth_screening_v190',{p_session_id:s.session_id,p_weight_kg:w,p_height_cm:h});if(error)throw error;if(data?.nutrition)renderGrowthNutritionV204(result,data.nutrition,s);else if(result){result.textContent=String(data?.interpretation||'บันทึกผลแล้ว');result.hidden=false}showPhcToast('บันทึกผลการเจริญเติบโตแล้ว');load().catch(()=>{})}catch(e){err.textContent=friendlyError(e)}
+    try{if(navigator.onLine)await ensureScreeningSessionV2023(s);const {data,error}=await saveField(supabase,'save_growth_screening_v190',{p_session_id:s.session_id,p_weight_kg:w,p_height_cm:h},null,s);if(error)throw error;if(data?.nutrition)renderGrowthNutritionV204(result,data.nutrition,s);else if(result){result.textContent=String(data?.interpretation||'บันทึกผลแล้ว');result.hidden=false}showPhcToast('บันทึกผลการเจริญเติบโตแล้ว');load().catch(()=>{})}catch(e){err.textContent=friendlyError(e)}
   };
   if(box)box.innerHTML='<div>กำลังโหลดประวัติ…</div>';
   load().catch(()=>{if(latestBox)latestBox.textContent='โหลดประวัติเดิมไม่ได้ แต่ยังบันทึกผลใหม่ได้';if(box)box.innerHTML='<div>ยังโหลดประวัติไม่ได้</div>'});
@@ -635,10 +636,10 @@ function bindChildScreening(root,s,quarter){
     save.textContent='กำลังบันทึก…';
 
     try{
-      await ensureScreeningSessionV2023(s);
-      const {data,error}=await supabase.rpc('save_child_quarter_v208',{
+      if(navigator.onLine)await ensureScreeningSessionV2023(s);
+      const {data,error}=await saveField(supabase,'save_child_quarter_v208',{
         p_session:s.session_id,p_weight:weightKg,p_height:heightCm,p_domains:domains,p_note:note,p_expected:quarter
-      });
+      },null,s);
       if(error)throw error;
       if(activeOverlay?.contains(root)){
         showChildQuarter(root,s,data);
@@ -742,7 +743,7 @@ async function loadElderlyBasicHealthV2140(root,s){
     if(warnings.length&&!form.dataset.warningConfirmed){warning.innerHTML=`<strong>พบค่าที่ควรทบทวน</strong><br>${warnings.map(esc).join('<br>')}<br>ตรวจซ้ำแล้วกดบันทึกอีกครั้งเพื่อยืนยัน`;warning.hidden=false;form.dataset.warningConfirmed='true';return}
     const btn=form.querySelector('button[type="submit"]');btn.disabled=true;
     try{
-      const {error:saveError}=await supabase.rpc('save_elderly9_basic_health_v2140',{p_session_id:s.session_id,p_height_cm:v.height_cm,p_weight_kg:v.weight_kg,p_waist_cm:v.waist_cm,p_sbp:v.sbp,p_dbp:v.dbp,p_pulse:v.pulse,p_respiratory_rate:v.respiratory_rate,p_temperature_c:v.temperature_c});
+      const {error:saveError}=await saveField(supabase,'save_elderly9_basic_health_v2140',{p_session_id:s.session_id,p_height_cm:v.height_cm,p_weight_kg:v.weight_kg,p_waist_cm:v.waist_cm,p_sbp:v.sbp,p_dbp:v.dbp,p_pulse:v.pulse,p_respiratory_rate:v.respiratory_rate,p_temperature_c:v.temperature_c});
       if(saveError)throw saveError;
       s.elderly_basic_health_complete=true;showPhcToast('บันทึกการตรวจสุขภาพเบื้องต้นแล้ว');await loadElderlyWizardV207(root,s);
     }catch(e){err.textContent=friendlyError(e);btn.disabled=false}
@@ -926,7 +927,7 @@ function renderElderlyWizardV207(root,s,preferredIndex,data,loadedAt){
     const buttons=[...step.querySelectorAll('button')].filter(button=>!button.disabled);
     for(const button of buttons)button.disabled=true;
     try{
-      const {data:res,error}=await supabase.rpc('save_elderly9_community_v207',{
+      const {data:res,error}=await saveField(supabase,'save_elderly9_community_v207',{
         p_session_id:s.session_id,p_domain_code:def.code,p_answers:out.answers,p_note:note
       });
       if(!step.isConnected)return;

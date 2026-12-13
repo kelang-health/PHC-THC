@@ -1,0 +1,161 @@
+import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from './config.js?v=2.0.227';
+import {getSharedSupabase,getSharedProfile,sharedCall,invalidateShared,isPortalViewActive,bindPortalActivation} from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
+import {queuePanel} from './field-queue-v227.mjs?v=2.0.227';
+// Aggregate sizes only. Never retain URLs, query strings, names or payloads.
+const traffic=Object.create(null);
+if(typeof PerformanceObserver!=='undefined'){
+ try{
+  const observer=new PerformanceObserver(list=>{
+   for(const e of list.getEntries()){
+    const u=new URL(e.name);
+    if(u.origin!==new URL(SUPABASE_URL).origin)continue;
+    const key=u.pathname.startsWith('/storage/')?'ไฟล์':u.pathname.includes('/admin_followup_report_')?'รายชื่อ':u.pathname.startsWith('/rest/')?'ฐานข้อมูล':'อื่น ๆ';
+    const v=traffic[key]??={n:0,bytes:0,missing:0};
+    v.n++;if(e.encodedBodySize)v.bytes+=e.encodedBodySize;else v.missing++;
+   }
+  });observer.observe({type:'resource',buffered:true});
+ }catch{}
+}
+const client=await getSharedSupabase(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+const host=document.getElementById('prb-today');
+const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok'}).format(new Date());
+const stamp=v=>new Date(v).toLocaleString('th-TH',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Bangkok'});
+const nav=view=>document.querySelector('#portal-nav [data-portal-view="'+view+'"]:not([hidden])')?.click();
+let epoch=0,owner;
+function wipe(){
+ for(const key of Object.keys(traffic))delete traffic[key];
+ epoch++;owner=null;host.replaceChildren();invalidateShared('today:');
+}
+client.auth.onAuthStateChange((event,s)=>{
+ if(event==='SIGNED_OUT'||event==='USER_UPDATED'||(owner&&owner!==s?.user?.id))wipe();
+});
+function go(key,admin){
+ const id=owner;
+ nav('work');
+ const launch=()=>{
+  if(!id||id!==owner||!isPortalViewActive('work'))return true;
+  if(key==='houses'||key==='members'){
+   const trigger=document.querySelector(key==='houses'?'[data-admin-house-requests]':'[data-admin-requests]');
+   if(!trigger||!trigger.onclick)return false;
+   trigger.click();
+  }else if(admin){
+   const panel=document.querySelector('.prb-follow');
+   if(!panel)return false;
+   panel.dispatchEvent(new CustomEvent('prb-filter',{detail:key}));
+  }else{
+   const task=document.querySelector('[data-field200-host] [data-task="'+CSS.escape(key)+'"]');
+   if(!task)return false;
+   task.click();
+  }
+  return true;
+ };
+ if(launch())return;
+ const obs=new MutationObserver(()=>{if(launch())obs.disconnect()});
+ obs.observe(document.querySelector('[data-portal-panel="work"]'),{subtree:true,childList:true});
+ setTimeout(()=>obs.disconnect(),12000);
+}
+const labels={open:'งานที่ยังไม่ปิด',ncd:'NCD อายุ 35+',elderly:'ผู้สูงอายุ 9 ด้าน',child:'พัฒนาการต้องประเมินต่อ','growth:needs_followup':'โภชนาการควรติดตาม','growth:monitor':'โภชนาการเฝ้าระวัง','growth:reference_unavailable':'นอกช่วงกราฟ'};
+function tile(parent,text,n,action){
+ const b=document.createElement('button'),v=document.createElement('strong');
+ b.type='button';b.textContent=text;v.textContent=Number(n).toLocaleString('en')+' คน ›';b.append(v);b.onclick=action;parent.append(b);
+ return v;
+}
+async function quota(box,force=false){
+ if(!box.isConnected)return;
+ const key='today:usage:'+owner;
+ if(force)invalidateShared(key);
+ const {data,error}=await sharedCall(key,()=>client.rpc('admin_usage_v227'),300000);
+ if(!box.isConnected)return;
+ if(error)throw error;
+ const q=data?.latest,prev=data?.previous;
+ const current=q&&q.cycle_start<=today()&&today()<q.cycle_end;
+ const remains=current?Math.max(0,5-q.egress):0;
+ const days=current?Math.max(1,(Date.parse(q.cycle_end)-Date.parse(today()))/86400000-1):1;
+ const stale=!current||q.observed!==today();
+ document.dispatchEvent(new CustomEvent('prb:budget',{detail:{stale,low:current&&q.egress>=4}}));
+ const warn=current&&Math.max(q.egress/5,q.cached/5,q.db_gb/.5)>=.7;
+ const lastDay=prev&&q.observed!==prev.observed?Math.round(1000*(q.egress-prev.egress)/((Date.parse(q.observed)-Date.parse(prev.observed))/86400000)):null;
+ const target=Math.floor(Math.max(0,remains-1)*1000/days);
+
+ box.innerHTML='<summary></summary><div class="meters"></div><p class="hint"></p><p class="history"></p><p class="measure"></p><p>ใช้ยอดรวมทุกโครงการจาก Usage · ฐานข้อมูลใช้โครงการพระบาท พลัส · อัปเดตด้วยมือ ไม่ใช่ยอดสด</p><a target="_blank" rel="noopener noreferrer" href="https://supabase.com/dashboard">เปิด Supabase → Usage</a><form><label>เริ่มรอบ<input name="start" type="date" required></label><label>สิ้นรอบ<input name="end" type="date" required></label><label>Egress (GB)<input name="egress" type="number" step="0.001" min="0" required></label><label>Cached (GB)<input name="cached" type="number" step="0.001" min="0" required></label><label>ฐานข้อมูล (GB)<input name="db" type="number" step="0.001" min="0" required></label><button>บันทึกยอดวันนี้</button></form><p role="status"></p>';
+ const title=box.querySelector('summary');
+ const high=lastDay!==null&&lastDay>target;
+ title.textContent='Supabase Free · '+(stale?'กรุณาอัปเดตยอด':warn?'ใกล้ถึงโควตา':high?'ใช้เกินงบเฉลี่ย':'Egress เหลือประมาณ '+remains.toFixed(3)+' GB')+(q?' · ยอด '+q.observed:'');
+ if(stale||warn||high)title.className='warn';
+ if(q){
+  for(const [name,v,max] of [['Egress',q.egress,5],['Cached Egress',q.cached,5],['ฐานข้อมูล',q.db_gb,.5]]){
+   const item=document.createElement('div'),bar=document.createElement('progress');
+   item.textContent=name+' '+v+' / '+max+' GB';bar.max=max;bar.value=v;bar.setAttribute('aria-label',name);item.append(bar);box.querySelector('.meters').append(item);
+  }
+  box.querySelector('.hint').textContent='รอบ '+q.cycle_start+' ถึง '+q.cycle_end+' · '+(stale?'ตรวจ Usage ก่อนงานใหญ่':'งบวันเต็มที่เหลือประมาณ '+target+' MB/วัน กันสำรอง 1 GB')+(q.egress>=4?' · เลื่อนงานเต็มชุดที่รอได้':'')+(lastDay!==null?' · เปลี่ยนเฉลี่ย '+lastDay+' MB/วัน':'');
+  box.querySelector('.history').textContent='ขนาดที่ PostgreSQL วัดได้ '+(data.database_bytes/1e6).toFixed(1)+' MB · ประวัติงานอัตโนมัติ '+(data.cron_bytes/1e6).toFixed(1)+' MB · บันทึกตรวจสอบ '+(data.audit_bytes/1e6).toFixed(1)+' MB';
+ }
+ const meter=()=>{const stats=traffic;box.querySelector('.measure').textContent='เฉพาะแท็บนี้ · ขนาดที่อ่านได้จาก HTTP ไม่ใช่ยอด Usage · '+(Object.entries(stats).map(([k,v])=>k+' '+v.n+' ครั้ง '+Math.round(v.bytes/1000)+' KB'+(v.missing?' (ไม่ทราบขนาด '+v.missing+' ครั้ง)':'')).join(' • ')||'ยังไม่มีตัวอย่าง')};
+ meter();box.ontoggle=meter;
+ const form=box.querySelector('form'),f=form.elements;
+ if(current){f.start.value=q.cycle_start;f.end.value=q.cycle_end;}
+ form.onsubmit=async e=>{
+  e.preventDefault();
+  if(!confirm('ยืนยันบันทึกยอดวันนี้จากหน้า Usage สำหรับแอดมินทุกคน?'))return;
+  const b=form.querySelector('button');b.disabled=true;
+  try{
+   const r=await client.rpc('admin_usage_v227',{p_start:f.start.value,p_end:f.end.value,p_egress:Number(f.egress.value),p_cached:Number(f.cached.value),p_db:Number(f.db.value)});
+   if(r.error)throw Error();
+   await quota(box,true);
+   box.querySelector('[role=status]').textContent='บันทึกแล้ว';
+  }catch{box.querySelector('[role=status]').textContent='บันทึกไม่ได้ ตรวจวันที่รอบบัญชีและยอดอีกครั้ง'}
+  finally{b.disabled=false}
+ };
+}
+async function pending(){
+ const box=host.querySelector('.pending');
+ if(!box||!owner)return;
+ try{await queuePanel(box,client,owner)}catch{box.textContent='ตรวจคิวไม่ได้ กรุณาเปิดใช้พื้นที่จัดเก็บในเบราว์เซอร์'}
+}
+for(const ev of ['online','offline'])window.addEventListener(ev,pending);
+document.addEventListener('prb:pending',pending);
+async function render(){
+ const id=++epoch,p=await getSharedProfile(client);
+ if(id!==epoch||!isPortalViewActive('overview')||!p?.active)return;
+ owner=p.user_id;
+ const admin=p.role==='admin';
+ host.innerHTML='<section><h2></h2><p class="scope"></p><div class="tiles"></div><div class="shortcuts"></div><p class="updated" role="status"></p><button type="button" class="reload">ตรวจยอดใหม่</button></section><details class="pending"></details>'+(admin?'<details class="usage"><summary>ตรวจโควตา Supabase Free…</summary></details>':'');
+ const $=s=>host.querySelector(s);
+ $('.pending').dataset.owner=owner;pending();
+ if(admin){const box=$('.usage');quota(box).catch(()=>box.textContent='อ่านยอดโควตาไม่ได้ กรุณาตรวจหน้า Usage')}
+ $('h2').textContent=admin?'ศูนย์ติดตามงาน':'งานของฉันวันนี้';
+ const key=admin?'today:admin:'+owner+':'+today():'report-snapshot:field:self:';
+ $('.reload').onclick=()=>{invalidateShared(key);render()};
+ for(const [name,view] of [['บ้านของฉัน','houses'],['งานสุขภาพ','health'],['ผลงาน','work']]){
+  const b=document.createElement('button');b.textContent=name;b.type='button';b.onclick=()=>nav(view);$('.shortcuts').append(b);
+ }
+ $('.updated').textContent='กำลังอ่านยอดสรุป…';
+ try{
+  const {data,error}=await sharedCall(key,()=>admin?client.rpc('admin_today_v227'):client.rpc('report_snapshot_v2033',{p_report_key:'field',p_scope:'self',p_owner_pid:null}),admin?300000:60000);
+  if(id!==epoch||owner!==p.user_id)return;
+  if(error||!data)throw Error();
+  if(admin){
+   $('.scope').textContent='คำขอรอตรวจ · บ้าน '+data.pending_houses+' / สมาชิก '+data.pending_members+' · งานยังไม่ปิดรวมทุกรอบ ส่วนผลที่เคยพบเป็นไตรมาสปัจจุบัน';
+   for(const [key,label,n] of [['houses','ตรวจคำขอบ้าน',data.pending_houses],['members','ตรวจคำขอสมาชิก',data.pending_members]]){
+    const v=tile($('.tiles'),label,n,()=>go(key,true));v.textContent=n+' คำขอ ›';
+   }
+   for(const [k,label] of Object.entries(labels))tile($('.tiles'),label,data.stats?.[k]||0,()=>go(k,true));
+  }else{
+   $('.scope').textContent='งานในความรับผิดชอบที่คงเหลือรวมทำบางส่วน · ตามรอบผลงาน ไม่ใช่นัดเฉพาะวันนี้';
+   for(const x of data.tasks||[]){
+    const v=tile($('.tiles'),x.task_label,0,()=>{
+     if(p.role==='user'&&['ncd','elderly9'].includes(x.task_type)){
+      window.PHCSetHealthIntentV2058?.({filter:x.task_type==='ncd'?'due':'elderly_due'});
+      nav('health');
+     }else if(p.role==='staff')nav('work');
+     else go(x.task_type,false);
+    });
+    v.textContent=(Number(x.due)+Number(x.partial))+' งาน ›';
+   }
+   if(!data.tasks?.length)$('.scope').textContent='ยังไม่มียอดสรุปในขอบเขตนี้ · เปิดงานสุขภาพเพื่อตรวจรายการ';
+  }
+  const at=data.as_of||data.snapshot_generated_at||data.fetched_at;
+  $('.updated').textContent=at?'ข้อมูล ณ '+stamp(at):'อ่านสรุปเมื่อ '+stamp(new Date());
+ }catch{if(id===epoch)$('.updated').textContent='ยังโหลดสรุปไม่ได้ ตรวจการเชื่อมต่อหรือเปิดเมนูงานโดยตรง'}
+}
+bindPortalActivation('overview',render);

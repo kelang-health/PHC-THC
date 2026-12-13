@@ -1,4 +1,5 @@
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=2.0.221';
+import {saveField} from './field-queue-v227.mjs?v=2.0.227';
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=2.0.227';
 import { evaluateMental2Q, mental2QLabel } from './health-2q.mjs?v=1.8.28';
 import { getSharedSupabase, setSharedSession, setSharedProfile, clearSharedAuth, sharedCall, invalidateShared, ensureSharedSession, refreshSharedSession, isSharedAuthError } from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 
@@ -137,6 +138,7 @@ function setPortalView(next,{historyMode='none',scroll=true}={}){
   document.querySelectorAll('[data-portal-panel]').forEach(x=>x.hidden=x.dataset.portalPanel!==portalView);
   document.querySelectorAll('#portal-nav [data-portal-view]').forEach(b=>{const active=b.dataset.portalView===portalView;b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
   if(previous!==portalView){
+    if(previous==='health')document.getElementById('prb-history').open=false;
     if(previous==='health'&&portalView!=='health')cancelScheduledHealthLoadV2040('view-left');
     document.dispatchEvent(new CustomEvent('phc:portal-view-changed',{detail:{view:portalView,previous}}));
   }
@@ -200,7 +202,7 @@ function configurePortalNav(role){
           if(stage)stage.value='';
         }
         syncHealthTargetButtons();
-        try{if(!healthLoaded)await loadHealthModule();else if(!wasActive)await scheduleHealthPeopleLoad(260,intent?'nav-intent-v2058':'nav-settle-v2058');}catch(e){$('#health-person-body').innerHTML=`<tr><td colspan="5">${esc(e.messae)}</td></tr>`;}
+        try{if(!healthLoaded)await loadHealthModule(!!intent);else if(!wasActive)await scheduleHealthPeopleLoad(260,intent?'nav-intent-v2058':'nav-settle-v2058');}catch(e){$('#health-person-body').innerHTML=`<tr><td colspan="5">${esc(e.messae)}</td></tr>`;}
       }
     };
   });
@@ -634,10 +636,18 @@ async function loadHealthPeople(options={}){
   try{const result=await run;if(requestSequence===healthRequestSequence&&requestEpoch===healthViewEpochV2040&&(allowInactive||portalView==='health')){healthLastCompletedSignature=signature;healthLastCompletedAt=Date.now();traceHealthCoordV2040('complete',requestArgs,trigger);}return result;}
   finally{if(healthLoadPromise===run){healthLoadPromise=null;healthLoadSignature='';}}
 }
+const recentHistory=document.getElementById('prb-history');
+recentHistory.ontoggle=()=>{
+ if(!recentHistory.open){$('#ncd-history-body').replaceChildren();return;}
+ $('#ncd-history-body').innerHTML='<tr><td colspan="6">กำลังโหลด…</td></tr>';
+ loadHealthHistory().catch(()=>{$('#ncd-history-body').innerHTML='<tr><td colspan="6">โหลดไม่ได้ กรุณาปิดแล้วเปิดอีกครั้ง</td></tr>'});
+};
 async function loadHealthHistory(){
-  if(portalView!=='health')return;
+  const actor=currentProfile?.user_id;
+  if(!actor||portalView!=='health'||!recentHistory.open)return;
   const {data,error}=await sharedCall('health-history-v2149:'+currentProfile?.user_id,()=>supabase.from('health_ncd_history').select('screened_on,display_name,house_no,hcode,ncd_status,severity,source_label,quality_valid,quality_issues,legacy_cvd_risk,recorded_at,mental_2q_status,mental_2q_result,cvd_risk_percent,cvd_risk_level,cvd_risk_eligible,cvd_risk_reason,cvd_model_version,pulse').order('screened_on',{ascending:false}).order('recorded_at',{ascending:false}).limit(50),300000);
   if(error){invalidateShared('health-history-v2149:');throw error;}
+  if(actor!==currentProfile?.user_id||!recentHistory.open||portalView!=='health')return;
   $('#ncd-history-body').innerHTML=(data||[]).map(r=>{
     const quality=r.quality_valid===false?'<small class="bad">ข้อมูลเดิมต้องตรวจสอบ</small>':'';
     const source=`<span class="source-pill">${esc(r.source_label||'พระบาท พลัส')}</span>${quality}`;
@@ -1149,24 +1159,23 @@ async function saveHealthScreening(event){
   const payload={p_source_pcucode:p.source_pcucode,p_source_pid:Number(p.source_pid),p_screened_on:d.get('screened_on')||null,p_weight_kg:formNumber(d.get('weight_kg')),p_height_cm:formNumber(d.get('height_cm')),p_waist_cm:formNumber(d.get('waist_cm')),p_sbp:formNumber(d.get('sbp')),p_dbp:formNumber(d.get('dbp')),p_pulse:d.get('pulse')===null||String(d.get('pulse')).trim()===''?null:formNumber(d.get('pulse')),p_glucose_mg_dl:String(d.get('glucose_mg_dl')||'').trim()===''?null:formNumber(d.get('glucose_mg_dl')),p_glucose_type:String(d.get('glucose_mg_dl')||'').trim()===''?'unknown':glucoseType,p_danger_symptoms:false,p_smoking_frequency:smokingFrequency,p_alcohol_frequency:alcoholFrequency,p_exercise_frequency:d.get('exercise_frequency'),p_note:d.get('note')||'',p_request_id:form.dataset.requestId||requestId(),p_mental_2q_q1:mental.q1,p_mental_2q_q2:mental.q2,p_sbp_repeat:bp.highFirst?bp.s2:null,p_dbp_repeat:bp.highFirst?bp.d2:null};
   form.dataset.saving='1';button.disabled=true;button.textContent='กำลังบันทึก…';
   try{
-    const {data:saved,error:saveError}=await supabase.rpc('save_health_ncd_screening_v6',payload);if(saveError)throw saveError;
+    const {data:saved,error:saveError}=await saveField(supabase,'save_health_ncd_screening_v6',payload,currentProfile?.user_id);if(saveError)throw saveError;
     invalidateHealthWorklistCache();invalidateShared('health-history-v2149:');invalidateShared('report-snapshot:');invalidateShared('assignment-summary:');
     // A successful RPC is the commit boundary. Post-save reporting refresh must never turn a saved record into a red error.
     form.dataset.requestId=requestId();form.reset();result.hidden=true;returnToHealthWorklist(saved,p);
     setTimeout(()=>{refreshHealthAfterSaveV2022().catch(e=>console.warn('[NCD post-save refresh]',e));},Number(p?.age_years)>=60?1200:80);
   }catch(e){error.textContent='ยังบันทึกไม่สำเร็จ: '+(e.message||'การเชื่อมต่อขัดข้อง กรุณาลองอีกครั้ง');error.scrollIntoView({block:'center'});}finally{delete form.dataset.saving;button.textContent='บันทึกผลคัดกรอง';syncNcdSubmitState(form);}
 }
-async function loadHealthModule(){
+async function loadHealthModule(keepFilter=false){
   const focus=$('#health-community-focus');focus.hidden=!healthCommunityFocus;focus.querySelector('strong').textContent=healthCommunityFocus||'';
-  if(!healthLoaded)$('#health-filter').value='field_targets';
+  if(!healthLoaded&&!keepFilter)$('#health-filter').value='field_targets';
   $('#health-target-scope-note').textContent=currentProfile?.role==='staff'?(careScopeMode==='community'?`ชุมชน ${currentProfile.community||'ที่ได้รับมอบหมาย'} · รวมประชาชนที่ Staff ต้องดูแลแทน`:careScopeMode==='volunteer'?'งานของ อสม. ที่เลือกในชุมชนเดียวกัน':'บ้านและประชาชนที่ฉันรับผิดชอบ') : currentProfile?.role==='user'?'บ้านในความรับผิดชอบ · แสดงงานที่ผูกไว้ก่อน':'ทุกพื้นที่ · เลือกดูเป้าหมายทั้งหมดได้';
   syncHealthAssignmentControl();
   syncHealthTargetButtons();
   if(currentProfile?.role==='admin')loadHealthTargetSettingsV2026().catch(e=>{const x=$('#health-target-admin-status');if(x)x.textContent=e.message;});
   const targetBody=$('#health-person-body');if(targetBody&&!targetBody.children.length)targetBody.innerHTML='<tr><td colspan="5">กำลังโหลดรายชื่อเป้าหมาย…</td></tr>';
   await loadHealthPeople({trigger:'module-init'}); healthLoaded=true;
-  // Health field work must become interactive first; history is secondary and staggered to avoid concurrent spikes.
-  setTimeout(()=>loadHealthHistory().catch(e=>console.warn('[health history]',e)),1600+Math.floor(Math.random()*1400));
+
   bindNcdSectionNav();
   $('#ncd-form').onsubmit=saveHealthScreening; $('#ncd-close').onclick=async()=>{closeNcdSaveConfirmation(false);closeHealthFeedbackCard();healthFeedbackModel=null;$('#ncd-screen-card').hidden=true;selectedHealthPerson=null;try{await resetHealthWorkQueueV2042({refresh:true});}catch(e){$('#health-list-note').textContent=e.message;}};
   $('#ncd-clear-2q').onclick=()=>{$('#ncd-form').querySelectorAll('[name^="mental_2q_"]').forEach(el=>{el.checked=false;});renderMental2QPreview();};
@@ -1656,6 +1665,7 @@ const workloadQuery=supabase.from('volunteer_workload').select(VOLUNTEER_WORKLOA
     if(isStaffV2072)staffNoteV2072.textContent=staffHouseScopeIssueV2072||'แถบสีเขียว = บ้านที่ผูก PID ของ Staff โดยตรง · แถบสีเหลือง = บ้านในชุมชนที่ไม่มี อสม.ผูกบ้าน Staff ดูแลชั่วคราว โดยไม่เปลี่ยนข้อมูลผู้รับผิดชอบใน JHCIS หรือ Cloud';
   }
   $('#my-house-body').innerHTML=renderMyHouseRowsV2072(myHouses,staffFallbackRowsV2072,isStaffV2072);
+  document.getElementById('prb-history').open=false;$('#ncd-history-body').replaceChildren();
   healthLoaded=false; selectedHealthPerson=null; healthPeople=[];
   configurePortalNav(profile.role);
   configureHealthAdminUI(profile.role);
