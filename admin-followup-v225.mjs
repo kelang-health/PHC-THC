@@ -3,9 +3,9 @@ import {escapeHtml as esc} from './community-summary-core-v2228.mjs?v=2.0.224';
 
 let budget=null;
 document.addEventListener('prb:budget',e=>{budget=e.detail});
-const groups={open:'งานติดตามที่ยังไม่ปิด',growth:'เฝ้าระวังโภชนาการ',child:'พัฒนาการเด็ก',ncd:'NCD อายุ 35+',elderly:'ผู้สูงอายุ 9 ด้าน'};
-const filters={open:['open','in_progress'],growth:['needs_followup','monitor','reference_unavailable'],child:['needs_further_assessment'],ncd:['urgent','alert','risk'],elderly:['observation']};
-const labels={open:'รอติดตาม',in_progress:'กำลังติดตาม',needs_followup:'ควรติดตาม',monitor:'เฝ้าระวัง',reference_unavailable:'นอกช่วงกราฟอ้างอิง',needs_further_assessment:'ต้องประเมินต่อ',urgent:'เร่งด่วน',alert:'แจ้งเตือน',risk:'เสี่ยง',observation:'ควรติดตาม',elderly9:'ผู้สูงอายุ',child_development:'พัฒนาการเด็ก',urinary:'การกลั้นปัสสาวะ',mobility:'การเคลื่อนไหว',vision:'การมองเห็น',cognition:'ความคิดความจำ',depression:'ภาวะซึมเศร้า',nutrition:'โภชนาการ',adl:'กิจวัตรประจำวัน',oral:'ช่องปาก',hearing:'การได้ยิน'};
+const groups={open:'งานติดตามที่ยังไม่ปิด',external:'ภาคสนามแจ้งว่าป่วยแล้ว DM/HT',tracking:'ติดตามกลุ่มเสี่ยงเบาหวาน / ความดัน',growth:'เฝ้าระวังโภชนาการ',child:'พัฒนาการเด็ก',ncd:'NCD อายุ 35+',elderly:'ผู้สูงอายุ 9 ด้าน'};
+const filters={external:['dtx','bp'],tracking:['dtx','bp'],open:['open','in_progress'],growth:['needs_followup','monitor','reference_unavailable'],child:['needs_further_assessment'],ncd:['urgent','alert','risk'],elderly:['observation']};
+const labels={dtx:'เบาหวาน (DM)',bp:'ความดันโลหิตสูง (HT)',open:'รอติดตาม',in_progress:'กำลังติดตาม',needs_followup:'ควรติดตาม',monitor:'เฝ้าระวัง',reference_unavailable:'นอกช่วงกราฟอ้างอิง',needs_further_assessment:'ต้องประเมินต่อ',urgent:'เร่งด่วน',alert:'แจ้งเตือน',risk:'เสี่ยง',observation:'ควรติดตาม',elderly9:'ผู้สูงอายุ',child_development:'พัฒนาการเด็ก',urinary:'การกลั้นปัสสาวะ',mobility:'การเคลื่อนไหว',vision:'การมองเห็น',cognition:'ความคิดความจำ',depression:'ภาวะซึมเศร้า',nutrition:'โภชนาการ',adl:'กิจวัตรประจำวัน',oral:'ช่องปาก',hearing:'การได้ยิน'};
 const opt=(k,v)=>`<option value="${esc(k)}">${esc(v)}</option>`;
 const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok'}).format(new Date());
 export function quarter(day){return day.slice(0,5)+String(1+3*Math.floor((Number(day.slice(5,7))-1)/3)).padStart(2,'0')+'-01';}
@@ -78,18 +78,20 @@ export function install(host,client){
   const forget=()=>{exported=null;clearTimeout(expiry)};
   el.addEventListener('wipe',()=>{forget();desktop.removeEventListener('change',resize)});
   const thai=d=>d?new Date(d).toLocaleDateString('th-TH',{dateStyle:'medium',timeZone:'Asia/Bangkok'}):'–';
-  const scopeText=()=>[(kind.value==='open'?'ทุกช่วงเวลา':thai(start.value)+' ถึง '+thai(end.value)),community.value||'ทุกชุมชน'].join(' · ');
+  const scopeText=()=>[(['open','tracking'].includes(kind.value)?'ทุกช่วงเวลา':thai(start.value)+' ถึง '+thai(end.value)),community.value||'ทุกชุมชน'].join(' · ');
   const update=()=>{extra.querySelector('summary').textContent=scopeText()+' ▾';};
   form.addEventListener('change',update);
 
   const downloads=el.querySelector('.downloads');
   function reset(){seq++;forget();top.hidden=true;downloads.open=false;downloads.hidden=true;results.replaceChildren();status.textContent='';footer.hidden=true;}
   function configure(){
-   const open=kind.value==='open';
+   const open=['open','tracking'].includes(kind.value);
    filter.innerHTML=opt('','ทั้งหมด')+filters[kind.value].map(k=>opt(k,labels[k])).join('');
    start.value=quarter(today());end.value=today();
    for(const input of [start,end]){input.max=today();input.disabled=input.parentElement.hidden=open;}
    el.querySelector('.hint').textContent=open?'งานเปิดทุกช่วงเวลา รวมงานค้างจากไตรมาสก่อน · เฉพาะประชากรบริการที่ยังใช้งาน':'เริ่มที่ไตรมาสปัจจุบัน เลือกได้สูงสุด 366 วัน · แสดงผลที่เคยพบ แม้ติดตามเสร็จแล้ว · นับคนไม่ซ้ำ'+(kind.value==='growth'?' · นอกช่วงกราฟยังสรุปว่าผิดปกติไม่ได้':'');
+   if(kind.value==='tracking')el.querySelector('.hint').textContent='เป้าที่ยังอยู่ในคิวภาคสนามทุกช่วงเวลา · วันที่คัดกรองและความคืบหน้า · นับคนไม่ซ้ำ';
+   if(kind.value==='external')el.querySelector('.hint').textContent='กรองตามวันที่แจ้ง · โรคตามประเภทคิวที่ปิด · รอตรวจสอบกับ JHCIS · เลือกได้สูงสุด 366 วัน';
    community.innerHTML=opt('','ทุกชุมชน');
   }
   configure();update();
@@ -103,7 +105,7 @@ export function install(host,client){
    status.textContent='กำลังโหลดรายชื่อ…';
    try{
     const args={p_kind:kind.value,p_filter:filter.value,p_start:start.value,p_end:end.value,p_community:community.value,p_search:query.value.trim(),p_page:page};
-    const fetchPage=(p,bulk=false)=>client.rpc('admin_followup_report_v227',{...args,p_page:p,p_export:bulk});
+    const fetchPage=(p,bulk=false)=>client.rpc(['external','tracking'].includes(args.p_kind)?'admin_ncd_report_v229':'admin_followup_report_v227',{...args,p_page:p,p_export:bulk});
     const {data,error}=await fetchPage(page);
     if(!current())return;
     if(error||!data)throw Error();
@@ -118,7 +120,7 @@ export function install(host,client){
     top.children[0].disabled=prev.disabled;top.children[1].disabled=next.disabled;
     top.children[0].onclick=()=>prev.click();top.children[1].onclick=()=>next.click();
     update();
-    const title=[groups[kind.value],filter.selectedOptions[0].textContent,chosen||'ทุกชุมชน',kind.value==='open'?'ทุกช่วงเวลา':start.value+' ถึง '+end.value,query.value.trim()?'ค้นหา '+query.value.trim():''].filter(Boolean).join(' · ');
+    const title=[groups[kind.value],filter.selectedOptions[0].textContent,chosen||'ทุกชุมชน',['open','tracking'].includes(kind.value)?'ทุกช่วงเวลา':start.value+' ถึง '+end.value,query.value.trim()?'ค้นหา '+query.value.trim():''].filter(Boolean).join(' · ');
     downloads.querySelector('summary').textContent='ส่งออก '+data.total+' คน · Excel / PDF';
     downloads.querySelector('p').textContent=title+' · ทุกหน้า ('+Math.ceil(data.total/30)+' หน้า)';
     async function download(type){
