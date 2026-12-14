@@ -14,5 +14,5 @@ async function ensureSummary(){
  }finally{checking=false;}
 }
 if(host){new MutationObserver(()=>ensureSummary().catch(()=>{})).observe(host,{childList:true,subtree:true});bindPortalActivation('work',ensureSummary);}
-import {install} from './admin-followup-v225.mjs?v=2.0.229';
+import {install} from './admin-followup-v225.mjs?v=2.0.230';
 if(host)install(host,client);
