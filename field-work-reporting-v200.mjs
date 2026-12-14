@@ -2,7 +2,7 @@ import { mountAdminCommunitySummary } from './admin-community-summary-v2228.mjs?
 import { EXPORT_DATASETS, validExportRange, fetchExportDatasets } from './field-export-v2189.mjs?v=2.0.189';
 import { openFollowupCenter } from './screening-followup-center-v2213.mjs?v=2.0.227';
 import { getSharedSupabase, getSharedProfile, sharedCall, bindPortalActivation, isPortalViewActive } from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
-const VERSION='2.0.59';
+const VERSION='2.0.231';
 const PAGE_SIZE=50;
 let supabase=null,profile=null,scope='self',ownerPid=null,staffVolunteers=[],loading=false,observer=null,lastDashboard=null,loadEpochV2040=0;
 const $=(s,r=document)=>r.querySelector(s);
@@ -116,9 +116,15 @@ async function openWorkList(filter={}){
   const body=openModal(filter.assignment==='fallback'?'รายการ Staff ดูแลแทน':'รายการงานตามสิทธิ์');
   body.innerHTML='<div class="field200-empty">กำลังโหลด…</div>';
   const rows=[];
-  body.innerHTML=`<div class="field200-filters"><select data-filter-status><option value="">ทุกสถานะ</option><option value="due">คงเหลือ</option><option value="partial">ทำบางส่วน</option><option value="complete">เสร็จ</option></select><select data-filter-task><option value="">ทุกประเภท</option><option value="ncd">NCD</option><option value="growth">น้ำหนัก/ส่วนสูง</option><option value="child_development">พัฒนาการเด็ก</option><option value="elderly9">ผู้สูงอายุ 9 ด้าน</option></select></div><div class="table-wrap"><table class="field200-table"><thead><tr><th>ประชาชน</th><th>บ้าน/ชุมชน</th><th>งาน</th><th>สถานะ</th><th>ความคืบหน้า</th><th>ระดับ</th><th>ล่าสุด</th></tr></thead><tbody data-field-list-body></tbody></table></div><button type="button" class="secondary field200-load-more" data-field-more hidden>โหลดรายการเพิ่ม</button><p class="field200-export-note" data-field-count>โหลดครั้งละ ${PAGE_SIZE} รายการ</p>`;
+  // Use only the already loaded dashboard for this account/scope, not person rows.
+  const selectedCommunity=String(filter.community||'').trim();
+  const communityOptions=[...new Set([...(lastDashboard?.communities||[]).map(x=>String(x.community||'').trim()),selectedCommunity]
+    .filter(x=>x&&x!=='ยังไม่ระบุชุมชน'))].sort((a,b)=>a.localeCompare(b,'th'));
+  if(selectedCommunity&&!communityOptions.includes(selectedCommunity))communityOptions.push(selectedCommunity);
+  body.innerHTML=`<div class="field200-filters"><select data-filter-status><option value="">ทุกสถานะ</option><option value="due">คงเหลือ</option><option value="partial">ทำบางส่วน</option><option value="complete">เสร็จ</option></select><select data-filter-task><option value="">ทุกประเภท</option><option value="ncd">NCD</option><option value="growth">น้ำหนัก/ส่วนสูง</option><option value="child_development">พัฒนาการเด็ก</option><option value="elderly9">ผู้สูงอายุ 9 ด้าน</option></select><select data-filter-community aria-label="ชุมชน"><option value="">ทุกชุมชนตามสิทธิ์</option>${communityOptions.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('')}</select></div><div class="table-wrap"><table class="field200-table"><thead><tr><th>ประชาชน</th><th>บ้าน/ชุมชน</th><th>งาน</th><th>สถานะ</th><th>ความคืบหน้า</th><th>ระดับ</th><th>ล่าสุด</th></tr></thead><tbody data-field-list-body></tbody></table></div><button type="button" class="secondary field200-load-more" data-field-more hidden>โหลดรายการเพิ่ม</button><p class="field200-export-note" data-field-count>โหลดครั้งละ ${PAGE_SIZE} รายการ</p>`;
   prepareMobileTableCards(body);
   const status=body.querySelector('[data-filter-status]'),task=body.querySelector('[data-filter-task]');status.value=filter.status||'';task.value=filter.task_type||'';
+  const community=body.querySelector('[data-filter-community]');community.value=selectedCommunity;
   const renderRows=()=>{const sv=status.value,tv=task.value,filtered=rows.filter(r=>(!sv||r.status===sv)&&(!tv||r.task_type===tv));body.querySelector('[data-field-list-body]').innerHTML=filtered.map(r=>{const owner=r.assignment_status==='staff_fallback'?`<small class="assignment-fallback">${esc(r.assignment_label||'Staff ดูแลชั่วคราว')}</small>`:'';return `<tr><td><strong>${esc(r.display_name)}</strong><small>${num(r.age_years)} ปี</small></td><td>บ้าน ${esc(r.house_no||r.hcode)}<small>${esc(r.community||'—')}</small>${owner}</td><td>${esc(r.task_label)}</td><td><span class="field200-pill ${esc(r.status)}">${esc(statusText(r.status))}</span></td><td>${num(r.progress_percent)}%</td><td><span class="field200-pill ${esc(r.priority)}">${esc(priorityText(r.priority))}</span></td><td>${esc(fmtDate(r.last_activity_at))}</td></tr>`}).join('')||'<tr><td colspan="7" class="field200-empty">ไม่พบรายการ</td></tr>';};
   const more=body.querySelector('[data-field-more]'),count=body.querySelector('[data-field-count]');
   let requestEpoch=0;
@@ -126,7 +132,7 @@ async function openWorkList(filter={}){
     const epoch=reset?++requestEpoch:requestEpoch;
     if(reset){rows.length=0;renderRows();count.textContent='กำลังโหลด…';more.hidden=true;}
     more.disabled=true;more.textContent='กำลังโหลด…';
-    const args={p_scope:effectiveScope(),p_task_type:task.value,p_status:status.value,p_volunteer_pid:filter.volunteer_pid??null,p_community:filter.community||'',p_assignment:filter.assignment||'all',p_owner_pid:ownerPid,p_limit:PAGE_SIZE,p_offset:rows.length};
+    const args={p_scope:effectiveScope(),p_task_type:task.value,p_status:status.value,p_volunteer_pid:filter.volunteer_pid??null,p_community:community.value,p_assignment:filter.assignment||'all',p_owner_pid:ownerPid,p_limit:PAGE_SIZE,p_offset:rows.length};
     let {data,error}=await supabase.rpc('field_work_list_v2033',args);
     if(epoch!==requestEpoch)return;
     if(error&&filter.assignment!=='fallback'&&effectiveScope()!=='volunteer'){
@@ -138,9 +144,8 @@ async function openWorkList(filter={}){
     rows.push(...(data||[]));more.hidden=(data||[]).length<PAGE_SIZE;more.disabled=false;more.textContent='โหลดรายการเพิ่ม';
     count.textContent=`แสดง ${num(rows.length)} ราย · โหลดครั้งละ ${PAGE_SIZE} ราย`;renderRows();
   };
-  status.onchange=()=>loadPage(true);task.onchange=()=>loadPage(true);more.onclick=()=>loadPage();await loadPage(true);
+  status.onchange=task.onchange=community.onchange=()=>loadPage(true);more.onclick=()=>loadPage();await loadPage(true);
 }
-
 async function openFollowups(){return openFollowupCenter(supabase,{scope:effectiveScope(),ownerPid:effectiveScope()==='volunteer'?ownerPid:null});}
 
 async function exportXlsx(){
