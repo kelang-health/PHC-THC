@@ -1,0 +1,48 @@
+const $=id=>document.getElementById(id);
+const number=new Intl.NumberFormat("th-TH");
+const num=v=>Number.isFinite(v)&&v>=0?number.format(v):"ไม่มีข้อมูล";
+const time=v=>v&&!Number.isNaN(Date.parse(v))?new Intl.DateTimeFormat("th-TH",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Bangkok"}).format(new Date(v)):"ไม่ทราบ";
+const metricGroups=[
+ ["ความปลอดภัยและการใช้งาน","#edf0ff","login",[["enabled","บัญชีเปิดใช้งาน","◉"],["active","ผู้ใช้จริง","●"],["success","ล็อกอินสำเร็จ","✓"],["failed","ล็อกอินไม่สำเร็จ","!"]]],
+ ["งานและเป้าหมาย","#e1f8eb","work",[["target","เป้าหมาย (งาน)","◎"],["complete","เสร็จ (งาน)","✓"],["partial","บางส่วน (งาน)","◐"],["due","ยังไม่เริ่ม (งาน)","⏱"]]],
+ ["บ้านและผู้รับผิดชอบ","#fff2d9","houses",[["total","บ้านทั้งหมด","⌂"],["linked","ผูก อสม. แล้ว","↔"],["unlinked","ยังไม่ผูก อสม.","!"],["check_registry","รอตรวจทะเบียนบ้าน","?"]]]
+];
+const el=(tag,txt,klass)=>{const n=document.createElement(tag);if(txt!=null)n.textContent=txt;if(klass)n.className=klass;return n;};
+export async function mountAdminDashboard(api,{demo=false,returnURL=null}={}){
+ const notice=$("notice"), dash=$("dashboard"), form=$("filters"), dialog=$("details"), comm=form.elements.community, more=$("more");
+ let requestNo=0, detailNo=0, offset=0, pageFilter=null, kind=null;
+ function deny(){++requestNo;++detailNo;if(dialog.open)dialog.close();$("detailItems").replaceChildren();$("sections").replaceChildren();$("rows").replaceChildren();$("jobs").replaceChildren();dash.hidden=true;notice.textContent="หน้านี้สำหรับ Admin ที่เปิดใช้งานเท่านั้น";}
+ if(!api||typeof api.summary!=="function"||typeof api.detail!=="function"){deny();return;}
+ if(returnURL){try{const u=new URL(returnURL,location.href);if(u.origin===location.origin&&u.pathname===new URL("./index.html",location.href).pathname)document.querySelector(".back").href=u.href;}catch{}}
+ const detailAllowed=(m,k)=>m.drilldowns?.includes(k);
+ function filter(){const days=form.elements.days.value;const start=form.elements.start.value,end=form.elements.end.value;return {days:days==="custom"?"custom":Number(days),community:comm.value,...(days==="custom"?{start,end}:{})};}
+ form.elements.days.addEventListener("change",()=>{$("customStart").hidden=$("customEnd").hidden=form.elements.days.value!=="custom";});
+ function open(k,label,flt){kind=k;pageFilter={...flt};offset=0;$("detailTitle").textContent=label;$("detailItems").replaceChildren();if(!dialog.open)dialog.showModal();void next();}
+ async function next(){
+  const x=++detailNo;more.disabled=true;more.hidden=true;$("detailStatus").textContent="กำลังโหลด…";
+  try{const res=await api.detail({kind,...pageFilter,offset,limit:30});if(x!==detailNo||!dialog.open)return;
+   const items=Array.isArray(res?.items)?res.items.slice(0,30):[];
+   items.forEach(i=>$("detailItems").append(el("li",[i.label,i.community,i.owner,i.status].filter(Boolean).join(" · "))));
+   offset+=items.length;$("detailStatus").textContent=offset?"แสดง "+number.format(offset)+" รายการ":"ไม่พบรายการ";more.hidden=!(res?.hasMore&&items.length);
+  }catch(e){if(x===detailNo){if(e?.status===401||e?.status===403)deny();else $("detailStatus").textContent="โหลดรายละเอียดไม่สำเร็จ ลองปิดแล้วเปิดอีกครั้ง";}}finally{if(x===detailNo)more.disabled=false;}
+ }
+ more.addEventListener("click",next);dialog.addEventListener("close",()=>{++detailNo;$("detailItems").replaceChildren();});
+ async function refresh(){
+  const flt=filter();if(flt.days==="custom"&&(!flt.start||!flt.end||flt.end<flt.start||Date.parse(flt.end)-Date.parse(flt.start)>92*864e5)){notice.textContent="เลือกช่วงวันที่ให้ถูกต้อง ไม่เกิน 93 วัน";return;}
+  const seq=++requestNo;form.querySelector("button").disabled=true;notice.textContent="กำลังโหลดข้อมูลสรุป…";
+  try{const m=await api.summary(flt);if(seq!==requestNo)return;
+   if(m?.authorized!==true){deny();return;}
+   comm.replaceChildren(new Option("ทุกชุมชน",""),...(m.communities??[]).map(c=>new Option(c.label,c.id)));comm.value=flt.community;
+   $("fresh").textContent="รายงานงานล่าสุด "+time(m.generatedAt);
+   const groups=metricGroups.map(([name,color,base,metrics])=>{const panel=el("section",null,"panel"), cards=el("div",null,"cards");panel.append(el("h2",name),cards);
+    for(const [key,label,icon] of metrics){const id=base+"."+key, active=detailAllowed(m,id);const card=el(active?"button":"div",null,"card");if(active){card.type="button";card.onclick=()=>open(id,label,flt);}card.style.setProperty("--card",color);const sym=el("span",icon,"icon");sym.setAttribute("aria-hidden","true");card.append(sym,el("span",label),el("strong",num(m[base]?.[key]),"value"));if(id==="work.complete"&&Number.isFinite(m.work?.complete)&&Number.isFinite(m.work?.target)&&m.work.target>0&&m.work.complete<=m.work.target){card.append(el("small",new Intl.NumberFormat("th-TH",{style:"percent",maximumFractionDigits:1}).format(m.work.complete/m.work.target)+" ของเป้าหมาย"));}cards.append(card);}
+    return panel;});$("sections").replaceChildren(...groups);
+   $("rows").replaceChildren(...(m.rows??[]).map(r=>{const tr=el("tr");tr.append(el("th",r.label));tr.firstChild.scope="row";for(const [key,k] of [["target","work.target"],["complete","work.complete"],["due","work.due"],["total","houses.total"],["linked","houses.linked"],["unlinked","houses.unlinked"]]){const td=el("td");if(detailAllowed(m,k)){const btn=el("button",num(r[key]));btn.type="button";btn.ariaLabel=r.label+" · "+metricGroups.flatMap(g=>g[3].filter(m=>m[0]===key).map(m=>m[1])).join(" ");btn.onclick=()=>open(k,r.label,{...flt,community:r.id});td.append(btn);}else td.textContent=num(r[key]);tr.append(td);}return tr;}));
+   $("jobs").replaceChildren(...(m.jobs??[]).map(j=>el("li",j.label+" · "+({success:"สำเร็จ",failed:"ไม่สำเร็จ",running:"กำลังประมวลผล",unknown:"ยังไม่มีผลรอบนี้"}[j.status]??(demo?j.status:"ไม่ทราบ"))+" · "+time(j.at))));if(!(m.jobs??[]).length)$("jobs").append(el("li","ไม่มีข้อมูล"));
+   for(const ctl of [form.elements.days,form.elements.start,form.elements.end])ctl.disabled=m.dateAvailable!==true&&!demo;dash.hidden=false;notice.textContent=demo?"ต้นแบบ · ข้อมูลสมมติเท่านั้น":"ดูอย่างเดียว · เฉพาะ Admin";
+  }catch(e){if(seq!==requestNo)return;if(e?.status===401||e?.status===403)deny();else notice.textContent="โหลดข้อมูลสรุปไม่สำเร็จ กรุณาลองใหม่";}
+  finally{form.querySelector("button").disabled=false;}
+ }
+ form.addEventListener("submit",e=>{e.preventDefault();void refresh();});await refresh();
+}
+
