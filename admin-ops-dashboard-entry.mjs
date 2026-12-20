@@ -1,4 +1,4 @@
-import {mountAdminDashboard} from './admin-ops-dashboard.mjs';
+import {mountAdminDashboard} from './admin-ops-dashboard.mjs?v=235';
 import {getSharedSupabase} from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 import {SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY} from './admin-ops-config-v234.mjs';
 const client = await getSharedSupabase(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
@@ -12,12 +12,32 @@ async function rpc(name,args){
 }
 let back=null;
 try{back=sessionStorage.getItem('phc-ops-return');}catch{}
+const bkkDay=(t)=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit',day:'2-digit'}).format(t);
+function dates({days,start,end}){
+ const now=new Date(), today=bkkDay(now), allowed=bkkDay(new Date(now.getTime()-92*864e5));
+ if(days==='custom'){
+   if(!/^\d{4}-\d{2}-\d{2}$/.test(start??'')||!/^\d{4}-\d{2}-\d{2}$/.test(end??'')||start<allowed||end>today||start>end)throw denied(400);
+   return {p_start:start,p_end:end};
+ }
+ if(![1,7,30].includes(days))throw denied(400);
+ return {p_start:bkkDay(new Date(now.getTime()-(days-1)*864e5)),p_end:today};
+}
 const api={
- summary:async({community})=>{
+ summary:async(filter)=>{
+  const {community}=filter;
+  const args=dates(filter);
   const r=await rpc('admin_ops_summary_v234',{p_community:community});
-  return {...r,drilldowns:[...Object.keys(kinds),'work.due','work.partial']};
+  let usage=null;
+  try{usage=await rpc('admin_ops_usage_v235',{...args,p_community:community});}
+  catch(e){if(e.status===401||e.status===403)throw e;}
+  return {...r,dateAvailable:true,usage,login:{...r.login,active:usage?.active??null,success:usage?.success??null,failed:null},work:{...r.work,tasks:usage?.tasks??null},drilldowns:[...Object.keys(kinds),'work.due','work.partial',...(usage?['login.active','login.success']:[])]};
  },
- detail:async({kind,community,offset,limit})=>{
+ detail:async(filter)=>{
+  const {kind,community,offset,limit}=filter;
+  if(kind==='login.active'||kind==='login.success'){
+    const r=await rpc('admin_ops_login_accounts_v235',{...dates(filter),p_community:community,p_offset:offset,p_limit:limit});
+    return {hasMore:r.hasMore,items:r.items.map(x=>({label:x.label,community:x.community,status:`${x.sessions} เซสชัน · ล่าสุด ${new Intl.DateTimeFormat('th-TH',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Bangkok'}).format(new Date(x.lastSeen))}`}))};
+  }
   if(Object.hasOwn(kinds,kind)){
     const r=await rpc('admin_ops_houses_v234',{p_community:community,p_kind:kinds[kind],p_offset:offset,p_limit:limit});
     return {items:r.items.map(x=>({...x,status:labels[x.status]??'ไม่ทราบ'})),hasMore:r.hasMore};
@@ -33,3 +53,4 @@ function hide(){revoked=true;const d=document.querySelector('dialog');if(d?.open
 client.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT')hide();});
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
 if(!revoked)await mountAdminDashboard(api,{returnURL:back});
+
