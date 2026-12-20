@@ -3,11 +3,26 @@ const number=new Intl.NumberFormat("th-TH");
 const num=v=>Number.isFinite(v)&&v>=0?number.format(v):"ไม่มีข้อมูล";
 const time=v=>v&&!Number.isNaN(Date.parse(v))?new Intl.DateTimeFormat("th-TH",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Bangkok"}).format(new Date(v)):"ไม่ทราบ";
 const metricGroups=[
- ["ความปลอดภัยและการใช้งาน","#edf0ff","login",[["enabled","บัญชีเปิดใช้งาน","◉"],["active","ผู้ใช้จริง","●"],["success","ล็อกอินสำเร็จ","✓"],["failed","ล็อกอินไม่สำเร็จ","!"]]],
+ ["ความปลอดภัยและการใช้งาน","#edf0ff","login",[["enabled","บัญชีเปิดใช้งาน","◉"],["active","ผู้ใช้จากเซสชันที่ยังมีหลักฐาน","●"],["success","เซสชันที่พบ","✓"]]],
  ["งานและเป้าหมาย","#e1f8eb","work",[["target","เป้าหมาย (งาน)","◎"],["complete","เสร็จ (งาน)","✓"],["partial","บางส่วน (งาน)","◐"],["due","ยังไม่เริ่ม (งาน)","⏱"]]],
  ["บ้านและผู้รับผิดชอบ","#fff2d9","houses",[["total","บ้านทั้งหมด","⌂"],["linked","ผูก อสม. แล้ว","↔"],["unlinked","ยังไม่ผูก อสม.","!"],["check_registry","รอตรวจทะเบียนบ้าน","?"]]]
 ];
 const el=(tag,txt,klass)=>{const n=document.createElement(tag);if(txt!=null)n.textContent=txt;if(klass)n.className=klass;return n;};
+function dataTable(label,headers,rows){const block=el("section",null,"breakdown");block.append(el("h3",label));if(!rows.length){block.append(el("p","ไม่มีข้อมูล"));return block;}const wrap=el("div",null,"tablewrap");wrap.tabIndex=0;wrap.setAttribute("role","region");wrap.setAttribute("aria-label",label);const table=el("table",null,"usage-table"),head=el("thead"),hr=el("tr"),body=el("tbody");for(const label of headers){const th=el("th",label);th.scope="col";hr.append(th);}head.append(hr);for(const cells of rows){const tr=el("tr");for(let i=0;i<cells.length;i++){const td=el(i===0?"th":"td",cells[i]);if(i===0)td.scope="row";tr.append(td);}body.append(tr);}table.append(head,body);wrap.append(table);block.append(wrap);return block;}
+function localDay(s){return typeof s==="string"&&/^\d{4}-\d\d-\d\d$/.test(s)&&!Number.isNaN(Date.parse(s))?new Intl.DateTimeFormat("th-TH",{day:"numeric",month:"short",year:"numeric",timeZone:"Asia/Bangkok"}).format(new Date(s)):String(s??"ไม่มีข้อมูล");}
+function renderUsage(panel,u){if(!u){panel.append(el("p","ยังอ่านประวัติไม่ได้ กรุณาลองใหม่","data-note"));return;}panel.append(el("p",u.sourceNote??"สถิติเฉพาะหลักฐานที่ระบบเก็บได้ ไม่ใช่ยอดการเข้าใช้งานทั้งหมด","data-note"));
+const stats=el("dl",null,"usage-extra");
+for(const [label,v] of [["ยืนยัน LINE ที่พบ",u.lineConfirmed],["การเข้าไม่สำเร็จที่ตรวจพบ",u.failedObserved]])stats.append(el("dt",label),el("dd",num(v)));
+panel.append(stats,el("p",u.failedSourceNote??"ข้อมูลความล้มเหลวอาจไม่ครบทุกช่องทาง จึงไม่ใช่ยอดทั้งหมด","data-note"));
+const trend=Array.isArray(u.trend)?u.trend:[],actions=Array.isArray(u.actions)?u.actions:[];
+const max=Math.max(1,...trend.map(x=>x.success||0));const bars=el("ol",null,"trend-bars");bars.setAttribute("aria-label","เซสชันที่พบรายวัน: "+trend.map(x=>localDay(x.day)+" "+num(x.success)).join(", "));
+for(const x of trend){const row=el("li",null,"trend-slot");const bar=el("span",null,"trend-bar");bar.style.setProperty("--pct",Math.max(0,(x.success||0)/max*100)+"%");row.title=localDay(x.day)+": "+num(x.success)+" เซสชัน";row.append(bar);bars.append(row);}
+if(trend.length){panel.append(el("h3","เซสชันที่พบรายวัน"),bars);}
+const exact=el("details",null,"trend-detail");exact.append(el("summary","ดูตัวเลขรายวัน"),dataTable("ตัวเลขในช่วงที่เลือก",["วันที่","ผู้ใช้จากเซสชันที่พบ","เซสชันที่พบ","เหตุการณ์งาน"],trend.map(x=>[localDay(x.day),num(x.active),num(x.success),num(x.actions)])));panel.append(exact,dataTable("ประเภทกิจกรรมงานในช่วงที่เลือก",["กิจกรรม","เหตุการณ์"],actions.map(x=>[x.label,num(x.count)])));
+if(u.activityNote)panel.append(el("p",u.activityNote,"data-note"));
+}
+function renderTasks(panel,tasks){if(!Array.isArray(tasks))return;panel.append(dataTable("งานตามประเภท · ภาพล่าสุด",["ประเภทงาน","เป้าหมาย","เสร็จ","บางส่วน","ยังไม่เริ่ม"],tasks.map(x=>[x.task_label,num(x.target),num(x.complete),num(x.partial),num(x.due)])));}
+
 export async function mountAdminDashboard(api,{demo=false,returnURL=null}={}){
  const notice=$("notice"), dash=$("dashboard"), form=$("filters"), dialog=$("details"), comm=form.elements.community, more=$("more");
  let requestNo=0, detailNo=0, offset=0, pageFilter=null, kind=null;
@@ -36,13 +51,14 @@ export async function mountAdminDashboard(api,{demo=false,returnURL=null}={}){
    $("fresh").textContent="รายงานงานล่าสุด "+time(m.generatedAt);
    const groups=metricGroups.map(([name,color,base,metrics])=>{const panel=el("section",null,"panel"), cards=el("div",null,"cards");panel.append(el("h2",name),cards);
     for(const [key,label,icon] of metrics){const id=base+"."+key, active=detailAllowed(m,id);const card=el(active?"button":"div",null,"card");if(active){card.type="button";card.onclick=()=>open(id,label,flt);}card.style.setProperty("--card",color);const sym=el("span",icon,"icon");sym.setAttribute("aria-hidden","true");card.append(sym,el("span",label),el("strong",num(m[base]?.[key]),"value"));if(id==="work.complete"&&Number.isFinite(m.work?.complete)&&Number.isFinite(m.work?.target)&&m.work.target>0&&m.work.complete<=m.work.target){card.append(el("small",new Intl.NumberFormat("th-TH",{style:"percent",maximumFractionDigits:1}).format(m.work.complete/m.work.target)+" ของเป้าหมาย"));}cards.append(card);}
-    return panel;});$("sections").replaceChildren(...groups);
+    if(base==="login")renderUsage(panel,m.usage);if(base==="work")renderTasks(panel,m.work?.tasks);return panel;});$("sections").replaceChildren(...groups);
    $("rows").replaceChildren(...(m.rows??[]).map(r=>{const tr=el("tr");tr.append(el("th",r.label));tr.firstChild.scope="row";for(const [key,k] of [["target","work.target"],["complete","work.complete"],["due","work.due"],["total","houses.total"],["linked","houses.linked"],["unlinked","houses.unlinked"]]){const td=el("td");if(detailAllowed(m,k)){const btn=el("button",num(r[key]));btn.type="button";btn.ariaLabel=r.label+" · "+metricGroups.flatMap(g=>g[3].filter(m=>m[0]===key).map(m=>m[1])).join(" ");btn.onclick=()=>open(k,r.label,{...flt,community:r.id});td.append(btn);}else td.textContent=num(r[key]);tr.append(td);}return tr;}));
    $("jobs").replaceChildren(...(m.jobs??[]).map(j=>el("li",j.label+" · "+({success:"สำเร็จ",failed:"ไม่สำเร็จ",running:"กำลังประมวลผล",unknown:"ยังไม่มีผลรอบนี้"}[j.status]??(demo?j.status:"ไม่ทราบ"))+" · "+time(j.at))));if(!(m.jobs??[]).length)$("jobs").append(el("li","ไม่มีข้อมูล"));
    for(const ctl of [form.elements.days,form.elements.start,form.elements.end])ctl.disabled=m.dateAvailable!==true&&!demo;dash.hidden=false;notice.textContent=demo?"ต้นแบบ · ข้อมูลสมมติเท่านั้น":"ดูอย่างเดียว · เฉพาะ Admin";
-  }catch(e){if(seq!==requestNo)return;if(e?.status===401||e?.status===403)deny();else notice.textContent="โหลดข้อมูลสรุปไม่สำเร็จ กรุณาลองใหม่";}
+  }catch(e){if(seq!==requestNo)return;if(e?.status===401||e?.status===403)deny();else notice.textContent=e?.status===400?"เลือกช่วงย้อนหลังไม่เกิน 93 วัน และไม่เกินวันนี้":"โหลดข้อมูลสรุปไม่สำเร็จ กรุณาลองใหม่";}
   finally{form.querySelector("button").disabled=false;}
  }
  form.addEventListener("submit",e=>{e.preventDefault();void refresh();});await refresh();
 }
+
 
