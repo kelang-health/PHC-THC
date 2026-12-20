@@ -1,8 +1,8 @@
 {
   "schema": 2,
   "hash_mode": "sha256_lf_normalized",
-  "latest_version": "20261214103000",
-  "migration_count": 283,
+  "latest_version": "20261220231810",
+  "migration_count": 287,
   "migrations": [
     {
       "version": "20260908121831",
@@ -1701,6 +1701,30 @@
       "name": "admin_pending_field_report_v230",
       "filename": "20261214103000_admin_pending_field_report_v230.sql",
       "sha256": "474a36469d4d469ee242b9150bd51bd372bed8419be6c1a8f9533d498acaf2c7"
+    },
+    {
+      "version": "20261218090000",
+      "name": "field_development_due_targets",
+      "filename": "20261218090000_field_development_due_targets.sql",
+      "sha256": "2b080ac8033e571bc3f81fb5da894c1a5dcff621aca1a9330295fd5df4c30981"
+    },
+    {
+      "version": "20261218102000",
+      "name": "ncd_followup_disease_specific",
+      "filename": "20261218102000_ncd_followup_disease_specific.sql",
+      "sha256": "f1022f4120d8130a4538e1c697c85b26dbea16b6c3a3fd8f64ca9a65e76ba356"
+    },
+    {
+      "version": "20261219032643",
+      "name": "restore_scheduled_report_cache_worker_v2031",
+      "filename": "20261219032643_restore_scheduled_report_cache_worker_v2031.sql",
+      "sha256": "84b5e5b8e4f3d42930229d580a018a2d1b10d56c77d105a1a8834607363be841"
+    },
+    {
+      "version": "20261220231810",
+      "name": "admin_ops_dashboard_v234",
+      "filename": "20261220231810_admin_ops_dashboard_v234.sql",
+      "sha256": "a4489684308321ba3b8f4034b208df099e7d26824053f99a50630ba8ab98fc00"
     }
   ]
 }
