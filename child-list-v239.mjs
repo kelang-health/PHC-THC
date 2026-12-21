@@ -1,5 +1,5 @@
 const titles={growth:'น้ำหนัก / ส่วนสูง',child_development:'พัฒนาการเด็ก'};
-const states={due:['งานค้าง','#a51d2c','#fff1f2'],partial:['ลงไม่ครบ','#805100','#fff3c4'],complete:['ครบแล้ว','#076344','#e1faed']};
+const states={due:['งานค้าง','#a51d2c','#fff1f2'],partial:['ลงไม่ครบ','#805100','#fff3c4'],complete:['ครบแล้ว','#076344','#e1faed'],complete_late:['บันทึกแล้วนอกช่วง','#805100','#fff3c4']};
 export async function openChildList(client,task,scope,owner){
  if(!Object.hasOwn(titles,task)||document.querySelector('#child239'))return;
  const dialog=document.createElement('dialog');
@@ -16,19 +16,20 @@ export async function openChildList(client,task,scope,owner){
  <div style="padding:12px"><div role="status"></div><div data-list></div><button type="button" data-more hidden>โหลดเพิ่ม</button></div>`;
  const note=dialog.querySelector('[role=status]'),list=dialog.querySelector('[data-list]'),more=dialog.querySelector('[data-more]');
  document.body.append(dialog);
- dialog.querySelector('button').onclick=()=>dialog.close();
+ dialog.querySelector('button').onclick=()=>{dialog.close();dialog.remove()};
  let editing=false;dialog.onclose=()=>{if(!editing&&!dialog.open)dialog.remove()};
  dialog.showModal();
- let offset=0,busy=false;
+ let offset=0,busy=false,late=0;
  async function load(){
   if(busy||editing)return;
   busy=true;more.hidden=true;note.textContent='กำลังโหลด…';
   try{
-   const {data,error}=await client.rpc('field_work_list_v2033',{p_scope:scope,p_owner_pid:scope==='volunteer'?owner:null,p_task_type:task,p_limit:100,p_offset:offset});
+   const {data,error}=await client.rpc('child_field_work_list_v240',{p_scope:scope,p_owner_pid:scope==='volunteer'?owner:null,p_task_type:task,p_limit:100,p_offset:offset});
    if(error||!Array.isArray(data)||data.some(r=>r.task_type!==task||!Object.hasOwn(states,r.status)))throw Error();
    if(!dialog.open)return;
    for(const r of data){
-    const b=document.createElement('button'),[label,ink,bg]=states[r.status];
+    if(r.status==='complete_late')late++;
+    const b=document.createElement('button'),[defaultLabel,ink,bg]=states[r.status],label=r.growth_source==='JHCIS'?'ครบแล้ว · จาก JHCIS':defaultLabel;
     b.type='button';b.dataset.row=r.status;
     b.style.setProperty('--ink',ink);b.style.setProperty('--bg',bg);
     for(const [tag,value] of [['strong',r.display_name],['small',(r.community||'ยังไม่ระบุชุมชน')+' · บ้าน '+(r.house_no||'—')],['small',r.task_label],['b',label+' ›']]){
@@ -39,32 +40,25 @@ export async function openChildList(client,task,scope,owner){
      if(!api?.openAgeScreening){note.textContent='แบบบันทึกยังไม่พร้อม กรุณาลองอีกครั้ง';return}
      if(busy||editing)return;
      editing=true;
-     let development=task==='child_development';
-     if(!development){
-      note.textContent='ตรวจสอบเป้าพัฒนาการ…';
-      try{
-       development=await needsDevelopment(client,r,scope,owner);
-      }catch{
-       editing=false;if(!dialog.open)dialog.remove();note.textContent='ตรวจสอบเป้าพัฒนาการไม่ได้ กรุณาลองอีกครั้ง';return;
-      }
-     }
+     const entry=task==='child_development'?'development':'growth';
+     const development=entry==='development'||r.development_pending===true;
      if(!dialog.open){dialog.remove();return}
      const pos=dialog.scrollTop;
      dialog.close();
      const refresh=async()=>{
       if(!dialog.isConnected||dialog.open)return;editing=false;
       dialog.showModal();
-      const n=offset;offset=0;list.replaceChildren();
+      const n=offset;offset=0;late=0;list.replaceChildren();
       do{await load()}while(dialog.open&&offset<n&&!more.hidden&&more.textContent==='โหลดเพิ่ม');
       dialog.scrollTop=pos;
      };
-     try{await api.openAgeScreening(r.source_pcucode,r.source_pid,r.display_name,null,{development},refresh)}
+     try{await api.openAgeScreening(r.source_pcucode,r.source_pid,r.display_name,null,{entry,development},refresh)}
      catch{document.querySelector('.phc190-overlay .phc190-close')?.click();await refresh();note.textContent='เปิดแบบบันทึกไม่ได้ กรุณาลองอีกครั้ง'}
     };
     list.append(b);
    }
    offset+=data.length;
-   note.textContent=offset?'แสดง '+offset+' ราย · แตะรายชื่อเพื่อบันทึก':'ไม่มีเป้าหมายในรอบนี้';
+   note.textContent=offset?'แสดง '+offset+' ราย'+(task==='child_development'?' · บันทึกแล้วนอกช่วง '+late+' ราย (ที่โหลดแล้ว)':'')+' · แตะรายชื่อเพื่อเปิด':'ไม่มีเป้าหมายในรอบนี้';
    more.textContent='โหลดเพิ่ม';more.hidden=data.length<100;
   }catch{note.textContent='โหลดรายชื่อไม่ได้';more.hidden=false;more.textContent='ลองอีกครั้ง'}
   finally{busy=false}
@@ -74,10 +68,10 @@ export async function openChildList(client,task,scope,owner){
 
 export async function needsDevelopment(client,r,scope,owner){
 for(let start=0;;start+=100){
-        const res=await client.rpc('field_work_list_v2033',{p_scope:scope,p_owner_pid:scope==='volunteer'?owner:null,p_task_type:'child_development',p_community:r.community||'',p_limit:100,p_offset:start});
+        const res=await client.rpc('child_field_work_list_v240',{p_scope:scope,p_owner_pid:scope==='volunteer'?owner:null,p_task_type:'child_development',p_community:r.community||'',p_limit:100,p_offset:start});
         if(res.error||!Array.isArray(res.data))throw Error();
         const found=res.data.find(x=>x.source_pcucode===r.source_pcucode&&String(x.source_pid)===String(r.source_pid));
-        if(found)return found.status!=='complete';
+        if(found)return !['complete','complete_late'].includes(found.status);
         if(res.data.length<100)return false;
        }
 }

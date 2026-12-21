@@ -1,3 +1,9 @@
+## Cloud v2.0.240 — Child field tracking by quarter
+
+- The growth worklist opens measurements first and offers a separate shortcut to due development screening after verified growth. Valid same-quarter JHCIS measurements count as completed in this operational list.
+- Keep already-due developmental milestones available through their original Bangkok quarter. Late completed field assessments are labeled and counted separately from timely completions.
+- Add an operational child-list RPC reusing existing worklist scope. No changes to the original official or snapshot reporting definitions.
+
 ## Cloud v2.0.238 — Community NCD follow-up summaries
 
 - Add separate DTX and Home BP views to the admin community summary, with the same community filter and aggregate Excel/PDF output.
