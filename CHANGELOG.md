@@ -1,3 +1,7 @@
+## v2.0.242 - 2026-12-21
+
+- Display completed late child development follow-ups as green with a distinct timing label. Reporting and scoring are unchanged.
+
 ## Cloud v2.0.241 — Match child CARE counters to operational worklists
 
 - Use one live authorized aggregate for the growth and development workload cards, with the same current-quarter qualification as their lists and no 100-row cap on totals.
