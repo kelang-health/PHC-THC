@@ -1,4 +1,4 @@
-import {mountAdminDashboard} from './admin-ops-dashboard.mjs?v=236';
+import {mountAdminDashboard} from './admin-ops-dashboard.mjs?v=237';
 import {getSharedSupabase} from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 import {SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY} from './admin-ops-config-v234.mjs';
 const client = await getSharedSupabase(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
@@ -26,29 +26,31 @@ function dates({days,start,end}){
 const api={
  summary:async(filter)=>{
   const {community}=filter;
-  const args=dates(filter);
+  const args=Object.freeze(dates(filter));
   const r=await rpc('admin_ops_summary_v234',{p_community:community});
   let usage=null;
   try{usage=await rpc('admin_ops_usage_v236',{...args,p_community:community});}
   catch(e){if(e.status===401||e.status===403)throw e;}
-  return {...r,dateAvailable:true,usage,login:{...r.login,active:usage?.active??null,success:usage?.success??null,workers:usage?.workers??null,failed:null},work:{...r.work,tasks:usage?.tasks??null},drilldowns:[...Object.keys(kinds),'work.due','work.partial',...(usage?['login.active','login.success','login.workers']:[])]};
+  return {...r,dateAvailable:true,activityRange:args,usage,login:{...r.login,active:usage?.active??null,success:usage?.success??null,workers:usage?.workers??null,failed:null},work:{...r.work,tasks:usage?.tasks??null},drilldowns:[...Object.keys(kinds),'work.due','work.partial','work.pending',...(usage?['login.active','login.success','login.workers']:[])]};
  },
  detail:async(filter)=>{
-  const {kind,community,offset,limit}=filter;
+  const {kind,community,offset,limit,activityRange}=filter;
+  if(kind.startsWith('login.')&&!activityRange)throw denied(400);
   if(kind==='login.active'||kind==='login.success'){
-    const r=await rpc('admin_ops_login_accounts_v235',{...dates(filter),p_community:community,p_offset:offset,p_limit:limit});
+    const r=await rpc('admin_ops_login_accounts_v235',{...activityRange,p_community:community,p_offset:offset,p_limit:limit});
     return {hasMore:r.hasMore,items:r.items.map(x=>({label:x.label,community:x.community,status:`${x.sessions} เซสชัน · เริ่มเซสชันล่าสุด ${formatAt(x.lastSeen)}`}))};
   }
   if(kind==='login.workers'){
-    const r=await rpc('admin_ops_work_accounts_v236',{...dates(filter),p_community:community,p_offset:offset,p_limit:limit});
+    const r=await rpc('admin_ops_work_accounts_v236',{...activityRange,p_community:community,p_offset:offset,p_limit:limit});
     return {hasMore:r.hasMore,items:r.items.map(x=>({label:x.label,community:x.community,status:`${x.events} เหตุการณ์งาน · บันทึกงานล่าสุด ${formatAt(x.lastWorkAt)}`}))};
   }
   if(Object.hasOwn(kinds,kind)){
     const r=await rpc('admin_ops_houses_v234',{p_community:community,p_kind:kinds[kind],p_offset:offset,p_limit:limit});
     return {items:r.items.map(x=>({...x,status:labels[x.status]??'ไม่ทราบ'})),hasMore:r.hasMore};
   }
-  if(!['work.due','work.partial'].includes(kind)||limit!==30||offset%30!==0) throw denied(400);
-  const r=await rpc('admin_pending_field_report_v230',{p_filter:kind.split('.')[1],p_task:'',p_community:community,p_search:'',p_page:offset/30});
+  const pendingFilters={'work.pending':'','work.due':'due','work.partial':'partial'};
+  if(!Object.hasOwn(pendingFilters,kind)||limit!==30||offset%30!==0) throw denied(400);
+  const r=await rpc('admin_pending_field_report_v230',{p_filter:pendingFilters[kind],p_task:'',p_community:community,p_search:'',p_page:offset/30});
   const items=r.rows.map(x=>({label:`${x.name??''} · บ้าน ${x.house??'ไม่ระบุ'}${x.moo?' หมู่ '+x.moo:''}`,community:x.community,owner:x.volunteer??labels[x.assignment==='unassigned'?'unlinked':'check_registry'],status:(x.tasks??[]).map(t=>t.label+' '+(labels[t.status]??'')).join(' / ')}));
   return {items,hasMore:offset+items.length<r.total,peopleTotal:r.total,taskTotal:r.task_total,readAt:r.read_at};
  }
