@@ -29,7 +29,8 @@ async function sql(){
     create table public.screening_sessions(id int,route text,screening_date date);
     create table public.child_development_screenings(id int,source_pcucode text,source_pid bigint,screened_at timestamptz,created_at timestamptz,domains jsonb);
     create table public.fixture_items(source_pcucode text,source_pid bigint,display_name text,community text,house_no text,task_type text,task_label text,status text,priority text,volunteer_pid bigint,birth_date date);
-    create view public.field_work_items_v200 as select * from public.fixture_items;
+    create view public.field_work_items_v200 as select *,4 age_years,''::text hcode,''::text moo,0 progress_percent,
+      null::timestamptz last_activity_at,null::timestamptz completed_at from public.fixture_items;
     create function public.field_work_list_v2033(p_scope text,p_owner_pid bigint,p_task_type text,p_community text,p_limit integer,p_offset integer)
       returns setof public.fixture_items language sql stable as $$ select * from public.fixture_items limit 0 $$;
     insert into profiles values
@@ -56,6 +57,9 @@ async function sql(){
   await db.exec(old); // exact historical DDL, not merely a stub for the child API
   await db.exec(next); // exact proposed migration
   await db.exec(clock(next,'2026-12-21 06:00:00+00'));
+  await db.exec(read('supabase/migrations/20261221134036_child_report_v243.sql'));
+  const report=(args='')=>call('select * from public.field_work_list_v243('+args+')');
+  const summary=async(scope='self',owner='null')=>(await call("select child_report_summary_v243('"+scope+"',"+owner+") s"))[0].s;
   const call=async q=>(await db.query(q)).rows;
   const cnt=async (scope='self',owner='null')=>(await call(`select public.child_field_counts_v241('${scope}',${owner}) as s`))[0].s;
   const page=(task,more='')=>call(`select * from public.child_field_work_list_v240(p_task_type=>'${task}'${more})`);
@@ -63,11 +67,20 @@ async function sql(){
   const due=rows=>rows.filter(r=>['due','partial'].includes(r.status)).length;
   await db.exec('set role anon');
   await assert.rejects(cnt(),/permission denied/);
+  await assert.rejects(report(),/permission denied/);
+  await assert.rejects(summary(),/permission denied/);
   await db.exec('reset role; set role authenticated');
   await assert.rejects(cnt(),/AUTH_REQUIRED/);
+  await assert.rejects(report(),/AUTH_REQUIRED/);
+  await assert.rejects(summary(),/AUTH_REQUIRED/);
   await become(4);
   await assert.rejects(cnt(),/PROFILE_NOT_ACTIVE/);
+  await assert.rejects(report(),/PROFILE_NOT_ACTIVE/);
+  await assert.rejects(summary(),/PROFILE_NOT_ACTIVE/);
   await become(1);
+  assert.equal((await report("'all','','complete',12")).length,0);
+  assert.equal((await report("'all','','complete'")).length,4);
+  assert.equal((await report("'all','','complete_late'")).length,1);
   assert.deepEqual(await cnt('all',12),{growth_due:0,development_due:0});
   assert.deepEqual((await page('child_development')).map(x=>x.status),['complete_late','complete']);
   assert((await page('growth')).every(x=>x.growth_source==='JHCIS'));
@@ -83,12 +96,30 @@ async function sql(){
   assert.deepEqual(await cnt(),{growth_due:1,development_due:1});
   assert.deepEqual(await cnt('community'),{growth_due:1,development_due:1});
   assert.deepEqual(await cnt('volunteer',11),{growth_due:0,development_due:0});
+  await assert.rejects(report("p_scope=>'volunteer',p_owner_pid=>12"),/VOLUNTEER_SCOPE_NOT_ALLOWED/);
+  await assert.rejects(summary('volunteer',12),/VOLUNTEER_SCOPE_NOT_ALLOWED/);
+  assert.equal((await report("'community','','pending',null,'B'")).length,0);
+  assert.equal((await report("'volunteer','','complete',null,'A','all',11")).length,4);
   await assert.rejects(cnt('volunteer',12),/VOLUNTEER_SCOPE_NOT_ALLOWED/);
   const latePending=await page('child_development',",p_scope=>'community'");
   assert.equal(latePending.find(x=>Number(x.source_pid)===3)?.status,'partial');
   assert.match(latePending.find(x=>Number(x.source_pid)===3)?.task_label||'',/31\/12/);
   assert.equal(latePending.some(x=>Number(x.source_pid)===4),false);
   await become(5);
+  for(const t of await summary()){
+    for(const [status,total] of Object.entries({complete:t.complete,partial:t.partial,due:t.due,pending:t.partial+t.due,'':t.target})){
+      const ids=[];
+      for(let offset=0;offset<=total;offset+=50){
+        const rows=await report("'all','"+t.task_type+"','"+status+"',null,'','all',null,50,"+offset);
+        assert.equal(rows.length,Math.min(50,total-offset));
+        ids.push(...rows.map(r=>r.source_pcucode+':'+r.source_pid));
+      }
+      assert.equal(new Set(ids).size,total);
+    }
+    assert.equal(t.partial+t.due,126);
+    console.log('PASS v243',t);
+  }
+  assert.equal((await report("'all','','pending',12,'B','assigned',null,50,225")).length,25);
   assert.deepEqual(await cnt(),{growth_due:126,development_due:126});
   await become(6);
   assert.deepEqual(await cnt(),{growth_due:0,development_due:0});
