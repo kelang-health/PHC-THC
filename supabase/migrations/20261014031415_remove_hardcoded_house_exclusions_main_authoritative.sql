@@ -1,0 +1,1 @@
+DROP TRIGGER IF EXISTS zz_guard_noncanonical_houses_v2215 ON public.houses; DROP FUNCTION IF EXISTS private.guard_noncanonical_houses_v2215(); DELETE FROM public.app_settings WHERE key='noncanonical_house_hcodes_20261014';

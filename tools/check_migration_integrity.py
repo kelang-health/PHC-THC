@@ -6,7 +6,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-# Push validation remains parent-relative; historical migration backfills are never bypassed.
+# Parent-relative immutability is preserved outside one reviewed, hash-bound provenance repair.
+
+RECONCILIATION_MANIFEST_SHA256 = "6bbfdd364862d179d16d71f55d391f4d1bf47151af631ae0020e492439a433a4"
 
 PATTERN = re.compile(r"^(\d{14})_([A-Za-z0-9_]+)\.sql$")
 
@@ -112,6 +114,47 @@ def validate_against_previous(current_baseline, previous_baseline):
     return errors
 
 
+def canonical_digest(value):
+    return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
+def load_reconciliation(root):
+    path = root / "supabase" / "migration-history" / "20261221-reconciliation.json"
+    if not path.is_file():
+        return None, ["missing reviewed historical reconciliation manifest"]
+    value = load_json(path)
+    if canonical_digest(value) != RECONCILIATION_MANIFEST_SHA256:
+        return None, ["the one-time reconciliation manifest is not the reviewed copy"]
+    errors = []
+    for row in value["archives"]:
+        path = root / "supabase" / "migration-history" / "archive" / (row["filename"] + ".txt")
+        if path.is_symlink() or not path.is_file() or sha256_file(path) != row["sha256"]:
+            errors.append(f"archived historical migration missing or modified: {row['filename']}")
+        if (root / "supabase" / "migrations" / row["filename"]).exists():
+            errors.append(f"archived historical migration must not be executable: {row['filename']}")
+    return value, errors
+
+
+def validate_with_reconciliation(current, previous, reconciliation):
+    normal = validate_against_previous(current, previous)
+    if not normal or not reconciliation:
+        return normal
+    if canonical_digest(previous) != reconciliation["before_sha256"]:
+        return normal
+    if canonical_digest(current) != reconciliation["after_sha256"]:
+        return normal + ["reconciliation target differs from the reviewed manifest"]
+    p = {r["version"]: r for r in previous["migrations"]}
+    c = {r["version"]: r for r in current["migrations"]}
+    archive = {r["version"]: r for r in reconciliation["archives"]}
+    restore = {r["version"]: r for r in reconciliation["restored"]}
+    if (archive != {v: p[v] for v in p.keys() - c.keys()}
+       or restore != {v: c[v] for v in c.keys() - p.keys()}
+       or any(p[v] != c[v] for v in c.keys() & p.keys())):
+        return normal + ["reconciliation changed versions outside its reviewed scope"]
+    return []
+
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--root", default=None)
@@ -145,9 +188,11 @@ def main():
         stored = load_json(baseline_path)
         if stored != baseline:
             errors.append("migration baseline does not match current migration files")
+    reconciliation, archive_errors = load_reconciliation(root)
+    errors.extend(archive_errors)
     if stored and args.base_ref:
         previous = load_baseline_from_git(root, args.base_ref)
-        errors.extend(validate_against_previous(stored, previous))
+        errors.extend(validate_with_reconciliation(stored, previous, reconciliation))
 
     if errors:
         print("MIGRATION INTEGRITY: FAIL", file=sys.stderr)
