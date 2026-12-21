@@ -1,3 +1,9 @@
+## Cloud v2.0.241 — Match child CARE counters to operational worklists
+
+- Use one live authorized aggregate for the growth and development workload cards, with the same current-quarter qualification as their lists and no 100-row cap on totals.
+- Refresh child counters after a confirmed online or queued save. Report unavailable rather than displaying a misleading zero if a query fails.
+- Preserve official reporting and unrelated snapshots.
+
 ## Cloud v2.0.240 — Child field tracking by quarter
 
 - The growth worklist opens measurements first and offers a separate shortcut to due development screening after verified growth. Valid same-quarter JHCIS measurements count as completed in this operational list.

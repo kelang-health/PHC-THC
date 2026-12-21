@@ -86,23 +86,30 @@ const followDate=v=>{if(!v)return'—';try{return new Date(v).toLocaleString('th
 async function openFollowups(){return openFollowupCenter(supabase,{scope:roleScope(),ownerPid:roleScope()==='volunteer'?ownerPid:null});}
 
 function metricRefCard(label,item){if(!item||item.target==null||item.result==null)return'';const p=Number(item.percentage||0);return `<article class="care60-ref-card"><small>${esc(label)}</small><strong>${num(item.result)} / ${num(item.target)}</strong><b>${Number.isFinite(p)?p.toFixed(1):'0.0'}%</b></article>`;}
-import {openChildList} from './child-list-v239.mjs';
-async function updateChildGrowthCount(button,task){
-  const label=button.querySelector('[data-care60-child-count]');
-  const scope=profile.role==='user'?'self':roleScope();
-  const owner=scope==='volunteer'?(ownerPid??null):null;
+import {openChildList} from './child-list-v239.mjs?v=2.0.241';
+// Do not use the dated field snapshot for these operational counts. One
+// scoped live aggregate backs both cards; the drill-down uses the same rules.
+let childCountEpoch=0;
+async function refreshChildCounts(host=$('#stats')){
+  if(!host?.isConnected||!isPortalViewActive('overview')||!profile?.active)return;
+  const labels=Array.from(host.querySelectorAll('[data-child-task]'));
+  if(!labels.length)return;
+  const selectedScope=roleScope();
+  const selectedOwner=selectedScope==='volunteer'?(ownerPid??null):null;
+  const actor=profile.user_id;
+  const ticket=++childCountEpoch;
+  const current=()=>ticket===childCountEpoch&&profile?.active&&profile.user_id===actor&&
+    isPortalViewActive('overview')&&roleScope()===selectedScope&&
+    (selectedScope!=='volunteer'||ownerPid===selectedOwner)&&
+    labels.every(button=>button.isConnected&&host.contains(button));
+  const write=(getText)=>{for(const b of labels)b.querySelector('[data-care60-child-count]').textContent=getText(b.dataset.childTask)};
+  write(()=>'กำลังโหลด…');
   try{
-    const {data,error}=await sharedCall(
-      `report-snapshot:field:${scope}:${owner??''}`,
-      ()=>supabase.rpc('report_snapshot_v2033',{p_report_key:'field',p_scope:scope,p_owner_pid:owner}),
-      30000
-    );
-    if(error||!Array.isArray(data?.tasks))throw error||new Error('Missing field report');
-    const growth=data.tasks.find(item=>item.task_type===task);
-    const remaining=Number(growth?.due??0)+Number(growth?.partial??0);
-    label.textContent=`คงเหลือ ${num(remaining)} คน${profile.role==='user'?' · ในความรับผิดชอบ':''}`;
+    const {data,error}=await supabase.rpc('child_field_counts_v241',{p_scope:selectedScope,p_owner_pid:selectedOwner});
+    if(error||!data||![data.growth_due,data.development_due].every(n=>Number.isSafeInteger(n)&&n>=0))throw new Error('Missing child workload counts');
+    if(current())write(task=>`คงเหลือ ${num(task==='growth'?data.growth_due:data.development_due)} คน${profile.role==='user'?' · ในความรับผิดชอบ':''}`);
   }catch{
-    label.textContent='ยังโหลดยอดคงเหลือไม่ได้';
+    if(current())write(()=>'ยังโหลดยอดคงเหลือไม่ได้');
   }
 }
 
@@ -173,8 +180,8 @@ function render(d){
     ${assignmentBlock}
 
   </section>`;
-  host.querySelectorAll('[data-care60-scope]').forEach(b=>b.onclick=async()=>{scope=b.dataset.care60Scope;if(scope==='volunteer'&&!staffVolunteers.length)await loadStaffVolunteers();if(scope==='volunteer'&&!ownerPid){scope='self';}try{localStorage.setItem('phc.care.scope',scope);if(ownerPid)localStorage.setItem('phc.care.volunteer',String(ownerPid));}catch{}broadcastScope();await load();});
-  const owner=host.querySelector('[data-care60-owner]');if(owner)owner.onchange=async()=>{ownerPid=Number(owner.value)||null;try{if(ownerPid)localStorage.setItem('phc.care.volunteer',String(ownerPid));}catch{}broadcastScope();await load();};
+  host.querySelectorAll('[data-care60-scope]').forEach(b=>b.onclick=async()=>{scope=b.dataset.care60Scope;if(scope==='volunteer'&&!staffVolunteers.length)await loadStaffVolunteers();if(scope==='volunteer'&&!ownerPid){scope='self';}try{localStorage.setItem('phc.care.scope',scope);if(ownerPid)localStorage.setItem('phc.care.volunteer',String(ownerPid));}catch{}broadcastScope();await reloadCareScope();});
+  const owner=host.querySelector('[data-care60-owner]');if(owner)owner.onchange=async()=>{ownerPid=Number(owner.value)||null;try{if(ownerPid)localStorage.setItem('phc.care.volunteer',String(ownerPid));}catch{}broadcastScope();await reloadCareScope();};
   host.querySelector('[data-care60-map]')?.addEventListener('click',()=>{
     if(openPanel('communities'))document.dispatchEvent(new Event('phc:open-community-map'));
   });
@@ -182,8 +189,8 @@ function render(d){
   updateDiagnosedCounts(host.querySelector('[data-care-diagnosed]'));
   for(const b of host.querySelectorAll('[data-child-task]')){
     b.onclick=()=>openChildList(supabase,b.dataset.childTask,roleScope(),ownerPid);
-    updateChildGrowthCount(b,b.dataset.childTask);
   }
+  void refreshChildCounts(host);
   host.querySelectorAll('[data-care60-health]').forEach(b=>b.onclick=()=>openHealth(b.dataset.care60Health||'all',''));
   host.querySelector('[data-care60-followup]')?.addEventListener('click',openFollowups);
   host.querySelector('[data-care60-fallback]')?.addEventListener('click',()=>openHealth('field_targets','','fallback'));
@@ -191,9 +198,17 @@ function render(d){
   host.querySelectorAll('[data-care60-stage]').forEach(b=>b.onclick=()=>openHealth('field_targets',b.dataset.care60Stage));
   host.querySelectorAll('[data-care60-special]').forEach(b=>b.onclick=()=>openSpecialPeopleV20135(b.dataset.care60Special));
 }
+function reloadCareScope(){
+  // A slow reply for the prior scope must not leave its counts visible or
+  // prevent a fresh dashboard request for the newly selected scope.
+  childCountEpoch+=1;
+  for(const label of document.querySelectorAll('#stats [data-care60-child-count]'))label.textContent='กำลังโหลด…';
+  if(loading){loadEpochV2040+=1;loading=false;}
+  return load();
+}
 function ownsCareLoadV2040(epoch){return epoch===loadEpochV2040&&isPortalViewActive('overview');}
 async function load(){if(loading||!profile?.active||!isPortalViewActive('overview'))return;const epoch=++loadEpochV2040;loading=true;try{const rs=roleScope(),op=rs==='volunteer'?(ownerPid??null):null;let {data,error}=await sharedCall(`report-snapshot:care-v2195:${rs}:${op??''}:${careRefreshSerialV2216}`,()=>supabase.rpc('report_snapshot_care_v2195',{p_scope:rs,p_owner_pid:op}),180000);if(!ownsCareLoadV2040(epoch))return;if((error||!data)&&roleScope()!=='volunteer'){const legacy=await supabase.rpc('report_snapshot_v2031',{p_report_key:'care',p_scope:roleScope()});data=legacy.data;error=legacy.error;if(!ownsCareLoadV2040(epoch))return;}if((error||!data)&&roleScope()!=='volunteer'){const live=await supabase.rpc('care_dashboard_v1861',{p_scope:roleScope()});data=live.data;error=live.error;if(!ownsCareLoadV2040(epoch))return;}if(error)throw error;data=data||{};if(data.followup_open==null){const f=await supabase.rpc('screening_followup_count_v2195',{p_scope:rs,p_owner_pid:op});if(!f.error)data={...data,followup_open:Number(f.data||0)}}if((profile?.role==='staff'&&roleScope()==='community')||profile?.role==='admin'){if(!ownsCareLoadV2040(epoch))return;const a=await sharedCall(`assignment-summary-v2058:${roleScope()}:`,async()=>{let r=await supabase.rpc('assignment_summary_fast_v2058',{p_scope:roleScope(),p_owner_pid:null});if(r.error)r=await supabase.rpc('assignment_summary_v2033',{p_scope:roleScope(),p_owner_pid:null});return r;},300000);if(!ownsCareLoadV2040(epoch))return;if(!a.error&&a.data)data={...data,assignment_summary:a.data};}if(ownsCareLoadV2040(epoch))render(data);}catch(e){const host=$('#stats');if(ownsCareLoadV2040(epoch)&&host)host.innerHTML=`<article class="stat"><small>Dashboard</small><strong>โหลดไม่สำเร็จ</strong><span>${esc(e.message)}</span></article>`;}finally{if(epoch===loadEpochV2040)loading=false;}}
 async function enhance(){profile=await loadProfile();if(!profile?.active)return;if(profile.role==='staff'){try{const saved=localStorage.getItem('phc.care.scope')||localStorage.getItem('phc.field.scope');scope=['self','volunteer','community'].includes(saved)?saved:'self';ownerPid=Number(localStorage.getItem('phc.care.volunteer'))||null;}catch{scope='self';}try{await loadStaffVolunteers();}catch{if(scope==='volunteer')scope='self';}}else scope=profile.role==='admin'?'all':'self';broadcastScope();await load();}
-async function syncSharedScope(event){if(profile?.role!=='staff'||event.detail?.source==='care-dashboard')return;const next=['self','volunteer','community'].includes(event.detail?.scope)?event.detail.scope:'self';const nextOwner=Number(event.detail?.volunteer_pid)||ownerPid;if(scope===next&&ownerPid===nextOwner)return;scope=next;ownerPid=nextOwner;try{localStorage.setItem('phc.care.scope',scope);localStorage.setItem('phc.field.scope',scope);if(ownerPid)localStorage.setItem('phc.care.volunteer',String(ownerPid));}catch{}const overview=$('[data-portal-panel="overview"]');if(overview&&!overview.hidden)await load();}
-function start(){setVersion();bindPortalActivation('health',()=>{const host=document.querySelector('[data-portal-panel="health"]');if(!host||host.querySelector('[data-followup-menus]'))return;const nav=document.createElement('nav');nav.dataset.followupMenus='';for(const [tab,label] of [['elderly9','แจ้งเตือนผู้สูงอายุ 9 ด้าน']]){const b=document.createElement('button');b.className='care60-btn';b.textContent=label;b.onclick=async()=>{profile=await loadProfile();if(!profile?.active)return;openFollowupCenter(supabase,{scope:roleScope(),ownerPid:roleScope()==='volunteer'?ownerPid:null},tab);};nav.append(b);}host.prepend(nav);});bindPortalActivation('overview',enhance);document.addEventListener('phc:portal-view-changed',e=>{if(e.detail?.view!=='overview'){loadEpochV2040+=1;loading=false;}});document.addEventListener('phc:care-scope-changed',event=>{syncSharedScope(event).catch(()=>{})});document.addEventListener('phc:report-snapshot-refreshed',()=>{careRefreshSerialV2216+=1;invalidateShared('report-snapshot:care');if(isPortalViewActive('overview')){if(loading){loadEpochV2040+=1;loading=false;}load().catch(()=>{});}});}
+async function syncSharedScope(event){if(profile?.role!=='staff'||event.detail?.source==='care-dashboard')return;const next=['self','volunteer','community'].includes(event.detail?.scope)?event.detail.scope:'self';const nextOwner=Number(event.detail?.volunteer_pid)||ownerPid;if(scope===next&&ownerPid===nextOwner)return;scope=next;ownerPid=nextOwner;try{localStorage.setItem('phc.care.scope',scope);localStorage.setItem('phc.field.scope',scope);if(ownerPid)localStorage.setItem('phc.care.volunteer',String(ownerPid));}catch{}const overview=$('[data-portal-panel="overview"]');if(overview&&!overview.hidden)await reloadCareScope();}
+function start(){setVersion();bindPortalActivation('health',()=>{const host=document.querySelector('[data-portal-panel="health"]');if(!host||host.querySelector('[data-followup-menus]'))return;const nav=document.createElement('nav');nav.dataset.followupMenus='';for(const [tab,label] of [['elderly9','แจ้งเตือนผู้สูงอายุ 9 ด้าน']]){const b=document.createElement('button');b.className='care60-btn';b.textContent=label;b.onclick=async()=>{profile=await loadProfile();if(!profile?.active)return;openFollowupCenter(supabase,{scope:roleScope(),ownerPid:roleScope()==='volunteer'?ownerPid:null},tab);};nav.append(b);}host.prepend(nav);});bindPortalActivation('overview',enhance);document.addEventListener('phc:portal-view-changed',e=>{if(e.detail?.view!=='overview'){loadEpochV2040+=1;childCountEpoch+=1;loading=false;}});document.addEventListener('phc:child-work-saved',()=>{void refreshChildCounts();});document.addEventListener('phc:care-scope-changed',event=>{syncSharedScope(event).catch(()=>{})});document.addEventListener('phc:report-snapshot-refreshed',()=>{careRefreshSerialV2216+=1;invalidateShared('report-snapshot:care');if(isPortalViewActive('overview')){if(loading){loadEpochV2040+=1;loading=false;}load().catch(()=>{});}});}
 export async function initCareDashboard1860(url,key){if(window.__PHC_CARE_DASHBOARD_1860__)return;window.__PHC_CARE_DASHBOARD_1860__=true;injectStyle();supabase=await getSharedSupabase(url,key);if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();}
