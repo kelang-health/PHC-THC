@@ -155,13 +155,18 @@ async function browser(){
       if(name==='report_snapshot_care_v2195')return {data:{scope_label:'fixture',ncd_due:1,followup_open:0}};
       if(name==='report_snapshot_v2033'){snapshotCalls++;return {data:{tasks:[{task_type:'growth',due:1},{task_type:'child_development',due:1}]}}}
       if(name==='care_diagnosed_counts')return {data:{ht_only:0,dm_only:0,both:0}};
-      if(name==='child_field_counts_v241'){
+      if(name==='child_report_summary_v243'){
        if(a.p_scope!=='self'||a.p_owner_pid!==null)throw Error('scope mismatch');
        hits++;
        if(mode==='failed')return {error:new Error('fixture failure')};
        if(mode==='missing')return {data:{growth_due:0}};
        if(mode==='delayed')return new Promise(resolve=>{finish=()=>resolve({data:{growth_due:1,development_due:1}})});
-       return {data:{growth_due:mode==='pending'?125:0,development_due:mode==='pending'?2:0}};
+       if(mode==='empty')return {data:[]};
+       const pending=mode==='pending';
+       return {data:[
+        {task_type:'growth',target:pending?127:2,complete:2,partial:0,due:pending?125:0,late:0},
+        {task_type:'child_development',target:pending?4:2,complete:2,partial:pending?1:0,due:pending?1:0,late:1}
+       ]};
       }
       if(name==='child_field_work_list_v240'){
        if(a.p_scope!=='self'||a.p_owner_pid!==null)throw Error('detail scope mismatch');
@@ -206,6 +211,12 @@ async function browser(){
    }
    await p.evaluate(()=>setup.counts('pending'));
    assert.match(await grow.innerText(),/125 คน/);assert.match(await dev.innerText(),/2 คน/);
+   assert.match(await dev.innerText(),/50\.0%/);
+   assert.match(await dev.innerText(),/ครบแล้ว · นอกช่วง 1 คน/);
+   assert.match(await grow.innerText(),/1\.6%/);
+   assert.equal(await p.locator('.child-progress').evaluate(e=>e.scrollWidth<=e.clientWidth),true);
+   await p.evaluate(()=>setup.counts('empty'));
+   assert.match(await dev.innerText(),/ไม่มีเป้าหมาย/);
    await p.evaluate(()=>setup.pending('delayed'));
    assert.match(await grow.innerText(),/กำลังโหลด/);
    await p.evaluate(()=>setup.save()); // real confirmed-save event
