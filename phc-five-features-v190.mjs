@@ -1,5 +1,5 @@
-import {needsDevelopment} from './child-list-v239.mjs';
-import {saveField} from './field-queue-v227.mjs?v=2.0.239';
+import {needsDevelopment} from './child-list-v239.mjs?v=2.0.240';
+import {saveField} from './field-queue-v227.mjs?v=2.0.240';
 import { getSharedSupabase, getSharedProfile, sharedCall, invalidateShared, bindPortalActivation, isPortalViewActive } from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 const VERSION=document.querySelector('meta[name="phc-release"]')?.content||'2.0.59';
 let supabase=null,profile=null,activeOverlay=null,globalBound=false,toastTimer=null;
@@ -477,7 +477,7 @@ async function renderScreenRoute(body,s,personName,flow){
     if(!flow){
       try{
         const scope=window.PHCChildScope?.()||[profile?.role==='admin'?'all':profile?.role==='staff'?'community':'self',null];
-        flow={development:await needsDevelopment(supabase,s,...scope)};
+        flow={entry:'growth',development:await needsDevelopment(supabase,s,...scope)};
       }catch{root.textContent='ตรวจสอบเป้าพัฒนาการไม่ได้ กรุณาเปิดใหม่';return}
     }
     await childSteps(root,s,flow);
@@ -534,7 +534,8 @@ async function childSteps(root,s,flow){
     root.textContent='ส่งผลชั่งวัดแล้ว แต่ยังอ่านผลยืนยันไม่ได้ กรุณาปิดแล้วเปิดตรวจอีกครั้งก่อนบันทึกซ้ำ';
     return;
   }
-  if(flow.development&&ready){
+  const developmentEntry=flow.entry==='development';
+  if(developmentEntry&&ready){
     root.innerHTML='<div class="phc190-note">ชั่งวัดแล้ว · '+esc(g.weight_kg)+' กก. / '+esc(g.height_cm)+' ซม.</div>'+developmentHtml(s.dspm_target_months);
     for(const card of root.querySelectorAll('[data-dev-domain]')){
       const state=q.development?.domains?.[card.dataset.devDomain];
@@ -545,12 +546,20 @@ async function childSteps(root,s,flow){
     bindChildScreening(root,s,q);
   }else{
     const next=flow.development;
-    root.innerHTML=(next?'<div role="alert" class="phc190-note phc190-warning">กรุณาบันทึกน้ำหนักและส่วนสูงก่อน ระบบจะเปิดแบบประเมินพัฒนาการต่อทันที</div>':'')+growthHtml();
+    root.innerHTML=(developmentEntry?'<div role="alert" class="phc190-note phc190-warning">กรุณาบันทึกน้ำหนักและส่วนสูงก่อน ระบบจะเปิดแบบประเมินพัฒนาการต่อทันที</div>':'')+growthHtml();
     if(ready){
       $('[data-growth-weight]',root).value=g.weight_kg;
       $('[data-growth-height]',root).value=g.height_cm;
     }
-    if(next)$('[data-growth-save]',root).textContent='บันทึกแล้วประเมินพัฒนาการต่อ';
+    if(developmentEntry)$('[data-growth-save]',root).textContent='บันทึกแล้วประเมินพัฒนาการต่อ';
+    if(next&&ready&&!developmentEntry){
+      const button=document.createElement('button');
+      button.type='button';button.className='phc190-secondary';button.dataset.childDevelopmentNext='';
+      button.textContent='ไปประเมินพัฒนาการต่อ';
+      button.onclick=()=>childSteps(root,s,{...flow,entry:'development',justSaved:false});
+      root.prepend(button);
+    }
+    // For the growth entry, re-read after saving and keep the growth form visible.
     bindGrowth(root,s,next?()=>childSteps(root,s,{...flow,justSaved:true}):null);
   }
   root.closest('.phc190-modal')?.scrollTo(0,0);
