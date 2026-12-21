@@ -1,6 +1,7 @@
 export const REPORTS = {
- ncd:'คัดกรอง NCD',child_development:'พัฒนาการเด็ก',elderly9:'ผู้สูงอายุ 9 ด้าน',growth:'น้ำหนัก / ส่วนสูง',population:'ประชากร',houses:'หลังคาเรือน'
+ ncd:'คัดกรอง NCD',child_development:'พัฒนาการเด็ก',elderly9:'ผู้สูงอายุ 9 ด้าน',growth:'น้ำหนัก / ส่วนสูง',followup_dtx:'ติดตามกลุ่มเสี่ยงเบาหวาน (DTX)',followup_bp:'ติดตามกลุ่มเสี่ยงความดัน (Home BP)',population:'ประชากร',houses:'หลังคาเรือน'
 };
+export const isFollowupReport=type=>type==='followup_dtx'||type==='followup_bp';
 export function percent(done,target){return target>0?Math.round(done*1000/target)/10:null;}
 const amount=v=>v==null?null:Number(v);
 export function reportTable(data,type,community=''){
@@ -15,9 +16,12 @@ export function reportTable(data,type,community=''){
   rows=selected.map(r=>[r.community,...['houses','normal_houses','special_houses','mapped_houses'].map(k=>amount(r[k]))]);
  }else{
   headers=['ชุมชน','เป้าหมาย (งาน)','ผลงานเสร็จ (งาน)','ทำบางส่วน (งาน)','ยังไม่เริ่ม (งาน)','ยังไม่เสร็จ (งาน)','ร้อยละ'];
+  if(isFollowupReport(type))headers=['ชุมชน','เป้าหมาย (คน)','บันทึกครบ (คน)','บันทึกบางส่วน (คน)','ยังไม่เริ่ม (คน)','ยังไม่ครบ (คน)','ร้อยละ'];
   rows=selected.map(r=>{
    if(!r.field_available)return [r.community,null,null,null,null,null,null];
-   const task=(r.tasks||[]).find(t=>t.task_type===type)||{target:0,complete:0,partial:0,due:0};
+   const found=(r.tasks||[]).find(t=>t.task_type===type);
+   if(isFollowupReport(type)&&!found)return [r.community,null,null,null,null,null,null];
+   const task=found||{target:0,complete:0,partial:0,due:0};
    const [target,done,partial,due]=['target','complete','partial','due'].map(k=>Number(task[k]||0));
    if(target!==done+partial+due||[target,done,partial,due].some(n=>!Number.isFinite(n)||n<0))throw new Error('ยอดไม่สมดุลใน '+r.community);
    return [r.community,target,done,partial,due,partial+due,percent(done,target)];
