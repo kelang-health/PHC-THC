@@ -1,5 +1,6 @@
 import {getSharedProfile,invalidateShared} from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 const methods={
+ save_child_development_v190:'พัฒนาการเด็ก',
  save_health_ncd_screening_v6:'คัดกรอง NCD',
  save_growth_screening_v190:'โภชนาการ',
  save_child_quarter_v208:'พัฒนาการและโภชนาการ',
@@ -81,10 +82,19 @@ export async function saveField(client,name,p,owner,seed){
   const quota=res?.status===402;
   try{
    if(!storage)throw Error();
-   await put(uid,{key,name,p,deferred,day:day(),time:Date.now(),uncertain:!offline&&!quota,retry:quota?Date.now()+900000:0});
+   const childCheck=name==='save_child_development_v190'?{pcu:seed.source_pcucode,pid:seed.source_pid,expected:seed.expectedQuarter}:null;
+   await put(uid,{key,name,p,deferred,childCheck,day:day(),time:Date.now(),uncertain:!offline&&!quota,retry:quota?Date.now()+900000:0});
    return failure((quota?'พัก 15 นาที (402) · ':'')+pendingMessage);
   }catch{return failure('ยังไม่ยืนยันผลและเก็บคิวไม่ได้ อย่าปิดแบบบันทึก กรุณาตรวจสถานะเมื่อเชื่อมต่อได้')}
  });
+}
+async function canRetryDevelopment(client,item){
+ const c=item.childCheck;
+ if(!c?.expected?.growth||!c.pcu||!c.pid)return false;
+ const {data,error}=await client.rpc('child_quarter_result_v208',{p_pcu:c.pcu,p_pid:Number(c.pid)});
+ const g=data?.growth;
+ return !error&&!!g&&g.weight_kg>=0.1&&g.weight_kg<=300&&g.height_cm>=30&&g.height_cm<=250&&
+   JSON.stringify(data)===JSON.stringify(c.expected);
 }
 export async function queuePanel(el,client,uid){
  const current=()=>el.isConnected&&el.dataset.owner===uid;
@@ -117,6 +127,9 @@ export async function queuePanel(el,client,uid){
      if(latest.time!==item.time||latest.retry>Date.now()||latest.uncertain!==item.uncertain){notify();return}
      const actor=await getSharedProfile(client,{force:true});
      if(actor?.user_id!==uid||!actor.active||!current())throw Error();
+     if(item.name==='save_child_development_v190'&&!(await canRetryDevelopment(client,item))){
+      alert('ตรวจสอบผลชั่งวัดไม่ได้หรือมีผลใหม่แล้ว กรุณาเปิดรายชื่อเพื่อตรวจสอบก่อนส่งซ้ำ');return;
+     }
      await put(uid,{...item,uncertain:true},id);
      if(!current()||await who(client)!==uid)throw Error();
      if(!Object.hasOwn(methods,item.name))throw Error();

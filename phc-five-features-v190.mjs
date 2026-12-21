@@ -1,4 +1,5 @@
-import {saveField} from './field-queue-v227.mjs?v=2.0.227';
+import {needsDevelopment} from './child-list-v239.mjs';
+import {saveField} from './field-queue-v227.mjs?v=2.0.239';
 import { getSharedSupabase, getSharedProfile, sharedCall, invalidateShared, bindPortalActivation, isPortalViewActive } from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 const VERSION=document.querySelector('meta[name="phc-release"]')?.content||'2.0.59';
 let supabase=null,profile=null,activeOverlay=null,globalBound=false,toastTimer=null;
@@ -104,7 +105,7 @@ async function copyTextV202(value){
 }
 
 function openModal(title,subtitle=''){closeModal();const o=document.createElement('div');o.className='phc190-overlay';o.innerHTML=`<section class="phc190-modal" role="dialog" aria-modal="true"><div class="phc190-head"><div><small>PRB-PHC · v${VERSION}</small><h2>${esc(title)}</h2>${subtitle?`<div class="phc190-note">${esc(subtitle)}</div>`:''}</div><button class="phc190-close" type="button" aria-label="ปิด">×</button></div><div data-phc190-body></div></section>`;document.body.appendChild(o);document.body.style.overflow='hidden';o.querySelector('.phc190-close').onclick=closeModal;o.addEventListener('click',e=>{if(e.target===o)closeModal()});activeOverlay=o;return $('[data-phc190-body]',o)}
-function closeModal(){if(activeOverlay){activeOverlay.remove();activeOverlay=null}document.body.style.overflow=''}
+function closeModal(){if(activeOverlay){const back=activeOverlay.childBack;activeOverlay.remove();activeOverlay=null;back?.()}document.body.style.overflow=''}
 function showPhcToast(message,tone='success',duration=1800){document.querySelector('.phc190-toast')?.remove();if(toastTimer){clearTimeout(toastTimer);toastTimer=null}const t=document.createElement('div');t.className=`phc190-toast ${tone==='warn'?'warn':''}`;t.setAttribute('role','status');t.setAttribute('aria-live','polite');t.innerHTML=`<span>${esc(message)}</span><button type="button">ปิด</button>`;document.body.appendChild(t);const close=()=>{if(t.isConnected)t.remove();if(toastTimer){clearTimeout(toastTimer);toastTimer=null}};t.querySelector('button').onclick=close;toastTimer=setTimeout(close,duration)}
 
 async function loadProfile(){return getSharedProfile(supabase);}
@@ -431,14 +432,16 @@ async function ensureScreeningSessionV2023(s){
   s._sessionPromise=(async()=>{const {data,error}=await supabase.rpc('ensure_screening_session_v2023',{p_source_pcucode:s.source_pcucode,p_source_pid:Number(s.source_pid),p_screening_date:thaiDayV208()});if(error)throw error;Object.assign(s,data||{});return s})().finally(()=>{delete s._sessionPromise});
   return s._sessionPromise;
 }
-async function openAgeScreening(pcucode,pid,personName='',seed=null){
+async function openAgeScreening(pcucode,pid,personName='',seed=null,flow=null,back=null){
   const body=openModal('คัดกรองตามช่วงวัย','ระบบเตรียมกลุ่มอายุและแบบคัดกรองไว้ล่วงหน้า เพื่อเปิดใช้งานภาคสนามได้เร็วขึ้น');
+  if(back)body.closest('.phc190-overlay').childBack=back;
   const prepared=normalizeScreeningSeedV2023(seed,pcucode,pid,personName);
   if(prepared){await renderScreenRoute(body,prepared,personName||prepared.display_name);return}
   body.innerHTML='<div class="phc190-note">กำลังอ่านแผนคัดกรองที่เตรียมไว้…</div>';
   const {data,error}=await supabase.rpc('screening_plan_for_person_v2023',{p_source_pcucode:pcucode,p_source_pid:Number(pid),p_screening_date:thaiDayV208()});
   if(error){body.innerHTML=`<div class="phc190-error">${esc(friendlyError(error))}</div>`;return}
-  await renderScreenRoute(body,data,personName||data.display_name);
+  if(flow&&data?.route!=='child_0_5'){body.textContent='ไม่อยู่ในกลุ่มเด็กปฐมวัย';return}
+  await renderScreenRoute(body,data,personName||data.display_name,flow);
 }
 
 function testResetBannerV208(s){
@@ -456,7 +459,7 @@ async function childRouteEnabledV2137(){
   if(error)throw error;
   return Boolean(data?.enabled);
 }
-async function renderScreenRoute(body,s,personName){
+async function renderScreenRoute(body,s,personName,flow){
   body.innerHTML=`<div class="phc190-progress">${esc(personName)} · อายุ ${s.age_years} ปี (${s.age_months} เดือน)<br>${esc(s.route_label)}</div>${testResetBannerV208(s)}<div class="phc190-route" data-route></div>`;
   await bindTestResetV208(body,s,personName);
   const root=$('[data-route]',body);
@@ -471,7 +474,13 @@ async function renderScreenRoute(body,s,personName){
       root.innerHTML=`<div class="phc190-error">${esc(friendlyError(e))}</div>`;
       return;
     }
-    await renderChildQuarter(root,s);
+    if(!flow){
+      try{
+        const scope=window.PHCChildScope?.()||[profile?.role==='admin'?'all':profile?.role==='staff'?'community':'self',null];
+        flow={development:await needsDevelopment(supabase,s,...scope)};
+      }catch{root.textContent='ตรวจสอบเป้าพัฒนาการไม่ได้ กรุณาเปิดใหม่';return}
+    }
+    await childSteps(root,s,flow);
   }
   else if(s.route==='school_6_14'){root.innerHTML=growthHtml();bindGrowth(root,s)}
   else if(s.route==='youth_15_34'){await renderYouthRouteV206(root,s,personName)}
@@ -515,7 +524,38 @@ async function openYouthCampaignSettingsV206(){
 function growthHtml(showSave=true){return `<section class="phc190-step"><h3>น้ำหนัก / ส่วนสูง</h3><div class="phc190-note" data-growth-latest>กำลังโหลดประวัติน้ำหนัก/ส่วนสูงล่าสุด…</div><div class="phc190-grow"><label>น้ำหนัก (กก.)<input data-growth-weight type="number" inputmode="decimal" min="0.1" max="300" step="0.1"></label><label>ส่วนสูง (ซม.)<input data-growth-height type="number" inputmode="decimal" min="30" max="250" step="0.1"></label></div><div class="phc190-error" data-growth-error></div>${showSave?`<button class="phc190-primary" data-growth-save>บันทึกและแปลผล</button><div class="phc190-note phc190-save-result" data-growth-result hidden></div>`:''}<div class="phc190-note">แปลผลตามเกณฑ์กรมอนามัยที่ใช้ใน JHCIS/HDC · อายุ 0–5 ปีใช้ น้ำหนักตามอายุ + ส่วนสูงตามอายุ + น้ำหนักตามส่วนสูง · อายุ 6–14 ปีใช้ ส่วนสูงตามอายุ + น้ำหนักตามส่วนสูง ตามเกณฑ์ 6–19 ปี พ.ศ. 2564</div><div class="phc190-timeline" data-growth-timeline></div></section>`}
 function nutritionMetricV204(label,item){return `<article class="phc190-kpi"><small>${esc(label)}</small><strong>${esc(item?.label||'แปลผลไม่ได้')}</strong></article>`}
 function renderGrowthNutritionV204(result,nutrition,s){if(!result)return;const n=nutrition||{},cards=[];if(Number(s.age_months)<72)cards.push(nutritionMetricV204('น้ำหนักตามอายุ',n.weight_for_age));cards.push(nutritionMetricV204('ส่วนสูงตามอายุ',n.height_for_age),nutritionMetricV204('น้ำหนักตามส่วนสูง',n.weight_for_height));const refLabel=Number(s.age_months)<72?'กรมอนามัย / เกณฑ์เด็ก 0–5 ปี':'กรมอนามัย พ.ศ. 2564 / เกณฑ์เด็ก 6–19 ปี';result.innerHTML=`<strong>ผลภาวะโภชนาการ: ${esc(n.overall_label||'บันทึกค่าแล้ว')}</strong><div class="phc190-kpis" style="margin-top:8px">${cards.join('')}</div><small style="display:block;margin-top:8px">${esc(refLabel)} · ${esc(n.reference_version||'ไม่ระบุเวอร์ชัน')}</small>`;result.hidden=false}
-function bindGrowth(root,s){
+async function childSteps(root,s,flow){
+  root.textContent='ตรวจสอบผลไตรมาสนี้…';
+  const {data:q,error}=await supabase.rpc('child_quarter_result_v208',{p_pcu:s.source_pcucode,p_pid:Number(s.source_pid)});
+  if(error||!q){root.textContent='อ่านผลไตรมาสไม่ได้ กรุณาเปิดใหม่';return}
+  const g=q.growth;
+  const ready=g&&g.weight_kg>=0.1&&g.weight_kg<=300&&g.height_cm>=30&&g.height_cm<=250;
+  if(flow.justSaved&&!ready){
+    root.textContent='ส่งผลชั่งวัดแล้ว แต่ยังอ่านผลยืนยันไม่ได้ กรุณาปิดแล้วเปิดตรวจอีกครั้งก่อนบันทึกซ้ำ';
+    return;
+  }
+  if(flow.development&&ready){
+    root.innerHTML='<div class="phc190-note">ชั่งวัดแล้ว · '+esc(g.weight_kg)+' กก. / '+esc(g.height_cm)+' ซม.</div>'+developmentHtml(s.dspm_target_months);
+    for(const card of root.querySelectorAll('[data-dev-domain]')){
+      const state=q.development?.domains?.[card.dataset.devDomain];
+      if(['normal','observation'].includes(state))setDomainState(card,state);
+    }
+    $('[data-dev-note]',root).value=q.development?.note||'';
+    $('[data-child-save]',root).textContent='บันทึกพัฒนาการ';
+    bindChildScreening(root,s,q);
+  }else{
+    const next=flow.development;
+    root.innerHTML=(next?'<div role="alert" class="phc190-note phc190-warning">กรุณาบันทึกน้ำหนักและส่วนสูงก่อน ระบบจะเปิดแบบประเมินพัฒนาการต่อทันที</div>':'')+growthHtml();
+    if(ready){
+      $('[data-growth-weight]',root).value=g.weight_kg;
+      $('[data-growth-height]',root).value=g.height_cm;
+    }
+    if(next)$('[data-growth-save]',root).textContent='บันทึกแล้วประเมินพัฒนาการต่อ';
+    bindGrowth(root,s,next?()=>childSteps(root,s,{...flow,justSaved:true}):null);
+  }
+  root.closest('.phc190-modal')?.scrollTo(0,0);
+}
+function bindGrowth(root,s,after=null){
   const box=$('[data-growth-timeline]',root),result=root.querySelector('[data-growth-result]'),latestBox=root.querySelector('[data-growth-latest]'),weightInput=root.querySelector('[data-growth-weight]'),heightInput=root.querySelector('[data-growth-height]');
   const load=async()=>{
     let {data,error}=await supabase.rpc('growth_timeline_v204',{p_source_pcucode:s.source_pcucode,p_source_pid:Number(s.source_pid)});
@@ -532,8 +572,13 @@ function bindGrowth(root,s){
   };
   const save=root.querySelector('[data-growth-save]');
   if(save)save.onclick=async()=>{
+    if(save.disabled)return;save.disabled=true;
     const w=Number(weightInput.value),h=Number(heightInput.value),err=root.querySelector('[data-growth-error]');err.textContent='';if(result)result.hidden=true;
-    try{if(navigator.onLine)await ensureScreeningSessionV2023(s);const {data,error}=await saveField(supabase,'save_growth_screening_v190',{p_session_id:s.session_id,p_weight_kg:w,p_height_cm:h},null,s);if(error)throw error;if(data?.nutrition)renderGrowthNutritionV204(result,data.nutrition,s);else if(result){result.textContent=String(data?.interpretation||'บันทึกผลแล้ว');result.hidden=false}showPhcToast('บันทึกผลการเจริญเติบโตแล้ว');load().catch(()=>{})}catch(e){err.textContent=friendlyError(e)}
+    if(!(w>=0.1&&w<=300&&h>=30&&h<=250)){
+      err.textContent='กรุณากรอกน้ำหนัก 0.1–300 กก. และส่วนสูง 30–250 ซม. ให้ครบ';
+      save.disabled=false;return;
+    }
+    try{if(navigator.onLine)await ensureScreeningSessionV2023(s);const {data,error}=await saveField(supabase,'save_growth_screening_v190',{p_session_id:s.session_id,p_weight_kg:w,p_height_cm:h},null,s);if(error)throw error;if(data?.nutrition)renderGrowthNutritionV204(result,data.nutrition,s);else if(result){result.textContent=String(data?.interpretation||'บันทึกผลแล้ว');result.hidden=false}showPhcToast('บันทึกผลการเจริญเติบโตแล้ว');invalidateShared('report-snapshot:');if(after&&root.isConnected)await after();else load().catch(()=>{})}catch(e){err.textContent=friendlyError(e)}finally{save.disabled=false}
   };
   if(box)box.innerHTML='<div>กำลังโหลดประวัติ…</div>';
   load().catch(()=>{if(latestBox)latestBox.textContent='โหลดประวัติเดิมไม่ได้ แต่ยังบันทึกผลใหม่ได้';if(box)box.innerHTML='<div>ยังโหลดประวัติไม่ได้</div>'});
@@ -541,49 +586,7 @@ function bindGrowth(root,s){
 const DEV=[['gross_motor','การเคลื่อนไหว','การเดิน วิ่ง ทรงตัว และใช้กล้ามเนื้อใหญ่ตามวัย',['เดิน/วิ่ง/ทรงตัวน้อยกว่าที่คาด','ใช้แขนขาไม่สมดุล','เปลี่ยนท่าหรือลุกนั่งลำบาก']],['fine_motor_intelligence','กล้ามเนื้อมัดเล็ก/สติปัญญา','การหยิบจับ ประสานมือ และแก้ปัญหาง่าย ๆ',['หยิบจับของชิ้นเล็กไม่คล่อง','ใช้มือประสานกันยาก','ทำกิจกรรมแก้ปัญหาง่าย ๆ ไม่ได้']],['receptive_language','การเข้าใจภาษา','การฟังและเข้าใจคำพูดหรือคำสั่งตามวัย',['ไม่ทำตามคำสั่งง่าย ๆ','ไม่ตอบสนองเมื่อเรียกหรือสื่อสาร','เข้าใจคำพูดน้อยกว่าที่คาด']],['expressive_language','การใช้ภาษา','การพูดหรือสื่อความต้องการตามวัย',['พูดน้อยกว่าที่คาด','สื่อความต้องการไม่ได้','พูดไม่ชัด/เข้าใจยาก','ไม่ตอบสนองต่อการสื่อสาร']],['personal_social','การช่วยเหลือตนเอง/สังคม','การช่วยตนเอง เล่น และมีปฏิสัมพันธ์ตามวัย',['ช่วยเหลือตนเองตามวัยได้ยาก','เล่นหรือมีปฏิสัมพันธ์กับผู้อื่นน้อย','ปรับตัวกับกิจวัตรได้ยาก']]];
 function developmentHtml(target){return `<section class="phc190-step" data-dev><h3>พัฒนาการเบื้องต้น 5 ด้าน</h3><div class="phc190-note">อายุจริงใช้คำนวณทุกครั้ง · ช่วงอ้างอิงที่ใกล้เคียง ${target||'—'} เดือน · ใช้เพื่อคัดกรองเบื้องต้น ไม่ใช้คำว่า “พัฒนาการล่าช้า” อัตโนมัติ</div><button class="phc190-secondary" data-all-normal>✓ ทุกด้านปกติ</button><div class="phc190-domain-grid">${DEV.map(([k,l,tip,items])=>`<article class="phc190-domain" data-dev-domain="${k}" data-status="not_assessed"><h4>${l}</h4><p>${tip}</p><div class="phc190-state-row"><button class="phc190-state normal" type="button" data-state="normal">✓ ปกติ</button><button class="phc190-state observation" type="button" data-state="observation">พบข้อสังเกต</button><button class="phc190-state not_assessed active" type="button" data-state="not_assessed">ไม่ได้ประเมิน</button></div><div class="phc190-observe">${items.map(x=>`<label><input type="checkbox" value="${esc(x)}">${esc(x)}</label>`).join('')}</div></article>`).join('')}</div><label>หมายเหตุสั้น<textarea data-dev-note maxlength="500"></textarea></label><div class="phc190-error" data-dev-error role="alert"></div><button type="button" class="phc190-primary" data-child-save>บันทึกน้ำหนัก ส่วนสูง และพัฒนาการ</button></section>`}
 function setDomainState(card,state){card.dataset.status=state;card.querySelectorAll('.phc190-state').forEach(b=>b.classList.toggle('active',b.dataset.state===state))}
-async function renderChildQuarter(root,s){
-  root.textContent='กำลังอ่านผลไตรมาสนี้…';
-  const {data,error}=await supabase.rpc('child_quarter_result_v208',{p_pcu:s.source_pcucode,p_pid:Number(s.source_pid)});
-  if(error){root.textContent=friendlyError(error);return;}
-  showChildQuarter(root,s,data);
-}
-function showChildQuarter(root,s,quarter){
-  const growth=quarter.growth, development=quarter.development;
-  const labels={gross_motor:'การเคลื่อนไหว',fine_motor_intelligence:'กล้ามเนื้อมัดเล็กและสติปัญญา',receptive_language:'การเข้าใจภาษา',expressive_language:'การใช้ภาษา',personal_social:'การช่วยเหลือตนเองและสังคม'};
-  const edit=()=>{
-    root.innerHTML=growthHtml(false)+developmentHtml(s.dspm_target_months);
-    bindGrowth(root,s);
-    if(growth){
-      $('[data-growth-weight]',root).value=growth.weight_kg;
-      $('[data-growth-height]',root).value=growth.height_cm;
-    }
-    if(development){
-      for(const card of root.querySelectorAll('[data-dev-domain]')){
-        const status=development.domains?.[card.dataset.devDomain];
-        if(['normal','observation'].includes(status))setDomainState(card,status);
-      }
-      $('[data-dev-note]',root).value=development.note||'';
-    }
-    bindChildScreening(root,s,quarter);
-    const cancel=document.createElement('button');
-    cancel.type='button';
-    cancel.textContent='กลับไปดูผล';
-    cancel.onclick=()=>showChildQuarter(root,s,quarter);
-    root.append(cancel);
-  };
-  const heading=quarter.complete?'จบงานไตรมาสนี้':'รอบไตรมาสนี้ยังไม่ครบ';
-  root.innerHTML=`<section class="phc190-step"><h3>${heading}</h3>
-    <p>เริ่มรอบ ${esc(fmt(quarter.start))}</p>
-    <h4>โภชนาการ</h4><p>${growth?`${esc(fmt(growth.day))} · ${esc(growth.weight_kg)} กก. · ${esc(growth.height_cm)} ซม. · ${esc(growth.source)}`:'ยังไม่มีผลชั่งวัด'}</p>
-    <div data-quarter-nutrition></div>
-    <h4>พัฒนาการ</h4><p>${development?`${esc(fmt(development.day))} · ${esc(({preliminary_normal:'ปกติเบื้องต้น',needs_further_assessment:'ควรประเมินเพิ่มเติม',incomplete:'ประเมินไม่ครบ'})[development.status]||'ประเมินไม่ครบ')}`:'ยังไม่มีผลประเมิน'}</p>
-    ${development?`<ul>${Object.entries(labels).map(([key,label])=>`<li>${esc(label)} · ${development.domains?.[key]==='normal'?'ปกติเบื้องต้น':development.domains?.[key]==='observation'?'ควรสังเกตเพิ่มเติม':'ยังไม่ได้ประเมิน'}</li>`).join('')}</ul><p>${esc(development.note||'')}</p>`:''}
-    <button type="button" class="phc190-primary" data-quarter-edit>${quarter.complete?'แก้ไขผลในไตรมาสนี้':'บันทึกผลให้ครบ'}</button></section>`;
-  if(growth)renderGrowthNutritionV204($('[data-quarter-nutrition]',root),growth.nutrition,s);
-  $('[data-quarter-edit]',root).onclick=edit;
-}
 function bindChildScreening(root,s,quarter){
-  const weight=$('[data-growth-weight]',root),height=$('[data-growth-height]',root);
   const cards=[...root.querySelectorAll('[data-dev-domain]')];
   const save=$('[data-child-save]',root),errorBox=$('[data-dev-error]',root);
   const buttonLabel=save.textContent;
@@ -606,15 +609,6 @@ function bindChildScreening(root,s,quarter){
   save.onclick=async()=>{
     if(save.disabled)return;
     errorBox.textContent='';
-    const weightKg=weight.valueAsNumber,heightCm=height.valueAsNumber;
-    if(!Number.isFinite(weightKg)||weightKg<0.1||weightKg>300){
-      showMissing('กรุณากรอกน้ำหนักระหว่าง 0.1 ถึง 300 กก.',weight);
-      return;
-    }
-    if(!Number.isFinite(heightCm)||heightCm<30||heightCm>250){
-      showMissing('กรุณากรอกส่วนสูงระหว่าง 30 ถึง 250 ซม.',height);
-      return;
-    }
     const incomplete=cards.find(card=>!['normal','observation'].includes(card.dataset.status));
     if(incomplete){
       const label=$('h4',incomplete).textContent;
@@ -637,13 +631,15 @@ function bindChildScreening(root,s,quarter){
 
     try{
       if(navigator.onLine)await ensureScreeningSessionV2023(s);
-      const {data,error}=await saveField(supabase,'save_child_quarter_v208',{
-        p_session:s.session_id,p_weight:weightKg,p_height:heightCm,p_domains:domains,p_note:note,p_expected:quarter
-      },null,s);
-      if(error)throw error;
-      if(activeOverlay?.contains(root)){
-        showChildQuarter(root,s,data);
-        showPhcToast('บันทึกผลไตรมาสนี้แล้ว');
+      {
+        const current=await supabase.rpc('child_quarter_result_v208',{p_pcu:s.source_pcucode,p_pid:Number(s.source_pid)});
+        if(current.error||JSON.stringify(current.data)!==JSON.stringify(quarter))throw Error('CHILD_QUARTER_CHANGED');
+        const result=await saveField(supabase,'save_child_development_v190',{p_session_id:s.session_id,p_domains:domains,p_note:note},null,{...s,expectedQuarter:quarter});
+        if(result.error)throw result.error;
+        invalidateShared('report-snapshot:');
+        showPhcToast('บันทึกพัฒนาการแล้ว');
+        if(activeOverlay?.contains(root))closeModal();
+        return;
       }
     }catch(error){
       errorBox.textContent=String(error.message||'').includes('CHILD_QUARTER_CHANGED')

@@ -86,7 +86,8 @@ const followDate=v=>{if(!v)return'—';try{return new Date(v).toLocaleString('th
 async function openFollowups(){return openFollowupCenter(supabase,{scope:roleScope(),ownerPid:roleScope()==='volunteer'?ownerPid:null});}
 
 function metricRefCard(label,item){if(!item||item.target==null||item.result==null)return'';const p=Number(item.percentage||0);return `<article class="care60-ref-card"><small>${esc(label)}</small><strong>${num(item.result)} / ${num(item.target)}</strong><b>${Number.isFinite(p)?p.toFixed(1):'0.0'}%</b></article>`;}
-async function updateChildGrowthCount(button){
+import {openChildList} from './child-list-v239.mjs';
+async function updateChildGrowthCount(button,task){
   const label=button.querySelector('[data-care60-child-count]');
   const scope=profile.role==='user'?'self':roleScope();
   const owner=scope==='volunteer'?(ownerPid??null):null;
@@ -97,9 +98,9 @@ async function updateChildGrowthCount(button){
       30000
     );
     if(error||!Array.isArray(data?.tasks))throw error||new Error('Missing field report');
-    const growth=data.tasks.find(task=>task.task_type==='growth');
+    const growth=data.tasks.find(item=>item.task_type===task);
     const remaining=Number(growth?.due??0)+Number(growth?.partial??0);
-    label.textContent=`วัดน้ำหนัก/ส่วนสูงคงเหลือ ${num(remaining)} คน${profile.role==='user'?' · ในความรับผิดชอบ':''}`;
+    label.textContent=`คงเหลือ ${num(remaining)} คน${profile.role==='user'?' · ในความรับผิดชอบ':''}`;
   }catch{
     label.textContent='ยังโหลดยอดคงเหลือไม่ได้';
   }
@@ -136,7 +137,7 @@ function render(d){
   const hdcBlock=(profile.role==='admin'&&h)?`<section class="care60-section care60-hdc"><div class="care60-section-head"><h3>เทียบตัวชี้วัด HDC ปี ${esc(h.fiscal_year_be||'')}</h3><small>ภาพรวมหน่วยบริการ ${esc(h.hospcode||'')}</small></div><div class="care60-ref-grid">${metricRefCard('ประเมิน ADL ผู้สูงอายุ',h.elderly_adl)}${metricRefCard('คัดกรองผู้สูงอายุ 9 ด้าน',h.elderly_9_domains)}${metricRefCard('คัดกรองเบาหวาน',h.dm_screen)}${metricRefCard('คัดกรองความดัน',h.ht_screen)}</div><div class="care60-note">แหล่งอ้างอิง: MoPH Open Data ผ่าน hdc-app · เป็นยอดรวมทางการระดับหน่วยบริการ จึงอาจไม่เท่ารายชื่อปฏิบัติงาน JHCIS/J-Report หลังการตัดซ้ำและประมวลผลส่วนกลาง</div></section>`:'';
   host.innerHTML=`<section class="care60">
     <div class="care60-head"><div><p class="eyebrow">CARE DASHBOARD</p><h2>ภาพรวมการดูแลประชากร</h2><p>${esc(d.scope_label||'ข้อมูลตามสิทธิ์')} · ${num(d.houses)} หลัง${esc(snapshotLabel(d.snapshot_generated_at))}</p></div>${scopeToggle}</div>
-    <section class="care60-section"><h3>งานที่ยังต้องทำ</h3><div class="care60-next"><button type="button" data-care60-map>เปิดแผนที่บ้าน</button><button type="button" class="map" data-care60-open="houses">📍 ไม่มีพิกัด ${num(d.missing_coordinates)} หลัง · ต้องตรวจ ${num(d.review_houses)} หลัง</button><button type="button" data-care60-child-growth>ติดตามเด็ก 0–5 ปี <small data-care60-child-count>กำลังโหลดยอดคงเหลือ…</small></button><button type="button" data-care60-health="due">🟡 NCD คงเหลือ ${num(d.ncd_due)} คน</button><button type="button" class="bad" data-care60-followup>🔴 เคสที่ต้องติดตามหลังคัดกรอง ${num(d.followup_open)} เคส<small>กดดูรายชื่อ</small></button></div></section>
+    <section class="care60-section"><h3>งานที่ยังต้องทำ</h3><div class="care60-next"><button type="button" data-care60-map>เปิดแผนที่บ้าน</button><button type="button" class="map" data-care60-open="houses">📍 ไม่มีพิกัด ${num(d.missing_coordinates)} หลัง · ต้องตรวจ ${num(d.review_houses)} หลัง</button><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;grid-column:1/-1"><button type="button" style="min-width:0;width:100%;padding:9px;white-space:normal" data-child-task="growth">น้ำหนัก / ส่วนสูง<small data-care60-child-count>กำลังโหลด…</small></button><button type="button" style="min-width:0;width:100%;padding:9px;white-space:normal" data-child-task="child_development">พัฒนาการเด็ก<small data-care60-child-count>กำลังโหลด…</small></button></div><button type="button" data-care60-health="due">🟡 NCD คงเหลือ ${num(d.ncd_due)} คน</button><button type="button" class="bad" data-care60-followup>🔴 เคสที่ต้องติดตามหลังคัดกรอง ${num(d.followup_open)} เคส<small>กดดูรายชื่อ</small></button></div></section>
     <div class="care60-kpis">
       <article class="care60-kpi tone-info"><button type="button" data-care60-open="houses"><small>ประชากรฐานบริการ</small><strong>${num(d.service_people??d.people)} คน</strong></button></article>
       <article class="care60-kpi tone-info"><button type="button" data-care60-health="targets"><small>เป้าหมาย NCD งานเชิงรุก</small><strong>${num(d.ncd_targets)}</strong></button></article>
@@ -179,9 +180,10 @@ function render(d){
   });
   host.querySelectorAll('[data-care60-open]').forEach(b=>b.onclick=()=>{const name=b.dataset.care60Open;if(name==='houses'&&!openPanel('houses'))openPanel('communities');});
   updateDiagnosedCounts(host.querySelector('[data-care-diagnosed]'));
-  const childButton=host.querySelector('[data-care60-child-growth]');
-  childButton.onclick=()=>openHealth('all','เด็กปฐมวัย');
-  updateChildGrowthCount(childButton);
+  for(const b of host.querySelectorAll('[data-child-task]')){
+    b.onclick=()=>openChildList(supabase,b.dataset.childTask,roleScope(),ownerPid);
+    updateChildGrowthCount(b,b.dataset.childTask);
+  }
   host.querySelectorAll('[data-care60-health]').forEach(b=>b.onclick=()=>openHealth(b.dataset.care60Health||'all',''));
   host.querySelector('[data-care60-followup]')?.addEventListener('click',openFollowups);
   host.querySelector('[data-care60-fallback]')?.addEventListener('click',()=>openHealth('field_targets','','fallback'));

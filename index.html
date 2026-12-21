@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: https://tgeezbwbrovfyjbeykrj.supabase.co https://unpkg.com https://lh3.googleusercontent.com https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://*.tile.opentopomap.org https://server.arcgisonline.com https://services.arcgisonline.com; connect-src 'self' https://tgeezbwbrovfyjbeykrj.supabase.co wss://tgeezbwbrovfyjbeykrj.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
-  <meta name="phc-release" content="2.0.238">
+  <meta name="phc-release" content="2.0.239">
   <link rel="icon" type="image/svg+xml" href="./logo.svg?v=2.0.195">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#f4f7f5">
@@ -41,7 +41,7 @@
         <span>ระบบบริหารจัดการงานสุขภาพชุมชน</span>
         <small>พระบาท พลัส · เทศบาลเมืองเขลางค์นคร</small>
       </div>
-      <span class="login-version phc-login-version" aria-label="เวอร์ชันระบบ">Cloud v2.0.233</span>
+      <span class="login-version phc-login-version" aria-label="เวอร์ชันระบบ">Cloud v2.0.239</span>
     </header>
 
     <section id="login-card" class="card auth-card login-card">
@@ -180,7 +180,7 @@
         <div id="health-worklist-start" class="health-target-shortcuts health-worklist-start" aria-label="ตัวเลือกประชากรเป้าหมาย">
           <div><strong>เลือกงานสุขภาพ</strong><small id="health-target-scope-note">แสดงรายชื่อตามสิทธิ์ของบัญชี</small></div>
           <div id="health-staff-scope" class="health-staff-scope" role="group" aria-label="ขอบเขตรายชื่อ" hidden><span>ขอบเขตรายชื่อ</span><button type="button" data-health-scope="self">บ้านที่ฉันดูแล</button><button type="button" data-health-scope="community">ทั้งชุมชนของฉัน</button></div>
-          <div class="health-target-actions"><button id="health-view-child-growth" type="button" class="health-child-action"><span aria-hidden="true">👶</span><span><strong>บันทึกน้ำหนัก / ส่วนสูง</strong><small>เด็ก 0–5 ปี · เลือกรายชื่อเพื่อบันทึก</small></span><span aria-hidden="true">›</span></button><button id="health-view-risk-followup" type="button" class="health-child-action health-risk-action"><span aria-hidden="true">♡</span><span><strong>ติดตามกลุ่มเสี่ยง</strong><small>ความดัน (Home BP) · เบาหวาน (DTX ซ้ำหลังอดอาหาร)</small></span><span aria-hidden="true">›</span></button><div class="health-secondary-actions"><button id="health-view-linked-targets" type="button" class="secondary active">เป้าหมายพร้อมคัดกรอง</button><button id="health-view-all-targets" type="button" class="secondary">NCD 35+</button><button id="health-view-elderly9-targets" type="button" class="secondary">สูงอายุ 9 ด้าน</button></div></div>
+          <div class="health-target-actions"><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;grid-column:1/-1"><button type="button" id="health-view-child-growth" style="background:#11584f;color:white;min-height:80px;border:0;border-radius:14px;padding:8px;font:inherit;font-weight:700">ติดตาม<br>น้ำหนัก / ส่วนสูง</button><button type="button" id="health-view-child-development" style="background:#245482;color:white;min-height:80px;border:0;border-radius:14px;padding:8px;font:inherit;font-weight:700">ติดตาม<br>พัฒนาการเด็ก</button></div><button id="health-view-risk-followup" type="button" class="health-child-action health-risk-action"><span aria-hidden="true">♡</span><span><strong>ติดตามกลุ่มเสี่ยง</strong><small>ความดัน (Home BP) · เบาหวาน (DTX ซ้ำหลังอดอาหาร)</small></span><span aria-hidden="true">›</span></button><div class="health-secondary-actions"><button id="health-view-linked-targets" type="button" class="secondary active">เป้าหมายพร้อมคัดกรอง</button><button id="health-view-all-targets" type="button" class="secondary">NCD 35+</button><button id="health-view-elderly9-targets" type="button" class="secondary">สูงอายุ 9 ด้าน</button></div></div>
         </div>
         <section id="health-target-admin" class="health-target-admin" hidden aria-labelledby="health-target-admin-title">
           <div class="health-target-admin-head">
@@ -314,18 +314,18 @@
     </section>
   </main>
 
-  <script type="module" src="./config.js?v=2.0.238"></script>
+  <script type="module" src="./config.js?v=2.0.239"></script>
   <script type="module" src="./perf-diagnostics-v2034.mjs?v=2.0.227"></script>
   <script type="module" src="./login-keypad-v1837.mjs?v=2.0.227"></script>
   <script type="module" src="./auth-security.mjs?v=2.0.231"></script>
   <script type="module" src="./line-login-v201.mjs?v=2.0.231"></script>
   <script type="module" src="./line-login-settings-v2013.mjs?v=2.0.231"></script>
-  <script type="module" src="./app.js?v=2.0.231"></script>
+  <script type="module" src="./app.js?v=2.0.239"></script>
   <script type="module" src="./my-houses-mobile-v1820.mjs?v=2.0.231"></script>
   <script type="module" src="./field-request-corrections-v2122.mjs?v=2.0.138-gps-permission&p=2178"></script>
   <script type="module" src="./member-work-bridge-v2215.mjs?v=2.0.231"></script>
   <script type="module" src="./community-summary-entry-v2228.mjs?v=2.0.238"></script>
 <script type="module" src="./admin-ops-nav-v234.mjs"></script>
-<script type="module" src="./today-v227.mjs?v=2.0.231"></script>
+<script type="module" src="./today-v227.mjs?v=2.0.239"></script>
 </body>
 </html>

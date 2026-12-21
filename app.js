@@ -1,5 +1,6 @@
-import {saveField} from './field-queue-v227.mjs?v=2.0.227';
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=2.0.231';
+import {openChildList} from './child-list-v239.mjs';
+import {saveField} from './field-queue-v227.mjs?v=2.0.239';
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=2.0.239';
 import { evaluateMental2Q, mental2QLabel } from './health-2q.mjs?v=1.8.28';
 import { getSharedSupabase, setSharedSession, setSharedProfile, clearSharedAuth, sharedCall, invalidateShared, ensureSharedSession, refreshSharedSession, isSharedAuthError } from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 
@@ -262,6 +263,7 @@ function bindHealthTargetAdminV2026(){const b=$('#health-target-refresh');if(!b|
 async function refreshReportSnapshotsV2031(){if(currentProfile?.role!=='admin')return;const b=$('#report-snapshot-refresh'),status=$('#report-snapshot-status');if(b)b.disabled=true;if(status)status.textContent='กำลังประมวลผลตัวเลขสรุป…';try{const {data,error}=await supabase.rpc('admin_refresh_report_snapshots_v2031');if(error)throw error;if(!data?.ok)throw new Error(data?.status==='busy'?'มีการประมวลผลอยู่แล้ว กรุณารอสักครู่':(data?.error||'ประมวลผลไม่สำเร็จ'));if(status)status.textContent=`ประมวลผลแล้ว ${num(data.cache_rows)} ขอบเขต ใช้เวลา ${(Number(data.duration_ms||0)/1000).toFixed(1)} วินาที`;invalidateShared('report-snapshot:');document.dispatchEvent(new CustomEvent('phc:report-snapshot-refreshed',{detail:data}));}catch(e){if(status)status.textContent=e.message;}finally{if(b)b.disabled=false;}}
 function bindReportSnapshotAdminV2031(){const b=$('#report-snapshot-refresh');if(!b||b.dataset.bound==='1')return;b.dataset.bound='1';b.onclick=refreshReportSnapshotsV2031;}
 
+window.PHCChildScope=()=>[effectivePerformanceScope(),careScopeVolunteerPid];
 function effectivePerformanceScope(){
   if(currentProfile?.role==='admin')return 'all';
   if(currentProfile?.role==='staff')return ['self','volunteer','community'].includes(careScopeMode)?careScopeMode:'self';
@@ -394,9 +396,6 @@ async function loadHealthSummary(){
 function syncHealthTargetButtons(){
   const filter=$('#health-filter').value, stage=$('#health-stage').value;
   $('#health-stage').disabled=['elderly_due','elderly_all'].includes(filter);
-  const child=filter==='all'&&stage==='เด็กปฐมวัย';
-  $('#health-view-child-growth')?.classList.toggle('active',child);
-  $('#health-view-child-growth')?.setAttribute('aria-pressed',String(child));
   $('#health-view-linked-targets').classList.toggle('active',filter==='field_targets');
   $('#health-view-all-targets').classList.toggle('active',filter==='targets');
   $('#health-view-elderly9-targets')?.classList.toggle('active',['elderly_due','elderly_all'].includes(filter));
@@ -414,13 +413,7 @@ async function setHealthTargetFilter(filter){
   // state immediate and let the existing request-generation guard discard stale data.
   return scheduleHealthPeopleLoad(110,'filter');
 }
-async function showChildGrowthTargets(){
-  const filter=$('#health-filter'),stage=$('#health-stage');
-  filter.value='all';stage.value='เด็กปฐมวัย';$('#health-search').value='';
-  healthCommunityFocus='';const focus=$('#health-community-focus');if(focus)focus.hidden=true;
-  healthAssignmentFilter='all';const assignment=$('#health-assignment');if(assignment)assignment.value='all';
-  syncHealthTargetButtons();return scheduleHealthPeopleLoad(110,'child-growth');
-}
+
 async function loadFastHealthTargetsV2030(stage,raw){
   const term=String(raw||'').replace(/[%_,()]/g,'').slice(0,60).trim();
   const args={p_scope:careScopeMode,p_stage:stage||null,p_search:term||null,p_community:healthCommunityFocus||null,p_limit:300};
@@ -1186,7 +1179,8 @@ async function loadHealthModule(keepFilter=false){
   $('#health-staff-scope')?.querySelectorAll('[data-health-scope]').forEach(button=>button.onclick=()=>setPerformanceScope(button.dataset.healthScope));
   syncPerformanceScopeUI();
   $('#health-clear-community').onclick=async()=>{healthCommunityFocus='';focus.hidden=true;await scheduleHealthPeopleLoad(160,'community-focus');};
-  $('#health-view-child-growth').onclick=showChildGrowthTargets;
+  $('#health-view-child-growth').onclick=()=>openChildList(supabase,'growth',effectivePerformanceScope(),careScopeVolunteerPid);
+  $('#health-view-child-development').onclick=()=>openChildList(supabase,'child_development',effectivePerformanceScope(),careScopeVolunteerPid);
   $('#health-view-linked-targets').onclick=()=>setHealthTargetFilter('field_targets'); $('#health-view-all-targets').onclick=()=>setHealthTargetFilter('targets'); $('#health-view-elderly9-targets').onclick=()=>setHealthTargetFilter('elderly_all');
   $('#health-view-history')?.addEventListener('click',()=>setHealthTargetFilter('all'));
   $('#health-filter').onchange=()=>{const f=$('#health-filter').value;if(['elderly_all','elderly_due'].includes(f))$('#health-stage').value='ผู้สูงอายุ';syncHealthTargetButtons();return scheduleHealthPeopleLoad(160,'filter');}; $('#health-stage').onchange=()=>{syncHealthTargetButtons();return scheduleHealthPeopleLoad(160,'stage');};
@@ -1775,7 +1769,7 @@ $('#password-form').addEventListener('submit', async e => {
 
 $('#logout').addEventListener('click', async ()=>{
   passwordPanelOpen=false; renderLoggedOut();
-  await supabase.auth.signOut();
+  document.querySelector('#child239')?.remove();await supabase.auth.signOut();
 });
 supabase.auth.onAuthStateChange((event,session)=>{
   if(event==='SIGNED_OUT'){ renderLoggedOut(); return; }
