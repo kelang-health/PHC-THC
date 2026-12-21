@@ -1,8 +1,8 @@
 {
   "schema": 2,
   "hash_mode": "sha256_lf_normalized",
-  "latest_version": "20261220233144",
-  "migration_count": 288,
+  "latest_version": "20261221001136",
+  "migration_count": 289,
   "migrations": [
     {
       "version": "20260908121831",
@@ -1731,6 +1731,12 @@
       "name": "admin_ops_usage_evidence_v235",
       "filename": "20261220233144_admin_ops_usage_evidence_v235.sql",
       "sha256": "04dca93be00fc02d3ecc3ed8f2f5ec1c63b50614fe824760950ddb1458f59f3f"
+    },
+    {
+      "version": "20261221001136",
+      "name": "admin_ops_usage_practical_v236",
+      "filename": "20261221001136_admin_ops_usage_practical_v236.sql",
+      "sha256": "fac1e2f1cbba441d179a9e5b8134a06d3c04884e7ab9e828dc94ff1b8104641c"
     }
   ]
 }

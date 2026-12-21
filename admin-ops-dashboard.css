@@ -5,3 +5,5 @@
 .trend-slot{height:100%;min-width:5px;flex:1 0 5px;display:flex;align-items:end}
 .trend-bar{width:100%;height:max(2px,var(--pct));display:block;border-radius:6px 6px 1px 1px;background:linear-gradient(180deg,#597beb,#384b9c);box-shadow:1px 1px 2px #5266933a}
 .trend-detail{margin-top:.65rem}.trend-detail summary{cursor:pointer;font-weight:700;padding:.4rem 0}
+
+.community-table table{min-width:830px}.community-table th:first-child{position:sticky;left:0;min-width:9rem}.community-table th[scope="row"]{background:#f5f8ff}.usage-extra dd{max-width:11rem;text-align:end}
