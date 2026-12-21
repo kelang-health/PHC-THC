@@ -1,3 +1,4 @@
+import {mountVisits} from './daily-presence-v245.mjs';
 import { openFollowupCenter } from './screening-followup-center-v2213.mjs?v=2.0.227';
 import { getSharedSupabase, getSharedProfile, sharedCall, invalidateShared, bindPortalActivation, isPortalViewActive } from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 const VERSION=document.querySelector('meta[name="phc-release"]')?.content||'2.0.135';
@@ -215,8 +216,10 @@ function render(d){
       <p role="status" data-diagnosed-status>กำลังโหลดยอดผู้ป่วย…</p>
     </section>
     ${assignmentBlock}
+    ${profile.role==='admin'?'<section class="care60-section" data-daily-presence></section>':''}
 
   </section>`;
+  if(profile.role==='admin')mountVisits(host.querySelector('[data-daily-presence]'),supabase);
   host.querySelectorAll('[data-care60-scope]').forEach(b=>b.onclick=async()=>{scope=b.dataset.care60Scope;if(scope==='volunteer'&&!staffVolunteers.length)await loadStaffVolunteers();if(scope==='volunteer'&&!ownerPid){scope='self';}try{localStorage.setItem('phc.care.scope',scope);if(ownerPid)localStorage.setItem('phc.care.volunteer',String(ownerPid));}catch{}broadcastScope();await reloadCareScope();});
   const owner=host.querySelector('[data-care60-owner]');if(owner)owner.onchange=async()=>{ownerPid=Number(owner.value)||null;try{if(ownerPid)localStorage.setItem('phc.care.volunteer',String(ownerPid));}catch{}broadcastScope();await reloadCareScope();};
   host.querySelector('[data-care60-map]')?.addEventListener('click',()=>{

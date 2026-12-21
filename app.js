@@ -1,6 +1,7 @@
+import {markVisit} from './daily-presence-v245.mjs';
 import {openChildList} from './child-list-v239.mjs?v=2.0.243';
 import {saveField} from './field-queue-v227.mjs?v=2.0.243';
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=2.0.244';
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=2.0.245';
 import { evaluateMental2Q, mental2QLabel } from './health-2q.mjs?v=1.8.28';
 import { getSharedSupabase, setSharedSession, setSharedProfile, clearSharedAuth, sharedCall, invalidateShared, ensureSharedSession, refreshSharedSession, isSharedAuthError } from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 
@@ -106,6 +107,7 @@ function renderAuthView(view){
   show($('#logout'), view === 'portal' || view === 'blocked');
 }
 function renderLoggedOut(){
+  document.querySelector('[data-daily-presence]')?.remove();
   authRequestId += 1;
   clearSharedAuth();
   currentProfile=null; passwordPanelOpen=false; renderedPortalUserId=null; healthFeedbackModel=null; portalView=PORTAL_DEFAULT_VIEW_V2059;
@@ -1493,10 +1495,15 @@ function renderMyHouseRowsV2072(direct, fallback, isStaff){
  return `<tr class="staff-house-section"><th colspan="7">บ้านที่ Staff รับผิดชอบโดยตรง · ${num(direct.length)} หลัง</th></tr>${directRows}<tr class="staff-house-section staff-house-section--fallback"><th colspan="7">บ้านในชุมชนที่ยังไม่มี อสม.ผูกบ้าน · Staff ดูแลชั่วคราว · ${num(fallback.length)} หลัง</th></tr>${fallbackRows}`;
 }
 
+document.addEventListener('visibilitychange',()=>markVisit(supabase,currentProfile));
+window.addEventListener('online',()=>markVisit(supabase,currentProfile));
+document.addEventListener('phc:portal-view-changed',()=>markVisit(supabase,currentProfile));
 async function loadPortal(session, requestId){
   const profile = await getProfile(session.user.id);
   if(requestId !== authRequestId || passwordPanelOpen) return;
+  document.querySelector('[data-daily-presence]')?.remove();
   currentProfile = profile;
+  void markVisit(supabase,profile);
   staffCommunityHousesV2072=[];
   staffHouseScopeIssueV2072='';
   setSharedSession(session);
