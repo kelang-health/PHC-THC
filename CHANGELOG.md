@@ -1,3 +1,9 @@
+## Cloud v2.0.238 — Community NCD follow-up summaries
+
+- Add separate DTX and Home BP views to the admin community summary, with the same community filter and aggregate Excel/PDF output.
+- Count current open worklist targets screened during the chosen dates; count measurement records through the selected end date. Completed measurement recording does not mean staff closure. This is not a historical cohort or HDC KPI.
+- Add one read-only, active-admin-only RPC. No synchronization, schedule, or person-level export changes.
+
 ## Cloud v2.0.224 — Community report date ranges
 
 - Allow an inclusive date range or fiscal year for screening activity, comparing current targets with screenings in the selected period. Population and house figures remain current and are labeled accordingly.
