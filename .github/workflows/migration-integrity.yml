@@ -5,13 +5,19 @@ on:
     paths:
       - "supabase/migrations/**"
       - "supabase/migration-baseline.json"
+      - "supabase/migration-history/**"
       - "tools/check_migration_integrity.py"
+      - "tools/test_migration_reconciliation.py"
+      - ".github/workflows/migration-integrity.yml"
   push:
     branches: ["main"]
     paths:
       - "supabase/migrations/**"
       - "supabase/migration-baseline.json"
+      - "supabase/migration-history/**"
       - "tools/check_migration_integrity.py"
+      - "tools/test_migration_reconciliation.py"
+      - ".github/workflows/migration-integrity.yml"
 
 permissions:
   contents: read
@@ -28,6 +34,7 @@ jobs:
       - name: Validate migration tree
         shell: bash
         run: |
+          python tools/test_migration_reconciliation.py
           python tools/check_migration_integrity.py
           if [ "${{ github.event_name }}" = "pull_request" ]; then
             BASE="${{ github.event.pull_request.base.sha }}"

@@ -27,3 +27,11 @@ If a migration is applied directly through MCP or another emergency path, do not
 Run: `py tools/production_migration_sync.py --repair-from-production`.
 
 This recovers Remote-only migration history into files. Review the recovered SQL, refresh the baseline, commit/push it to `main`, and only then resume the normal deploy path.
+
+## One-time history reconciliation (21 Dec 2026)
+
+- This is a Git history alignment for **already applied** Cloud versions, not a migration to run. It does not change Cloud history or execute SQL.
+- The after-manifest contains the 318 versions present in the reviewed Cloud history; the separate v2.0.238 feature is not part of this PR. The 36 former Git-only files are retained under `supabase/migration-history/archive/` as non-executable `.sql.txt` files. Keep those bytes unchanged.
+- The validator's one-time transition is tied to the exact before/after manifest hashes and the exact restored and archived file hashes. A different base, additional changes, missing archive, or changed historical bytes fails; no generic override is added. Historical forward-only checks resume immediately after this exact transition.
+- Before production rollout, re-run read-only Git/Cloud migration parity against the real project. If it differs from the reviewed inventory, stop. Rebase the feature PR separately and verify the genuine production dry-run lists only v2.0.238 before installing. **Do not execute restored or archived scripts manually or use migration repair to remove the recorded Cloud versions.**
+- Evidence: CLI 3.7.0 against an isolated catalog seeded with migration metadata only rejected the original history and listed only v2.0.238 after reconciliation plus feature. The mock catalog remained at 318 before and after. This is not a production dry-run.

@@ -1,0 +1,1 @@
+DO $migration$ DECLARE original text; revised text; BEGIN SELECT pg_get_functiondef('public.user_household_cards_v1855()'::regprocedure) INTO original; revised := replace(original, $$'')::integer nulls last$$, $$'')::numeric nulls last$$); IF revised = original THEN RAISE EXCEPTION 'Expected sort expression not found; no change'; END IF; EXECUTE revised; END $migration$;

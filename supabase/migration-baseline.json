@@ -2,7 +2,7 @@
   "schema": 2,
   "hash_mode": "sha256_lf_normalized",
   "latest_version": "20261221001136",
-  "migration_count": 289,
+  "migration_count": 318,
   "migrations": [
     {
       "version": "20260908121831",
@@ -1379,40 +1379,94 @@
       "sha256": "efc9a1c498e4d45c577de00f0176d77f45157039565c57cea6e4a469e6098b33"
     },
     {
+      "version": "20261002193814",
+      "name": "optimize_cloud_rls_indexes_snapshot_mem_v2174",
+      "filename": "20261002193814_optimize_cloud_rls_indexes_snapshot_mem_v2174.sql",
+      "sha256": "a5bce11c15f020509886be00169f2d79803d2e32893e8798a834a765c0b40729"
+    },
+    {
+      "version": "20261002194034",
+      "name": "optimize_profiles_rls_split_admin_v2174",
+      "filename": "20261002194034_optimize_profiles_rls_split_admin_v2174.sql",
+      "sha256": "8d9fb62c4cf8c8f30ad3fb169393efc8f9950eda21f19eedc5bc9a59db7ef95f"
+    },
+    {
+      "version": "20261002194124",
+      "name": "fix_member_edit_review_note_not_null_v2174",
+      "filename": "20261002194124_fix_member_edit_review_note_not_null_v2174.sql",
+      "sha256": "27ca68db51eb0f737252a0dc503539e04ce330e6201772fa5e3e308ff388bc70"
+    },
+    {
+      "version": "20261002231841",
+      "name": "security_hardening_stable_access_v2175",
+      "filename": "20261002231841_security_hardening_stable_access_v2175.sql",
+      "sha256": "2b5480bc4d2e07d2c00570b9984ed1c922960cebae1b507b30dcda349a6330f2"
+    },
+    {
       "version": "20261003025208",
       "name": "elderly_optin_and_disable_child_screening_v2137",
       "filename": "20261003025208_elderly_optin_and_disable_child_screening_v2137.sql",
       "sha256": "0732e7e8864814bac308dc668d4f3974a071e3e679b5f44df79cacb1a26b22bb"
     },
     {
-      "version": "20261004080138",
+      "version": "20261004080922",
       "name": "ncd_pulse_cloud_local",
-      "filename": "20261004080138_ncd_pulse_cloud_local.sql",
+      "filename": "20261004080922_ncd_pulse_cloud_local.sql",
       "sha256": "995632b6b2dc7d1c36e36a9cc901338a0894df240035831aa8a19e0bee31167e"
     },
     {
-      "version": "20261005130500",
+      "version": "20261005130144",
       "name": "canonical_ncd_target_alignment_v2190",
-      "filename": "20261005130500_canonical_ncd_target_alignment_v2190.sql",
-      "sha256": "4890fa89322bc2e4d7f89d82eb6e92323ab25d972a0df33f19f9ac650e06dd79"
+      "filename": "20261005130144_canonical_ncd_target_alignment_v2190.sql",
+      "sha256": "e15f9d8d65eb095847de690dca551eebabd7716a3b31b1578c230f901270e627"
     },
     {
-      "version": "20261005130800",
+      "version": "20261005130344",
       "name": "restore_field_work_security_invoker_v2191",
-      "filename": "20261005130800_restore_field_work_security_invoker_v2191.sql",
-      "sha256": "910f3a5730d7263af9f711726169f2819d52ec039357e584626c1b905a5ae82b"
+      "filename": "20261005130344_restore_field_work_security_invoker_v2191.sql",
+      "sha256": "e34b578675e691ece4c6d7b1b7e5c21993b32b41cd552f54bc01ce7e57a52565"
     },
     {
-      "version": "20261005131200",
+      "version": "20261005130545",
       "name": "canonical_ncd_fiscal_reference_v2192",
-      "filename": "20261005131200_canonical_ncd_fiscal_reference_v2192.sql",
-      "sha256": "e74d0f6b635342e1b57e1ada567904878e81b01a26510363ea7d2144002baf9f"
+      "filename": "20261005130545_canonical_ncd_fiscal_reference_v2192.sql",
+      "sha256": "4acad681d07d5cef77feff0f94cfac02b1576cb7e858661d58ce6a96a552be4c"
     },
     {
-      "version": "20261006062000",
-      "name": "elderly9_fiscal_status_v2194",
-      "filename": "20261006062000_elderly9_fiscal_status_v2194.sql",
-      "sha256": "eac7169b6ce37c8a14d205d9b650a1ef35839bc1ba2ca36443a9aeb905932b74"
+      "version": "20261005133307",
+      "name": "delta_sync_field_data_guard_v2193",
+      "filename": "20261005133307_delta_sync_field_data_guard_v2193.sql",
+      "sha256": "dc675e2823ee0b143043121766d755a4e973e59ba742c61d795b57531ad58194"
+    },
+    {
+      "version": "20261006000716",
+      "name": "reduce_background_cron_frequency_20261006",
+      "filename": "20261006000716_reduce_background_cron_frequency_20261006.sql",
+      "sha256": "20d1c185d7839b7c552a38030a0ee938672d325d0a87703858b645f174e8ae92"
+    },
+    {
+      "version": "20261006000755",
+      "name": "add_low_request_sync_rpc_v2200",
+      "filename": "20261006000755_add_low_request_sync_rpc_v2200.sql",
+      "sha256": "972baba263b5ebac9d8a3568bb3370fe6cfdb23751f5534428a72a589229d233"
+    },
+    {
+      "version": "20261006001205",
+      "name": "optimize_local_reconcile_queue_indexes_v2200",
+      "filename": "20261006001205_optimize_local_reconcile_queue_indexes_v2200.sql",
+      "sha256": "e35a0b2b5f2307ceb070f011e7b7a1680469440d94ad7285023f5ea800d94fb5"
+    },
+    {
+      "version": "20261006001534",
+      "name": "throttle_jhcis_reconcile_when_unchanged_v2200",
+      "filename": "20261006001534_throttle_jhcis_reconcile_when_unchanged_v2200.sql",
+      "sha256": "93fa68e0e5b8670dcd414ae03cc551df665d4e88d8ccc0a923dab554978b78cf"
+    },
+    {
+      "version": "20261006014952",
+      "name": "cloud_registry_revision_cache_v2201",
+      "filename": "20261006014952_cloud_registry_revision_cache_v2201.sql",
+      "sha256": "20e7816fb5415ccd25e6fcbeee8d8be6e93dea1bd6693cf8c43033ec147ae6fc"
     },
     {
       "version": "20261006065447",
@@ -1421,94 +1475,94 @@
       "sha256": "5d4d93ea9237eb1d87e718effd530017bac43578f6ff2c992d980554c3839f3d"
     },
     {
-      "version": "20261006144644",
+      "version": "20261006145336",
       "name": "elderly9_basic_health_gate_v2140",
-      "filename": "20261006144644_elderly9_basic_health_gate_v2140.sql",
-      "sha256": "47fda1bf6c092c740b8b3b9cdbd2818d8961a5d5eeb44eb5e0324d165934fd59"
+      "filename": "20261006145336_elderly9_basic_health_gate_v2140.sql",
+      "sha256": "b4d7a69d4942b7097bea6a07f87d7232089d17948f67fea9d5d313dc9806367b"
     },
     {
-      "version": "20261006150000",
+      "version": "20261006145424",
       "name": "elderly9_basic_health_measured_by_index_v2140",
-      "filename": "20261006150000_elderly9_basic_health_measured_by_index_v2140.sql",
+      "filename": "20261006145424_elderly9_basic_health_measured_by_index_v2140.sql",
       "sha256": "c5d5c7e92145a67b8e3850cd3c98dcbb5cdf6a2764bc0066978d4e3bc67b08d5"
     },
     {
-      "version": "20261006151000",
+      "version": "20261006145629",
       "name": "elderly9_basic_health_legacy_guard_v2140",
-      "filename": "20261006151000_elderly9_basic_health_legacy_guard_v2140.sql",
+      "filename": "20261006145629_elderly9_basic_health_legacy_guard_v2140.sql",
       "sha256": "c22b750560178efd0fb60420f4d181a4f53e9967009e445c9a6cdf931db8739e"
     },
     {
-      "version": "20261006155044",
+      "version": "20261006155413",
       "name": "house_registration_review_v2202",
-      "filename": "20261006155044_house_registration_review_v2202.sql",
+      "filename": "20261006155413_house_registration_review_v2202.sql",
       "sha256": "bc7d6a2099b70764cca0bc7b852df06378922007900070e57de5c2d12b11dc16"
     },
     {
-      "version": "20261006155210",
+      "version": "20261006155418",
       "name": "house_id11_audit_cohort_v2202",
-      "filename": "20261006155210_house_id11_audit_cohort_v2202.sql",
+      "filename": "20261006155418_house_id11_audit_cohort_v2202.sql",
       "sha256": "1d550e099b9a9e171444d657a82a4334a8c149a7628f0a43e6eed887e78bc2aa"
     },
     {
-      "version": "20261006155620",
+      "version": "20261006155646",
       "name": "house_review_scope_guard_v2202",
-      "filename": "20261006155620_house_review_scope_guard_v2202.sql",
-      "sha256": "410e529db2ab0d6eff6749f4a63cf9c7061d8cd670becf774726d530f827f691"
+      "filename": "20261006155646_house_review_scope_guard_v2202.sql",
+      "sha256": "c9515038df5e0de19169f160619263adf398e2fecaecf6c0d5dd1e2a620ea34d"
     },
     {
-      "version": "20261007000239",
+      "version": "20261006225910",
+      "name": "care_followup_overview_v2195",
+      "filename": "20261006225910_care_followup_overview_v2195.sql",
+      "sha256": "8ffd21e82e1ab83a0495914fa8eac113d447af3b81db370e54dbd9797441688e"
+    },
+    {
+      "version": "20261006230625",
+      "name": "care_followup_revoke_anon_v2196",
+      "filename": "20261006230625_care_followup_revoke_anon_v2196.sql",
+      "sha256": "4e6c420a1b57d0ecef2e00bb55ccdd1c2ab887e20c4c838b8e56a1069663d0bb"
+    },
+    {
+      "version": "20261007000523",
       "name": "ncd_field_followup_v2203",
-      "filename": "20261007000239_ncd_field_followup_v2203.sql",
+      "filename": "20261007000523_ncd_field_followup_v2203.sql",
       "sha256": "3aa41f7960ab17b756569c111656c15ad207c2e2fb5f2a9383d7862d13dcb3ab"
     },
     {
-      "version": "20261007001304",
+      "version": "20261007001337",
       "name": "ncd_field_local_report_v2204",
-      "filename": "20261007001304_ncd_field_local_report_v2204.sql",
-      "sha256": "d9f04bcd4ac9927c5fece582ff7200dca7d7bd09e88932cfd7549073e2d21e81"
+      "filename": "20261007001337_ncd_field_local_report_v2204.sql",
+      "sha256": "76ff841917d987c48f1685e9c33ac31d345e6daf4999f52502cbefe15179899b"
     },
     {
-      "version": "20261007013824",
+      "version": "20261007013849",
       "name": "local_clinical_delta_v2205",
-      "filename": "20261007013824_local_clinical_delta_v2205.sql",
+      "filename": "20261007013849_local_clinical_delta_v2205.sql",
       "sha256": "f8401918728f4d2d32b11f48389a04bbf3439c44ee60222581c66d71ef8b9b63"
     },
     {
-      "version": "20261007015001",
+      "version": "20261007015026",
       "name": "elderly_prior_ncd_v2206",
-      "filename": "20261007015001_elderly_prior_ncd_v2206.sql",
-      "sha256": "6f875f05346e3117f8a12dfcae81eac7738bda2a424dddb7ad0115f234c40edf"
+      "filename": "20261007015026_elderly_prior_ncd_v2206.sql",
+      "sha256": "fd859b8f0afb2e8ce47af04e71dbcce4e8f37a1e573dfd1ca7c8d501910ba2dd"
     },
     {
-      "version": "20261007020343",
+      "version": "20261007020405",
       "name": "house_owner_id11_v2207",
-      "filename": "20261007020343_house_owner_id11_v2207.sql",
+      "filename": "20261007020405_house_owner_id11_v2207.sql",
       "sha256": "a9fc177121b46a719dbc5b15a27ec8571d1feaa5d9bf7f8e42287998d5d82065"
     },
     {
-      "version": "20261007020646",
+      "version": "20261007020710",
       "name": "show_original_house_id11_v2208",
-      "filename": "20261007020646_show_original_house_id11_v2208.sql",
+      "filename": "20261007020710_show_original_house_id11_v2208.sql",
       "sha256": "da5b38dc79ac499a624207d42898d27ca448dcba3d2547411c7bafe63ae78487"
     },
     {
-      "version": "20261007021006",
+      "version": "20261007021049",
       "name": "reopen_house_review_v2209",
-      "filename": "20261007021006_reopen_house_review_v2209.sql",
+      "filename": "20261007021049_reopen_house_review_v2209.sql",
       "sha256": "bd077ca10a5f96cc8c5def62661e236eb48b6824859a4e6d8d55e9b896580b75"
-    },
-    {
-      "version": "20261007060000",
-      "name": "care_followup_overview_v2195",
-      "filename": "20261007060000_care_followup_overview_v2195.sql",
-      "sha256": "c53c5f226b4355de433e66eec6b50b9dcf420021031a446771d6e0b71512e7b5"
-    },
-    {
-      "version": "20261007060500",
-      "name": "care_followup_revoke_anon_v2196",
-      "filename": "20261007060500_care_followup_revoke_anon_v2196.sql",
-      "sha256": "ea49c5b0701a9c510cb1a5e8eba68efefd1aed46161ba04f17f668ac509dce6e"
     },
     {
       "version": "20261007143237",
@@ -1523,10 +1577,76 @@
       "sha256": "4f25ea00c5e05733ac51b67ae6d7a47faed13e4bae39a6d5179d4c4ca1d0774b"
     },
     {
-      "version": "20261012073646",
+      "version": "20261008093109",
+      "name": "house_id11_staff_community_review",
+      "filename": "20261008093109_house_id11_staff_community_review.sql",
+      "sha256": "041874e9bd3ee10ee657524a20e10c70564f4a0a3cd0d2c2fe8527f168e5c33a"
+    },
+    {
+      "version": "20261009045534",
+      "name": "school_house84_house_only_population_policy",
+      "filename": "20261009045534_school_house84_house_only_population_policy.sql",
+      "sha256": "fab1f93a99f6138e0ca3aac39797e2e86c2471c8568f9f1a43a17f4a5eea45b3"
+    },
+    {
+      "version": "20261009092735",
+      "name": "service_house_id11_submissions_v2203",
+      "filename": "20261009092735_service_house_id11_submissions_v2203.sql",
+      "sha256": "833435160155d803eb41f6d8a147817c0f64e74cc82beb4944cb4f192a803203"
+    },
+    {
+      "version": "20261012073818",
       "name": "ncd_followup_exclude_diagnosed_v2215",
-      "filename": "20261012073646_ncd_followup_exclude_diagnosed_v2215.sql",
+      "filename": "20261012073818_ncd_followup_exclude_diagnosed_v2215.sql",
       "sha256": "b9af25f51efa05b0cf2b9d37e64394ff235420cef1070949dd01d98095bfb1fc"
+    },
+    {
+      "version": "20261014030203",
+      "name": "guard_noncanonical_house_hcodes_20261014",
+      "filename": "20261014030203_guard_noncanonical_house_hcodes_20261014.sql",
+      "sha256": "18e36fd350c98cfa924fc72b53a74ed9f94c0e60f6e628620ffc0df3af9dcb42"
+    },
+    {
+      "version": "20261014031415",
+      "name": "remove_hardcoded_house_exclusions_main_authoritative",
+      "filename": "20261014031415_remove_hardcoded_house_exclusions_main_authoritative.sql",
+      "sha256": "520ecd5306ac90efee4d15e68cfaeaaf06f702f9a773cd699979201f95b1d953"
+    },
+    {
+      "version": "20261014075353",
+      "name": "admin_pending_member_queue_complete_v2210",
+      "filename": "20261014075353_admin_pending_member_queue_complete_v2210.sql",
+      "sha256": "6c7ee56a76a2136c2190e634fcff0ec2f3174aed0674cff4a4ae816ad5e7cc33"
+    },
+    {
+      "version": "20261014091052",
+      "name": "hide_completed_field_house_requests_v2211",
+      "filename": "20261014091052_hide_completed_field_house_requests_v2211.sql",
+      "sha256": "ad694708d7b2d539abd473d1f98a953c3e85da7ea32fb1c41f9a8d01e3de8ac5"
+    },
+    {
+      "version": "20261014092641",
+      "name": "require_exact_jhcis_cid_for_member_admin_link_v2212",
+      "filename": "20261014092641_require_exact_jhcis_cid_for_member_admin_link_v2212.sql",
+      "sha256": "91fbca1f646d8699ea62b9e485615926ef13b422f8dbb8c3460959d88e65230d"
+    },
+    {
+      "version": "20261015232030",
+      "name": "telegram_digest_policy_and_metrics_20261016",
+      "filename": "20261015232030_telegram_digest_policy_and_metrics_20261016.sql",
+      "sha256": "3278742702963d92c3c411dce309d84ff2ee7af369874b7b952d8e8b55fbbffd"
+    },
+    {
+      "version": "20261015232226",
+      "name": "telegram_schedule_and_priority_delivery_20261016",
+      "filename": "20261015232226_telegram_schedule_and_priority_delivery_20261016.sql",
+      "sha256": "1d6ae4d64bbb1f0b17ae24b795859c91386e229dcc57ed7fa5ee94e4ab9aa012"
+    },
+    {
+      "version": "20261015232326",
+      "name": "telegram_summary_json_transport_20261016",
+      "filename": "20261015232326_telegram_summary_json_transport_20261016.sql",
+      "sha256": "a27f96109d097ff51caa5d302ab3ce004b98f8bba9ee5606e5969e73dc7aa0e8"
     },
     {
       "version": "20261018040723",
@@ -1547,27 +1667,51 @@
       "sha256": "feb47447783c1cd986edeec7e3da83985a769650f06914d00b9b28424f7162dd"
     },
     {
-      "version": "20261020023312",
+      "version": "20261019035438",
+      "name": "house_complete_registration_guard_v2221_20261019",
+      "filename": "20261019035438_house_complete_registration_guard_v2221_20261019.sql",
+      "sha256": "010ceb00cec34e3a5572fa55127eac7ab2e6923c6f982f7fbb4d25dc365bcd18"
+    },
+    {
+      "version": "20261020024115",
       "name": "ncd_production_cache_integrity_v2176",
-      "filename": "20261020023312_ncd_production_cache_integrity_v2176.sql",
+      "filename": "20261020024115_ncd_production_cache_integrity_v2176.sql",
       "sha256": "2aef1a64dbcd3097dc467e48412b5a3966680eb26fc0732c3fcbe50e75182367"
     },
     {
-      "version": "20261020024449",
+      "version": "20261020024502",
       "name": "preserve_ncd_worklist_security_invoker_v2176",
-      "filename": "20261020024449_preserve_ncd_worklist_security_invoker_v2176.sql",
+      "filename": "20261020024502_preserve_ncd_worklist_security_invoker_v2176.sql",
       "sha256": "1ecde9423c2db6bfcae7143cf38df64e321d5d3ae3b4d19b460d83a91a8ab849"
     },
     {
-      "version": "20261021233923",
+      "version": "20261020130831",
+      "name": "house_field_attestation_v2222",
+      "filename": "20261020130831_house_field_attestation_v2222.sql",
+      "sha256": "5c1fca428d35e0627622f4a22c96ef2f1328ad335cef1c5775a8538f24a300be"
+    },
+    {
+      "version": "20261020131634",
+      "name": "field_owner_latest_separation_v2223",
+      "filename": "20261020131634_field_owner_latest_separation_v2223.sql",
+      "sha256": "0d5fa01716fc548e37439b1a8fc2339025c0a608f49aec9c68cb5f43c85d5fe8"
+    },
+    {
+      "version": "20261020132711",
+      "name": "pause_house_field_attestation_v2224",
+      "filename": "20261020132711_pause_house_field_attestation_v2224.sql",
+      "sha256": "416730dd1a042a19d4bd6b5d59baaad017d3a69ffa2f1c15c3208abb936cff56"
+    },
+    {
+      "version": "20261021234705",
       "name": "house_groups_type2_registry_v2225",
-      "filename": "20261021233923_house_groups_type2_registry_v2225.sql",
+      "filename": "20261021234705_house_groups_type2_registry_v2225.sql",
       "sha256": "f838c3b233988540867624fbeb445c9f6112d68727ab4531e9ba74888a1ff08a"
     },
     {
-      "version": "20261022002649",
+      "version": "20261022003008",
       "name": "staff_direct_care_house_groups_v2226",
-      "filename": "20261022002649_staff_direct_care_house_groups_v2226.sql",
+      "filename": "20261022003008_staff_direct_care_house_groups_v2226.sql",
       "sha256": "61f42f4a4e9530de38688aab1bf69b8004d911f1a6fdfb1b3208b9eb0570587c"
     },
     {
@@ -1577,22 +1721,28 @@
       "sha256": "7e35c251b0146fd76325a11e5cc43449d2a8b27b3ba2cc43642e0f573ccdcace"
     },
     {
-      "version": "20261022085616",
+      "version": "20261022085730",
       "name": "target_cache_explicit_delete_predicate_v2227",
-      "filename": "20261022085616_target_cache_explicit_delete_predicate_v2227.sql",
-      "sha256": "1cf569bafe96a31ab509dbd5d70701809b4ab80b3bbd6f37918804754163c9df"
+      "filename": "20261022085730_target_cache_explicit_delete_predicate_v2227.sql",
+      "sha256": "976d26abb7d3f40d5f1ea8132ce8e7c9839e8e17784a5d3d64026412e9e174b8"
     },
     {
-      "version": "20261022090454",
+      "version": "20261022090521",
       "name": "service_queue_report_refresh_v2228",
-      "filename": "20261022090454_service_queue_report_refresh_v2228.sql",
-      "sha256": "abca085683821ae2523c5bdf7650d8fb99200d3213cc3bb344ebafa75b36cdac"
+      "filename": "20261022090521_service_queue_report_refresh_v2228.sql",
+      "sha256": "37cda16f4c87319826a53df6404044006e8585b4b4e4222578a1591d62a72037"
     },
     {
-      "version": "20261022090611",
+      "version": "20261022090615",
       "name": "service_report_queue_privilege_v2229",
-      "filename": "20261022090611_service_report_queue_privilege_v2229.sql",
-      "sha256": "69ebb18437bc849a6c3df9b138e05f384800d6116b38374685a83fbde014a880"
+      "filename": "20261022090615_service_report_queue_privilege_v2229.sql",
+      "sha256": "d40fc52194e523485a936ed85c1158396b8957f0b8270aafe0fb3c8bf6e2bb7e"
+    },
+    {
+      "version": "20261025023339",
+      "name": "daily_screening_kpi_snapshots_v1",
+      "filename": "20261025023339_daily_screening_kpi_snapshots_v1.sql",
+      "sha256": "fc7847bebcb7462eb415be7a5e3a0c245d498336c709c7df533833171de3df36"
     },
     {
       "version": "20261026142142",
@@ -1631,6 +1781,12 @@
       "sha256": "1102faa27dbdde7f01458f456636795acb92ac1072aa9cd92522e31fe2ccb8dc"
     },
     {
+      "version": "20261105030946",
+      "name": "fix_user_household_number_sort_overflow",
+      "filename": "20261105030946_fix_user_household_number_sort_overflow.sql",
+      "sha256": "f97d20174ac8632e8abd96bae74c2834759628886c1f62cd5b386af54d104de7"
+    },
+    {
       "version": "20261109092341",
       "name": "ncd_main_jreport_pending_v2201",
       "filename": "20261109092341_ncd_main_jreport_pending_v2201.sql",
@@ -1643,21 +1799,9 @@
       "sha256": "fe16a19d8141579d8bb08797e759e34d072e86ddebba1cc127560812f51b741a"
     },
     {
-      "version": "20261118093000",
-      "name": "ncd_external_diagnoses",
-      "filename": "20261118093000_ncd_external_diagnoses.sql",
-      "sha256": "5894a13276e1a6b8c49747072d7ac81d87a176caa884953910c525e4ec17fb34"
-    },
-    {
-      "version": "20261119093000",
-      "name": "child_quarter_results",
-      "filename": "20261119093000_child_quarter_results.sql",
-      "sha256": "018cccbd62f91e7d75f2c991e67c864cea1571f1c73796dd64b71987f8092293"
-    },
-    {
-      "version": "20261120033115",
+      "version": "20261120033050",
       "name": "growth_work_targets_preschool_only",
-      "filename": "20261120033115_growth_work_targets_preschool_only.sql",
+      "filename": "20261120033050_growth_work_targets_preschool_only.sql",
       "sha256": "4340667bc8ec7985c3effe48ebbe847b0ad6a737356eff136eea3d4856be9421"
     },
     {
@@ -1673,34 +1817,64 @@
       "sha256": "2e1d7719666239e188e3db39e54181393eb4da8fecba36b403e26bb617d0a318"
     },
     {
-      "version": "20261213115000",
-      "name": "admin_followup_report",
-      "filename": "20261213115000_admin_followup_report.sql",
+      "version": "20261213111526",
+      "name": "telegram_child_quarter_summary_20261213",
+      "filename": "20261213111526_telegram_child_quarter_summary_20261213.sql",
+      "sha256": "38cb12d7cd8056ff1a5220c116be9e4cb3936aca8e43b03d5a536af749fe6e32"
+    },
+    {
+      "version": "20261213112001",
+      "name": "telegram_growth_separate_20261213",
+      "filename": "20261213112001_telegram_growth_separate_20261213.sql",
+      "sha256": "660c2f965bfceb6376e787ad7e264a3f161edf1746a92a641322182f0d8b6a19"
+    },
+    {
+      "version": "20261213115812",
+      "name": "admin_followup_report_v225",
+      "filename": "20261213115812_admin_followup_report_v225.sql",
       "sha256": "e2e174b29a63c12cc74bd6f60f9198e99756d754d8ec1ce8f111752eb5dab695"
     },
     {
-      "version": "20261213145615",
+      "version": "20261213145802",
       "name": "quota_and_work_v227",
-      "filename": "20261213145615_quota_and_work_v227.sql",
-      "sha256": "d24cd617ecfc90f2f699e410f5f89458efb3eb4e0552582f91cbb0cea8db21fc"
+      "filename": "20261213145802_quota_and_work_v227.sql",
+      "sha256": "c6e57f9b6fe1dd18fe996a2b207f5737a73665f87692d53d85dd94896b132e3a"
     },
     {
-      "version": "20261213145940",
+      "version": "20261213150007",
       "name": "admin_usage_v227",
-      "filename": "20261213145940_admin_usage_v227.sql",
+      "filename": "20261213150007_admin_usage_v227.sql",
       "sha256": "4e09adc60d3db6ce1dea45466ca9626adb2f6257cdb931c4203ca074f6b6ae82"
     },
     {
-      "version": "20261214090000",
+      "version": "20261214030612",
       "name": "admin_ncd_report_v229",
-      "filename": "20261214090000_admin_ncd_report_v229.sql",
+      "filename": "20261214030612_admin_ncd_report_v229.sql",
       "sha256": "cf14c2f6396f7fbc8c479e2b309d3a32ea960791063aa5afd0aef1c41106b7ad"
     },
     {
-      "version": "20261214103000",
+      "version": "20261214032910",
+      "name": "service_jreport_delta_2211",
+      "filename": "20261214032910_service_jreport_delta_2211.sql",
+      "sha256": "0aae625aae5d2adfd03121ebf95d6f2f676cd4b1124751adf5f2aabe6fa9d657"
+    },
+    {
+      "version": "20261214033104",
+      "name": "jreport_numeric_hash",
+      "filename": "20261214033104_jreport_numeric_hash.sql",
+      "sha256": "0286d53ffff52b028d123f9f8638e35ea5886ab39652e3fd9bd231a255342733"
+    },
+    {
+      "version": "20261214062757",
       "name": "admin_pending_field_report_v230",
-      "filename": "20261214103000_admin_pending_field_report_v230.sql",
-      "sha256": "474a36469d4d469ee242b9150bd51bd372bed8419be6c1a8f9533d498acaf2c7"
+      "filename": "20261214062757_admin_pending_field_report_v230.sql",
+      "sha256": "3a48e5e7716d8feda62be8b9652532f5133feefb35e582b9b788fea59c78a2b1"
+    },
+    {
+      "version": "20261214090144",
+      "name": "child_field_quarter_targets",
+      "filename": "20261214090144_child_field_quarter_targets.sql",
+      "sha256": "3beb3b4f59f9287d5a9a6a2b03cba99cb89ea88fc4366cf455c6afbf762bb17d"
     },
     {
       "version": "20261218090000",
