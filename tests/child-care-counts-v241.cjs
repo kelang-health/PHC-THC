@@ -157,8 +157,13 @@ async function browser(){
    assert.match(await dev.innerText(),/คงเหลือ 0 คน/);
    assert.equal(await p.evaluate(()=>setup.hits()),1);
    await p.locator('[data-child-task="child_development"]').click();
-   await p.getByRole('button',{name:/บันทึกแล้วนอกช่วง/}).waitFor();
-   await p.getByRole('button',{name:/ครบแล้ว/}).waitFor();
+   const late = p.locator('#child239 [data-row=complete_late]');
+   const timely = p.locator('#child239 [data-row=complete]');
+   assert.match(await late.innerText(),/ครบแล้ว · นอกช่วง/);
+   assert.match(await timely.innerText(),/ครบแล้ว/);
+   const colors=row=>row.evaluate(el=>[getComputedStyle(el).color,getComputedStyle(el).backgroundColor]);
+   assert.deepEqual(await colors(late),['rgb(7, 99, 68)','rgb(225, 250, 237)']);
+   assert.deepEqual(await colors(late),await colors(timely));
    assert.equal(await p.locator('#child239 [data-row=due],#child239 [data-row=partial]').count(),0);
    await p.getByRole('button',{name:'ปิด ×'}).click();
    await p.locator('[data-child-task="growth"]').click();
