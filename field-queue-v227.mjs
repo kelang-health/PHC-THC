@@ -57,6 +57,10 @@ async function who(client){
 }
 const failure=text=>({error:{message:text,queued:true}});
 const pendingMessage='เก็บในคิวเครื่องนี้แล้ว · ยังไม่ยืนยันผลบน Cloud เปิด “คิวรอส่ง” ที่ภาพรวมก่อนบันทึกซ้ำ';
+function notifyChildWorkSaved(name){
+ if(['save_growth_screening_v190','save_child_development_v190','save_child_quarter_v208'].includes(name))
+  document.dispatchEvent(new Event('phc:child-work-saved'));
+}
 export async function saveField(client,name,p,owner,seed){
  if(!Object.hasOwn(methods,name))throw Error('INVALID_ACTION');
  const uid=await who(client);
@@ -76,7 +80,7 @@ export async function saveField(client,name,p,owner,seed){
   let res;
   if(!offline){
    try{res=await client.rpc(name,p)}catch(e){if(!(e instanceof TypeError))throw e;res={error:e,status:0}}
-   if(!res.error){invalidateShared('today:');return res}
+   if(!res.error){invalidateShared('today:');notifyChildWorkSaved(name);return res}
    if(![0,402].includes(res.status))return res;
   }
   const quota=res?.status===402;
@@ -144,6 +148,7 @@ export async function queuePanel(el,client,uid){
       throw Error();
      }
      invalidateShared();
+     notifyChildWorkSaved(item.name);
      alert('Cloud รับข้อมูลแล้ว · เปิดหน้าผลเพื่อตรวจและทำงานต่อ'+(res.data?.urgent?' · พบความเสี่ยงเร่งด่วน กรุณาติดต่อเจ้าหน้าที่ทันที':''));
     }
     await op('pending','delete',id);notify();

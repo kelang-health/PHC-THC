@@ -1,6 +1,6 @@
 import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from './config.js?v=2.0.231';
 import {getSharedSupabase,getSharedProfile,sharedCall,invalidateShared,isPortalViewActive,bindPortalActivation} from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
-import {queuePanel} from './field-queue-v227.mjs?v=2.0.240';
+import {queuePanel} from './field-queue-v227.mjs?v=2.0.241';
 // Aggregate sizes only. Never retain URLs, query strings, names or payloads.
 const traffic=Object.create(null);
 if(typeof PerformanceObserver!=='undefined'){
