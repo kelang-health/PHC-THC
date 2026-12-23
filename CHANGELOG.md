@@ -1,3 +1,9 @@
+## Cloud v2.0.268 - 2026-12-23
+
+- Service queue booking by eligibility (FIT, HPV, hepatitis B/C, influenza vaccine). Volunteers search their own people and book with a phone number; one number serves at most two people of the same house, and staff can approve more with a reason. Staff confirm eligibility and record attendance.
+- Admins switch the whole system on or off and set who is hidden, looks, books or manages, by role, community or person. It is off until an admin turns it on.
+- Local sends only the round and person numbers. New private tables and functions `svc_*_v268`.
+
 ## Cloud v2.0.267 - 2026-12-23
 
 - The field house list says again that its linked request and member count includes ones already checked; the words were lost in 2.0.134.
