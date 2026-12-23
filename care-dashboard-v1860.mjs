@@ -1,4 +1,4 @@
-import {mountVisits} from './daily-presence-v245.mjs?v=2.0.253';
+import {mountVisits} from './daily-presence-v245.mjs?v=2.0.254';
 import { openFollowupCenter } from './screening-followup-center-v2213.mjs?v=2.0.227';
 import { getSharedSupabase, getSharedProfile, sharedCall, invalidateShared, bindPortalActivation, isPortalViewActive } from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 const VERSION=document.querySelector('meta[name="phc-release"]')?.content||'2.0.135';
@@ -144,6 +144,34 @@ async function refreshChildCounts(host=$('#stats')){
   }
 }
 
+// Overview tabs. Each tab asks the server for its own numbers when first opened.
+// Without the tab bar (older shell, tests) every part counts as open.
+const OVERVIEW_TABS=[['today','งานวันนี้'],['people','ประชากร'],['metrics','ตัวชี้วัด'],['usage','การใช้งาน']];
+let overviewTab='today',overviewUser=null,overviewLoaders={},overviewOpened=new Set();
+const tabOpen=name=>{const tab=document.documentElement.dataset.ovTab;return !tab||tab===name;};
+function openOverviewParts(){
+  for(const [name,run] of Object.entries(overviewLoaders)){
+    if(!tabOpen(name)||overviewOpened.has(name))continue;
+    overviewOpened.add(name);run();
+  }
+}
+function selectOverviewTab(name,bar=$('#overview-tabs')){
+  overviewTab=name;document.documentElement.dataset.ovTab=name;
+  bar.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.ov===name)));
+  openOverviewParts();
+}
+function mountOverviewTabs(){
+  const bar=$('#overview-tabs');if(!bar)return;
+  const key=profile.user_id+':'+profile.role;
+  if(overviewUser===key&&bar.childElementCount)return;
+  overviewUser=key;overviewLoaders={};overviewOpened.clear();
+  bar.replaceChildren(...OVERVIEW_TABS.filter(([name])=>name!=='usage'||profile.role==='admin').map(([name,label])=>{
+    const b=document.createElement('button');b.type='button';b.dataset.ov=name;b.textContent=label;
+    b.onclick=()=>selectOverviewTab(name);return b;
+  }));
+  selectOverviewTab('today',bar);
+}
+
 async function updateDiagnosedCounts(section){
   const selectedScope=roleScope();
   const owner=selectedScope==='volunteer'?(ownerPid??null):null;
@@ -168,44 +196,46 @@ function render(d){
   host.classList.add('care60-host');
   const target=Number(d.ncd_targets||0),done=Number(d.ncd_done||0),pct=target?Math.round(done*1000/target)/10:0;
   const scopeToggle=profile.role==='staff'?`<div class="care60-scope" role="group" aria-label="ขอบเขตข้อมูล"><button type="button" data-care60-scope="self" class="${scope==='self'?'active':''}">ของฉัน</button><button type="button" data-care60-scope="volunteer" class="${scope==='volunteer'?'active':''}">ราย อสม.</button><button type="button" data-care60-scope="community" class="${scope==='community'?'active':''}">ชุมชนของฉัน</button></div>${scope==='volunteer'?`<label class="care60-owner">เลือก อสม.<select data-care60-owner>${staffVolunteers.map(v=>`<option value="${esc(v.volunteer_pid)}" ${Number(v.volunteer_pid)===Number(ownerPid)?'selected':''}>${esc(v.display_name)}</option>`).join('')}</select></label>`:''}`:'';
-  const assignment=d.assignment_summary||null;
-  const assignedPeople=Number(assignment?.assigned_people||0),fallbackPeople=Number(assignment?.fallback_people||0),unresolvedPeople=Number(assignment?.unresolved_people||0),noVolunteer=Number(assignment?.no_volunteer_people||0),inactiveVolunteer=Number(assignment?.inactive_volunteer_people||0),noActiveUser=Number(assignment?.no_active_user_people||0);
-  const assignmentBlock=assignment?`<section class="care60-section"><h3>ความครอบคลุมผู้รับผิดชอบ</h3><div class="care60-next"><button type="button" class="map" data-care60-assignment="assigned">✅ มีผู้รับผิดชอบ ${num(assignedPeople)} คน</button><button type="button" class="${fallbackPeople>0?'bad':''}" data-care60-fallback>👥 Staff ดูแลแทน ${num(fallbackPeople)} คน<small>ไม่มี อสม. ${num(noVolunteer)} · อสม.หยุดปฏิบัติงาน ${num(inactiveVolunteer)} · ยังไม่มีบัญชี ${num(noActiveUser)}</small></button><button type="button" class="${unresolvedPeople>0?'bad':''}" data-care60-unresolved>⚠️ ไม่ทราบชุมชน ${num(unresolvedPeople)} คน<small>ส่งให้ Admin ตรวจสอบ ไม่มอบหมายโดยการเดา</small></button></div></section>`:'';
+  const showAssignment=profile.role==='admin'||(profile.role==='staff'&&roleScope()==='community');
+  const assignmentHtml=assignment=>{const assignedPeople=Number(assignment?.assigned_people||0),fallbackPeople=Number(assignment?.fallback_people||0),unresolvedPeople=Number(assignment?.unresolved_people||0),noVolunteer=Number(assignment?.no_volunteer_people||0),inactiveVolunteer=Number(assignment?.inactive_volunteer_people||0),noActiveUser=Number(assignment?.no_active_user_people||0);
+  return `<h3>ความครอบคลุมผู้รับผิดชอบ</h3><div class="care60-next"><button type="button" class="map" data-care60-assignment="assigned">✅ มีผู้รับผิดชอบ ${num(assignedPeople)} คน</button><button type="button" class="${fallbackPeople>0?'bad':''}" data-care60-fallback>👥 Staff ดูแลแทน ${num(fallbackPeople)} คน<small>ไม่มี อสม. ${num(noVolunteer)} · อสม.หยุดปฏิบัติงาน ${num(inactiveVolunteer)} · ยังไม่มีบัญชี ${num(noActiveUser)}</small></button><button type="button" class="${unresolvedPeople>0?'bad':''}" data-care60-unresolved>⚠️ ไม่ทราบชุมชน ${num(unresolvedPeople)} คน<small>ส่งให้ Admin ตรวจสอบ ไม่มอบหมายโดยการเดา</small></button></div>`;};
   const h=d.hdc_reference||null;
-  const hdcBlock=(profile.role==='admin'&&h)?`<section class="care60-section care60-hdc"><div class="care60-section-head"><h3>เทียบตัวชี้วัด HDC ปี ${esc(h.fiscal_year_be||'')}</h3><small>ภาพรวมหน่วยบริการ ${esc(h.hospcode||'')}</small></div><div class="care60-ref-grid">${metricRefCard('ประเมิน ADL ผู้สูงอายุ',h.elderly_adl)}${metricRefCard('คัดกรองผู้สูงอายุ 9 ด้าน',h.elderly_9_domains)}${metricRefCard('คัดกรองเบาหวาน',h.dm_screen)}${metricRefCard('คัดกรองความดัน',h.ht_screen)}</div><div class="care60-note">แหล่งอ้างอิง: MoPH Open Data ผ่าน hdc-app · เป็นยอดรวมทางการระดับหน่วยบริการ จึงอาจไม่เท่ารายชื่อปฏิบัติงาน JHCIS/J-Report หลังการตัดซ้ำและประมวลผลส่วนกลาง</div></section>`:'';
+  const hdcBlock=(profile.role==='admin'&&h)?`<section class="care60-section care60-hdc" data-ov="metrics"><div class="care60-section-head"><h3>เทียบตัวชี้วัด HDC ปี ${esc(h.fiscal_year_be||'')}</h3><small>ภาพรวมหน่วยบริการ ${esc(h.hospcode||'')}</small></div><div class="care60-ref-grid">${metricRefCard('ประเมิน ADL ผู้สูงอายุ',h.elderly_adl)}${metricRefCard('คัดกรองผู้สูงอายุ 9 ด้าน',h.elderly_9_domains)}${metricRefCard('คัดกรองเบาหวาน',h.dm_screen)}${metricRefCard('คัดกรองความดัน',h.ht_screen)}</div><div class="care60-note">แหล่งอ้างอิง: MoPH Open Data ผ่าน hdc-app · เป็นยอดรวมทางการระดับหน่วยบริการ จึงอาจไม่เท่ารายชื่อปฏิบัติงาน JHCIS/J-Report หลังการตัดซ้ำและประมวลผลส่วนกลาง</div></section>`:'';
   host.innerHTML=`<section class="care60">
-    <div class="care60-head"><div><p class="eyebrow">CARE DASHBOARD</p><h2>ภาพรวมการดูแลประชากร</h2><p>${esc(d.scope_label||'ข้อมูลตามสิทธิ์')} · ${num(d.houses)} หลัง${esc(snapshotLabel(d.snapshot_generated_at))}</p></div>${scopeToggle}</div>
-    <section class="care60-section"><h3>ผลงานเด็ก 0–5 ปี · ไตรมาสนี้</h3>
+    <div class="care60-head" data-ov="today people metrics"><div><p class="eyebrow">CARE DASHBOARD</p><h2>ภาพรวมการดูแลประชากร</h2><p>${esc(d.scope_label||'ข้อมูลตามสิทธิ์')} · ${num(d.houses)} หลัง${esc(snapshotLabel(d.snapshot_generated_at))}</p></div>${scopeToggle}</div>
+    <section class="care60-section" data-ov="metrics"><h3>ผลงานเด็ก 0–5 ปี · ไตรมาสนี้</h3>
       <div class="child-progress">
         <button type="button" data-child-task="growth">ชั่งน้ำหนัก–วัดส่วนสูง<small data-care60-child-count aria-live="polite">กำลังโหลด…</small>ดูรายชื่อ ›</button>
         <button type="button" data-child-task="child_development">ติดตามพัฒนาการเด็ก<small data-care60-child-count aria-live="polite">กำลังโหลด…</small>ดูรายชื่อ ›</button>
       </div>
       <small>เกณฑ์ภาคสนาม · นับผลครบในไตรมาส รวมพัฒนาการที่ครบ 5 ด้านนอกช่วง แยกจาก KPI/HDC</small>
     </section>
-    <section class="care60-section"><h3>งานที่ยังต้องทำ</h3><div class="care60-next"><button type="button" data-care60-map>เปิดแผนที่บ้าน</button><button type="button" class="map" data-care60-open="houses">📍 ไม่มีพิกัด ${num(d.missing_coordinates)} หลัง · ต้องตรวจ ${num(d.review_houses)} หลัง</button><button type="button" data-care60-health="due">🟡 NCD คงเหลือ ${num(d.ncd_due)} คน</button><button type="button" class="bad" data-care60-followup>🔴 เคสที่ต้องติดตามหลังคัดกรอง ${num(d.followup_open)} เคส<small>กดดูรายชื่อ</small></button></div></section>
-    <div class="care60-kpis">
+    <section class="care60-section" data-ov="today"><h3>งานที่ยังต้องทำ</h3><div class="care60-next"><button type="button" data-care60-map>เปิดแผนที่บ้าน</button><button type="button" class="map" data-care60-open="houses">📍 ไม่มีพิกัด ${num(d.missing_coordinates)} หลัง · ต้องตรวจ ${num(d.review_houses)} หลัง</button><button type="button" data-care60-health="due">🟡 ยังไม่ได้คัดกรอง NCD ${num(d.ncd_due)} คน<small>จากเป้าหมาย ${num(d.ncd_targets)} คน ปีงบประมาณนี้</small></button><button type="button" class="bad" data-care60-followup>🔴 เคสที่ต้องติดตามหลังคัดกรอง ${num(d.followup_open)} เคส<small>นับเป็นเคส หนึ่งคนมีได้หลายเคส · กดดูรายชื่อ</small></button></div></section>
+    <h3 class="care60-ncd-title" data-ov="metrics">คัดกรอง NCD ปีงบประมาณนี้</h3>
+    <div class="care60-kpis" data-ov="metrics">
       <article class="care60-kpi tone-info"><button type="button" data-care60-open="houses"><small>ประชากรฐานบริการ</small><strong>${num(d.service_people??d.people)} คน</strong></button></article>
-      <article class="care60-kpi tone-info"><button type="button" data-care60-health="targets"><small>เป้าหมาย NCD งานเชิงรุก</small><strong>${num(d.ncd_targets)}</strong></button></article>
-      <article class="care60-kpi ${Number(d.ncd_done)>0?'tone-success':'tone-neutral'}"><button type="button" data-care60-health="targets"><small>คัดกรองแล้วปีงบฯ</small><strong>${num(d.ncd_done)}</strong></button></article>
-      <article class="care60-kpi ${Number(d.ncd_due)>0?'tone-warning':'tone-neutral'}"><button type="button" data-care60-health="due"><small>คงเหลือ</small><strong>${num(d.ncd_due)}</strong></button></article>
+      <article class="care60-kpi tone-info"><button type="button" data-care60-health="targets"><small>เป้าหมายคัดกรอง NCD</small><strong>${num(d.ncd_targets)} คน</strong></button></article>
+      <article class="care60-kpi ${Number(d.ncd_done)>0?'tone-success':'tone-neutral'}"><button type="button" data-care60-health="targets"><small>คัดกรอง NCD แล้ว</small><strong>${num(d.ncd_done)} คน</strong></button></article>
+      <article class="care60-kpi ${Number(d.ncd_due)>0?'tone-warning':'tone-neutral'}"><button type="button" data-care60-health="due"><small>ยังไม่ได้คัดกรอง NCD</small><strong>${num(d.ncd_due)} คน</strong></button></article>
     </div>
-    <div class="care60-progress"><div class="care60-progress-head"><div><small>ความก้าวหน้า NCD ตามบัญชีปฏิบัติงาน J-Report/JHCIS</small><strong>${num(done)} / ${num(target)} คน</strong></div><b>${pct}%</b></div><div class="care60-bar"><i style="width:${Math.min(100,pct)}%"></i></div></div>
-    <div class="care60-note care60-source">ตัวเลขรายบุคคลใช้ JHCIS/J-Report แบบอ่านอย่างเดียว · ฐานประชากรปฏิบัติงาน = JHCIS Type 1 และ 3 เท่านั้น · สถานะอยู่จริง/คุณภาพข้อมูลติดตามแยกต่างหาก · HDC ใช้เป็นตัวเลขอ้างอิงทางการ</div>
-    <div class="care60-status-legend" aria-label="ความหมายของสีสถานะ"><span class="green"><i></i>ปกติ / สำเร็จ</span><span class="yellow"><i></i>ต้องติดตาม</span><span class="orange"><i></i>ควรตรวจ / เร่งดำเนินการ</span><span class="red"><i></i>เร่งด่วน / เสี่ยงสูง</span></div>
-    <section class="care60-section"><h3>กลุ่มประชากรที่ต้องดูแล</h3><div class="care60-stage-grid">
+    <div class="care60-progress" data-ov="metrics"><div class="care60-progress-head"><div><small>ความก้าวหน้า NCD ตามบัญชีปฏิบัติงาน J-Report/JHCIS</small><strong>${num(done)} / ${num(target)} คน</strong></div><b>${pct}%</b></div><div class="care60-bar"><i style="width:${Math.min(100,pct)}%"></i></div></div>
+    <div class="care60-note" data-ov="metrics">ยอดนี้นับว่า “คัดกรองแล้วหรือยัง” ส่วนการ์ด NCD ในแท็บงานวันนี้นับ “คนที่ผลอยู่ระดับเสี่ยงขึ้นไป” จึงไม่ใช่ตัวเลขชุดเดียวกัน</div>
+    <div class="care60-note care60-source" data-ov="metrics people">ตัวเลขรายบุคคลใช้ JHCIS/J-Report แบบอ่านอย่างเดียว · ฐานประชากรปฏิบัติงาน = JHCIS Type 1 และ 3 เท่านั้น · สถานะอยู่จริง/คุณภาพข้อมูลติดตามแยกต่างหาก · HDC ใช้เป็นตัวเลขอ้างอิงทางการ</div>
+    <div class="care60-status-legend" data-ov="today" aria-label="ความหมายของสีสถานะ"><span class="green"><i></i>ปกติ / สำเร็จ</span><span class="yellow"><i></i>ต้องติดตาม</span><span class="orange"><i></i>ควรตรวจ / เร่งดำเนินการ</span><span class="red"><i></i>เร่งด่วน / เสี่ยงสูง</span></div>
+    <section class="care60-section" data-ov="people"><h3>กลุ่มประชากรที่ต้องดูแล</h3><div class="care60-stage-grid">
       <button class="care60-stage" data-care60-stage="เด็กปฐมวัย"><span class="ico">👶</span><strong>${num(d.early_child)}</strong><small>เด็ก 0–5 ปี</small></button>
       <button class="care60-stage" data-care60-stage="เด็กวัยเรียน"><span class="ico">🎒</span><strong>${num(d.school_age)}</strong><small>วัยเรียน</small></button>
       <button class="care60-stage" data-care60-stage="วัยรุ่นและเยาวชน"><span class="ico">🧑</span><strong>${num(d.youth)}</strong><small>วัยรุ่น/เยาวชน</small></button>
       <button class="care60-stage" data-care60-stage="วัยทำงาน"><span class="ico">👷</span><strong>${num(d.working_age)}</strong><small>วัยทำงาน</small></button>
       <button class="care60-stage" data-care60-stage="ผู้สูงอายุ"><span class="ico">👴</span><strong>${num(d.older_people)}</strong><small>ผู้สูงอายุ</small></button>
     </div></section>
-    <section class="care60-section"><h3>กลุ่มดูแลเป็นพิเศษ</h3><div class="care60-special">
+    <section class="care60-section" data-ov="people"><h3>กลุ่มดูแลเป็นพิเศษ</h3><div class="care60-special">
       <button type="button" data-care60-special="disabled"><span class="ico">♿</span><strong>${num(d.disabled_people)}</strong><small>พิการ</small></button>
       <button type="button" data-care60-special="homebound"><span class="ico">🏠</span><strong>${num(d.homebound_people)}</strong><small>ติดบ้าน · ADL ล่าสุด</small></button>
       <button type="button" data-care60-special="bedridden"><span class="ico">🛏️</span><strong>${num(d.bedridden_people)}</strong><small>ติดเตียง · ADL ล่าสุด</small></button>
     </div><div class="care60-note">ADL ล่าสุดที่พบ ${num(d.adl_assessed_people)} คน · ติดสังคม ${num(d.social_people)} คน · ใช้รหัส SPECIALPP 1B1280/1B1281/1B1282 ตามนิยาม HDC</div></section>
     ${hdcBlock}
-    <section class="care60-section" data-care-diagnosed>
+    <section class="care60-section" data-ov="people" data-care-diagnosed>
       <h3>ผู้ป่วยที่มีประวัติวินิจฉัย</h3>
       <p>ตามทะเบียนที่เชื่อมจาก JHCIS · นับคนไม่ซ้ำ</p>
       <div class="care60-special">
@@ -215,28 +245,41 @@ function render(d){
       </div>
       <p role="status" data-diagnosed-status>กำลังโหลดยอดผู้ป่วย…</p>
     </section>
-    ${assignmentBlock}
-    ${profile.role==='admin'?'<section class="care60-section" data-daily-presence></section>':''}
+    ${showAssignment?'<section class="care60-section" data-ov="people" data-assignment><h3>ความครอบคลุมผู้รับผิดชอบ</h3><p role="status">กำลังโหลด…</p></section>':''}
+    ${profile.role==='admin'?'<section class="care60-section" data-ov="usage" data-daily-presence></section>':''}
 
   </section>`;
-  if(profile.role==='admin')mountVisits(host.querySelector('[data-daily-presence]'),supabase);
   host.querySelectorAll('[data-care60-scope]').forEach(b=>b.onclick=async()=>{scope=b.dataset.care60Scope;if(scope==='volunteer'&&!staffVolunteers.length)await loadStaffVolunteers();if(scope==='volunteer'&&!ownerPid){scope='self';}try{localStorage.setItem('phc.care.scope',scope);if(ownerPid)localStorage.setItem('phc.care.volunteer',String(ownerPid));}catch{}broadcastScope();await reloadCareScope();});
   const owner=host.querySelector('[data-care60-owner]');if(owner)owner.onchange=async()=>{ownerPid=Number(owner.value)||null;try{if(ownerPid)localStorage.setItem('phc.care.volunteer',String(ownerPid));}catch{}broadcastScope();await reloadCareScope();};
   host.querySelector('[data-care60-map]')?.addEventListener('click',()=>{
     if(openPanel('communities'))document.dispatchEvent(new Event('phc:open-community-map'));
   });
   host.querySelectorAll('[data-care60-open]').forEach(b=>b.onclick=()=>{const name=b.dataset.care60Open;if(name==='houses'&&!openPanel('houses'))openPanel('communities');});
-  updateDiagnosedCounts(host.querySelector('[data-care-diagnosed]'));
   for(const b of host.querySelectorAll('[data-child-task]')){
     b.onclick=()=>openChildList(supabase,b.dataset.childTask,roleScope(),ownerPid);
   }
-  void refreshChildCounts(host);
   host.querySelectorAll('[data-care60-health]').forEach(b=>b.onclick=()=>openHealth(b.dataset.care60Health||'all',''));
   host.querySelector('[data-care60-followup]')?.addEventListener('click',openFollowups);
-  host.querySelector('[data-care60-fallback]')?.addEventListener('click',()=>openHealth('field_targets','','fallback'));
-  host.querySelector('[data-care60-unresolved]')?.addEventListener('click',()=>{if(profile.role==='admin')openHealth('field_targets','','unresolved');});
+  const loadAssignment=async()=>{
+    const section=host.querySelector('[data-assignment]');if(!section)return;
+    const rs=roleScope();let a;
+    try{a=await sharedCall(`assignment-summary-v2058:${rs}:`,async()=>{let r=await supabase.rpc('assignment_summary_fast_v2058',{p_scope:rs,p_owner_pid:null});if(r.error)r=await supabase.rpc('assignment_summary_v2033',{p_scope:rs,p_owner_pid:null});return r;},300000);}catch(error){a={error};}
+    if(!section.isConnected)return;
+    if(a.error||!a.data){section.querySelector('[role=status]').textContent='โหลดยอดผู้รับผิดชอบไม่ได้';return;}
+    section.innerHTML=assignmentHtml(a.data);
+    section.querySelector('[data-care60-assignment]').onclick=()=>openHealth('field_targets','','assigned');
+    section.querySelector('[data-care60-fallback]').onclick=()=>openHealth('field_targets','','fallback');
+    section.querySelector('[data-care60-unresolved]').onclick=()=>{if(profile.role==='admin')openHealth('field_targets','','unresolved');};
+  };
   host.querySelectorAll('[data-care60-stage]').forEach(b=>b.onclick=()=>openHealth('field_targets',b.dataset.care60Stage));
   host.querySelectorAll('[data-care60-special]').forEach(b=>b.onclick=()=>openSpecialPeopleV20135(b.dataset.care60Special));
+  overviewOpened.clear();
+  overviewLoaders={
+    people:()=>{void updateDiagnosedCounts(host.querySelector('[data-care-diagnosed]'));void loadAssignment();},
+    metrics:()=>{void refreshChildCounts(host);}
+  };
+  if(profile.role==='admin')overviewLoaders.usage=()=>mountVisits(host.querySelector('[data-daily-presence]'),supabase);
+  openOverviewParts();
 }
 function reloadCareScope(){
   // A slow reply for the prior scope must not leave its counts visible or
@@ -247,8 +290,8 @@ function reloadCareScope(){
   return load();
 }
 function ownsCareLoadV2040(epoch){return epoch===loadEpochV2040&&isPortalViewActive('overview');}
-async function load(){if(loading||!profile?.active||!isPortalViewActive('overview'))return;const epoch=++loadEpochV2040;loading=true;try{const rs=roleScope(),op=rs==='volunteer'?(ownerPid??null):null;let {data,error}=await sharedCall(`report-snapshot:care-v2195:${rs}:${op??''}:${careRefreshSerialV2216}`,()=>supabase.rpc('report_snapshot_care_v2195',{p_scope:rs,p_owner_pid:op}),180000);if(!ownsCareLoadV2040(epoch))return;if((error||!data)&&roleScope()!=='volunteer'){const legacy=await supabase.rpc('report_snapshot_v2031',{p_report_key:'care',p_scope:roleScope()});data=legacy.data;error=legacy.error;if(!ownsCareLoadV2040(epoch))return;}if((error||!data)&&roleScope()!=='volunteer'){const live=await supabase.rpc('care_dashboard_v1861',{p_scope:roleScope()});data=live.data;error=live.error;if(!ownsCareLoadV2040(epoch))return;}if(error)throw error;data=data||{};if(data.followup_open==null){const f=await supabase.rpc('screening_followup_count_v2195',{p_scope:rs,p_owner_pid:op});if(!f.error)data={...data,followup_open:Number(f.data||0)}}if((profile?.role==='staff'&&roleScope()==='community')||profile?.role==='admin'){if(!ownsCareLoadV2040(epoch))return;const a=await sharedCall(`assignment-summary-v2058:${roleScope()}:`,async()=>{let r=await supabase.rpc('assignment_summary_fast_v2058',{p_scope:roleScope(),p_owner_pid:null});if(r.error)r=await supabase.rpc('assignment_summary_v2033',{p_scope:roleScope(),p_owner_pid:null});return r;},300000);if(!ownsCareLoadV2040(epoch))return;if(!a.error&&a.data)data={...data,assignment_summary:a.data};}if(ownsCareLoadV2040(epoch))render(data);}catch(e){const host=$('#stats');if(ownsCareLoadV2040(epoch)&&host)host.innerHTML=`<article class="stat"><small>Dashboard</small><strong>โหลดไม่สำเร็จ</strong><span>${esc(e.message)}</span></article>`;}finally{if(epoch===loadEpochV2040)loading=false;}}
-async function enhance(){profile=await loadProfile();if(!profile?.active)return;if(profile.role==='staff'){try{const saved=localStorage.getItem('phc.care.scope')||localStorage.getItem('phc.field.scope');scope=['self','volunteer','community'].includes(saved)?saved:'self';ownerPid=Number(localStorage.getItem('phc.care.volunteer'))||null;}catch{scope='self';}try{await loadStaffVolunteers();}catch{if(scope==='volunteer')scope='self';}}else scope=profile.role==='admin'?'all':'self';broadcastScope();await load();}
+async function load(){if(loading||!profile?.active||!isPortalViewActive('overview'))return;const epoch=++loadEpochV2040;loading=true;try{const rs=roleScope(),op=rs==='volunteer'?(ownerPid??null):null;let {data,error}=await sharedCall(`report-snapshot:care-v2195:${rs}:${op??''}:${careRefreshSerialV2216}`,()=>supabase.rpc('report_snapshot_care_v2195',{p_scope:rs,p_owner_pid:op}),180000);if(!ownsCareLoadV2040(epoch))return;if((error||!data)&&roleScope()!=='volunteer'){const legacy=await supabase.rpc('report_snapshot_v2031',{p_report_key:'care',p_scope:roleScope()});data=legacy.data;error=legacy.error;if(!ownsCareLoadV2040(epoch))return;}if((error||!data)&&roleScope()!=='volunteer'){const live=await supabase.rpc('care_dashboard_v1861',{p_scope:roleScope()});data=live.data;error=live.error;if(!ownsCareLoadV2040(epoch))return;}if(error)throw error;data=data||{};if(data.followup_open==null){const f=await supabase.rpc('screening_followup_count_v2195',{p_scope:rs,p_owner_pid:op});if(!f.error)data={...data,followup_open:Number(f.data||0)}}if(ownsCareLoadV2040(epoch))render(data);}catch(e){const host=$('#stats');if(ownsCareLoadV2040(epoch)&&host)host.innerHTML=`<article class="stat"><small>Dashboard</small><strong>โหลดไม่สำเร็จ</strong><span>${esc(e.message)}</span></article>`;}finally{if(epoch===loadEpochV2040)loading=false;}}
+async function enhance(){profile=await loadProfile();if(!profile?.active)return;mountOverviewTabs();if(profile.role==='staff'){try{const saved=localStorage.getItem('phc.care.scope')||localStorage.getItem('phc.field.scope');scope=['self','volunteer','community'].includes(saved)?saved:'self';ownerPid=Number(localStorage.getItem('phc.care.volunteer'))||null;}catch{scope='self';}try{await loadStaffVolunteers();}catch{if(scope==='volunteer')scope='self';}}else scope=profile.role==='admin'?'all':'self';broadcastScope();await load();}
 async function syncSharedScope(event){if(profile?.role!=='staff'||event.detail?.source==='care-dashboard')return;const next=['self','volunteer','community'].includes(event.detail?.scope)?event.detail.scope:'self';const nextOwner=Number(event.detail?.volunteer_pid)||ownerPid;if(scope===next&&ownerPid===nextOwner)return;scope=next;ownerPid=nextOwner;try{localStorage.setItem('phc.care.scope',scope);localStorage.setItem('phc.field.scope',scope);if(ownerPid)localStorage.setItem('phc.care.volunteer',String(ownerPid));}catch{}const overview=$('[data-portal-panel="overview"]');if(overview&&!overview.hidden)await reloadCareScope();}
-function start(){setVersion();bindPortalActivation('health',()=>{const host=document.querySelector('[data-portal-panel="health"]');if(!host||host.querySelector('[data-followup-menus]'))return;const nav=document.createElement('nav');nav.dataset.followupMenus='';for(const [tab,label] of [['elderly9','แจ้งเตือนผู้สูงอายุ 9 ด้าน']]){const b=document.createElement('button');b.className='care60-btn';b.textContent=label;b.onclick=async()=>{profile=await loadProfile();if(!profile?.active)return;openFollowupCenter(supabase,{scope:roleScope(),ownerPid:roleScope()==='volunteer'?ownerPid:null},tab);};nav.append(b);}host.prepend(nav);});bindPortalActivation('overview',enhance);document.addEventListener('phc:portal-view-changed',e=>{if(e.detail?.view!=='overview'){loadEpochV2040+=1;childCountEpoch+=1;loading=false;}});document.addEventListener('phc:child-work-saved',()=>{void refreshChildCounts();});document.addEventListener('phc:care-scope-changed',event=>{syncSharedScope(event).catch(()=>{})});document.addEventListener('phc:report-snapshot-refreshed',()=>{careRefreshSerialV2216+=1;invalidateShared('report-snapshot:care');if(isPortalViewActive('overview')){if(loading){loadEpochV2040+=1;loading=false;}load().catch(()=>{});}});}
+function start(){setVersion();bindPortalActivation('health',()=>{const host=document.querySelector('[data-portal-panel="health"]');if(!host||host.querySelector('[data-followup-menus]'))return;const nav=document.createElement('nav');nav.dataset.followupMenus='';for(const [tab,label] of [['elderly9','แจ้งเตือนผู้สูงอายุ 9 ด้าน']]){const b=document.createElement('button');b.className='care60-btn';b.textContent=label;b.onclick=async()=>{profile=await loadProfile();if(!profile?.active)return;openFollowupCenter(supabase,{scope:roleScope(),ownerPid:roleScope()==='volunteer'?ownerPid:null},tab);};nav.append(b);}host.prepend(nav);});bindPortalActivation('overview',enhance);document.addEventListener('phc:portal-view-changed',e=>{if(e.detail?.view!=='overview'){loadEpochV2040+=1;childCountEpoch+=1;loading=false;}});document.addEventListener('phc:child-work-saved',()=>{if(tabOpen('metrics'))void refreshChildCounts();else overviewOpened.delete('metrics');});document.addEventListener('phc:care-scope-changed',event=>{syncSharedScope(event).catch(()=>{})});document.addEventListener('phc:report-snapshot-refreshed',()=>{careRefreshSerialV2216+=1;invalidateShared('report-snapshot:care');if(isPortalViewActive('overview')){if(loading){loadEpochV2040+=1;loading=false;}load().catch(()=>{});}});}
 export async function initCareDashboard1860(url,key){if(window.__PHC_CARE_DASHBOARD_1860__)return;window.__PHC_CARE_DASHBOARD_1860__=true;injectStyle();supabase=await getSharedSupabase(url,key);if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();}

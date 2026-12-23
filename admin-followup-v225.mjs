@@ -3,7 +3,7 @@ import {escapeHtml as esc} from './community-summary-core-v2228.mjs?v=2.0.224';
 
 let budget=null;
 document.addEventListener('prb:budget',e=>{budget=e.detail});
-const groups={pending:'งานภาคสนามที่ยังไม่เสร็จ',open:'งานติดตามที่ยังไม่ปิด',external:'ภาคสนามแจ้งว่าป่วยแล้ว DM/HT',tracking:'ติดตามกลุ่มเสี่ยงเบาหวาน / ความดัน',growth:'เฝ้าระวังโภชนาการ',child:'พัฒนาการเด็ก',ncd:'NCD อายุ 35+',elderly:'ผู้สูงอายุ 9 ด้าน'};
+const groups={pending:'งานภาคสนามที่ยังไม่เสร็จ',open:'งานติดตามที่ยังไม่ปิด',external:'ภาคสนามแจ้งว่าป่วยแล้ว DM/HT',tracking:'ติดตามกลุ่มเสี่ยงเบาหวาน / ความดัน',growth:'เฝ้าระวังโภชนาการ',child:'พัฒนาการเด็ก',ncd:'ผล NCD เสี่ยงขึ้นไป (35+)',elderly:'ผู้สูงอายุ 9 ด้าน'};
 const filters={pending:['due','partial'],external:['dtx','bp'],tracking:['dtx','bp'],open:['open','in_progress'],growth:['needs_followup','monitor','reference_unavailable'],child:['needs_further_assessment'],ncd:['urgent','alert','risk'],elderly:['observation']};
 const labels={due:'ยังไม่เริ่ม',partial:'ทำบางส่วน',dtx:'เบาหวาน (DM)',bp:'ความดันโลหิตสูง (HT)',open:'รอติดตาม',in_progress:'กำลังติดตาม',needs_followup:'ควรติดตาม',monitor:'เฝ้าระวัง',reference_unavailable:'นอกช่วงกราฟอ้างอิง',needs_further_assessment:'ต้องประเมินต่อ',urgent:'เร่งด่วน',alert:'แจ้งเตือน',risk:'เสี่ยง',observation:'ควรติดตาม',elderly9:'ผู้สูงอายุ',child_development:'พัฒนาการเด็ก',urinary:'การกลั้นปัสสาวะ',mobility:'การเคลื่อนไหว',vision:'การมองเห็น',cognition:'ความคิดความจำ',depression:'ภาวะซึมเศร้า',nutrition:'โภชนาการ',adl:'กิจวัตรประจำวัน',oral:'ช่องปาก',hearing:'การได้ยิน'};
 const opt=(k,v)=>`<option value="${esc(k)}">${esc(v)}</option>`;

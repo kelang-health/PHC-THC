@@ -26,7 +26,7 @@
 #prb-today progress{width:100%;accent-color:#067861}
 #prb-today .meters{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
 .field200-panel .table-wrap{max-height:65vh;overflow:auto}.field200-panel thead th{position:sticky;top:0;z-index:1;background:#e5f5ef;color:#184f44}
-@media(max-width:400px){#prb-today .tiles button.has-icon{grid-template-columns:minmax(0,1fr) 38px;column-gap:2px}#prb-today .icon3d{width:38px;height:38px}#prb-today .tiles .has-icon strong{font-size:1.2rem}}
+@media(max-width:400px){#prb-today .tiles button.has-icon{grid-template-columns:minmax(0,1fr) 32px;column-gap:4px}#prb-today .icon3d{width:32px;height:32px}#prb-today .tiles .has-icon strong{font-size:1.2rem}}
 @media(max-width:650px){#prb-today .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}#prb-today .tiles button{font-size:14px;padding:10px}#prb-today section,#prb-today details{padding:10px 12px}}
 
 #prb-history summary{cursor:pointer;min-height:44px;font-weight:700;color:#095949;align-content:center}
@@ -34,6 +34,27 @@
 @media(min-width:901px){
  #portal>#stats[data-portal-panel="overview"]{grid-column:2;grid-row:3}
  #portal:has(>#prb-today:not([hidden]))>.portal-nav{grid-row:2 / span 2}
+ #portal:has(>#overview-tabs:not([hidden])){grid-template-rows:auto auto auto 1fr}
+ #portal:has(>#overview-tabs:not([hidden]))>.portal-nav{grid-row:2 / span 3}
+ #portal:has(>#overview-tabs:not([hidden]))>#prb-today{grid-row:3}
+ #portal:has(>#overview-tabs:not([hidden]))>#stats[data-portal-panel="overview"]{grid-row:4}
  #portal>.privacy-note{grid-column:2}
  #portal>#prb-today{margin-top:0;grid-template-columns:minmax(0,1fr)}
 }
+/* Overview tabs: one part of the page at a time. */
+#overview-tabs:not([hidden]){display:flex;gap:4px;margin:12px 0;padding:4px;background:#e3f0ec;border-radius:14px}
+#overview-tabs:empty{display:none!important}
+#overview-tabs button{flex:1 1 0;min-width:0;min-height:48px;padding:6px 4px;border:0;border-radius:11px;background:transparent;color:#2f5a51;font:inherit;font-weight:700;cursor:pointer}
+#overview-tabs button[aria-pressed=true]{background:#fff;color:#095949;box-shadow:0 1px 4px #0b3d3340}
+#overview-tabs button:focus-visible{outline:3px solid #126f61;outline-offset:1px}
+@media(max-width:400px){#overview-tabs button{font-size:.94rem;padding:6px 1px}}
+@media(min-width:901px){#overview-tabs:not([hidden]){margin:0 0 12px;max-width:760px}}
+.care60-ncd-title{margin:0;font-size:1.05rem}
+html[data-ov-tab=today] #stats [data-ov]:not([data-ov~=today]){display:none!important}
+html[data-ov-tab=people] #stats [data-ov]:not([data-ov~=people]){display:none!important}
+html[data-ov-tab=metrics] #stats [data-ov]:not([data-ov~=metrics]){display:none!important}
+html[data-ov-tab=usage] #stats [data-ov]:not([data-ov~=usage]){display:none!important}
+html:is([data-ov-tab=people],[data-ov-tab=metrics],[data-ov-tab=usage]) #stats>[data-nf-launch]{display:none!important}
+html:is([data-ov-tab=people],[data-ov-tab=metrics]) #prb-today{display:none!important}
+html[data-ov-tab=usage] #prb-today>:not(.usage){display:none!important}
+html[data-ov-tab=today] #prb-today>.usage{display:none!important}

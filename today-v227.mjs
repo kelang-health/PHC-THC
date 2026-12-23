@@ -1,4 +1,4 @@
-import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from './config.js?v=2.0.253';
+import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from './config.js?v=2.0.254';
 import {getSharedSupabase,getSharedProfile,sharedCall,invalidateShared,isPortalViewActive,bindPortalActivation} from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 import {queuePanel} from './field-queue-v227.mjs?v=2.0.242';
 // Aggregate sizes only. Never retain URLs, query strings, names or payloads.
@@ -54,7 +54,7 @@ function go(key,admin){
  obs.observe(document.querySelector('[data-portal-panel="work"]'),{subtree:true,childList:true});
  setTimeout(()=>obs.disconnect(),12000);
 }
-const labels={open:'งานที่ยังไม่ปิด',ncd:'NCD อายุ 35+',elderly:'ผู้สูงอายุ 9 ด้าน',child:'พัฒนาการต้องประเมินต่อ','growth:needs_followup':'โภชนาการควรติดตาม','growth:monitor':'โภชนาการเฝ้าระวัง','growth:reference_unavailable':'นอกช่วงกราฟ'};
+const labels={open:'งานที่ยังไม่ปิด',ncd:'ผล NCD เสี่ยงขึ้นไป (35+)',elderly:'ผู้สูงอายุ 9 ด้าน',child:'พัฒนาการต้องประเมินต่อ','growth:needs_followup':'โภชนาการควรติดตาม','growth:monitor':'โภชนาการเฝ้าระวัง','growth:reference_unavailable':'นอกช่วงกราฟ'};
 // Position in today-icons-3d.webp. The picture is decorative; the text label carries the meaning.
 const icons={houses:0,members:1,open:2,ncd:3,elderly:4,elderly9:4,child:5,child_development:5,growth:6,'growth:needs_followup':6,'growth:monitor':6,'growth:reference_unavailable':7};
 function decorate(b,key,n){
@@ -143,7 +143,7 @@ async function render(){
   if(id!==epoch||owner!==p.user_id)return;
   if(error||!data)throw Error();
   if(admin){
-   $('.scope').textContent='คำขอรอตรวจ · บ้าน '+data.pending_houses+' / สมาชิก '+data.pending_members+' · งานยังไม่ปิดรวมทุกรอบ ส่วนผลที่เคยพบเป็นไตรมาสปัจจุบัน';
+   $('.scope').textContent='คำขอรอตรวจ · บ้าน '+data.pending_houses+' / สมาชิก '+data.pending_members+' · งานยังไม่ปิดรวมทุกรอบ ส่วนผลที่เคยพบเป็นไตรมาสปัจจุบัน · ผล NCD รวมระดับเสี่ยง เตือน และเร่งด่วน ไม่ใช่คนที่ยังไม่คัดกรอง';
    for(const [key,label,n] of [['houses','ตรวจคำขอบ้าน',data.pending_houses],['members','ตรวจคำขอสมาชิก',data.pending_members]]){
     const v=tile($('.tiles'),label,n,()=>go(key,true));v.textContent=n+' คำขอ ›';
     decorate(v.parentElement,key,n);v.parentElement.classList.toggle('lead',Number(n)>0);

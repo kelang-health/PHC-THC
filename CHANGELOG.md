@@ -1,3 +1,8 @@
+## Cloud v2.0.254 - 2026-12-23
+
+- Overview is split into tabs: today, people, indicators and (admin only) usage. Child results, diagnosed counts, responsibility coverage and daily visits are read only when their tab is opened.
+- NCD numbers say what they count: screening result at risk or above, target, screened, not yet screened.
+
 ## Cloud v2.0.253 - 2026-12-23
 
 - Overview work tiles: small 3D pictures (one 32 KB file from GitHub Pages, loaded after the numbers).
