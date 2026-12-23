@@ -1,3 +1,7 @@
+## Cloud v2.0.262 - 2026-12-23
+
+- The list of unfinished member requests shows why each one is waiting, from the last JHCIS check, and can be filtered by reason. New read-only function `admin_waiting_member_requests_v2262`, admins only.
+
 ## Cloud v2.0.261 - 2026-12-23
 
 - Admins can open the member requests that were sent back for correction or are waiting for JHCIS: requester, community and days since it was sent, oldest first. Read only, loaded when opened.

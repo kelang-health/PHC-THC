@@ -1,6 +1,6 @@
-import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from './config.js?v=2.0.261';
+import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from './config.js?v=2.0.262';
 import {getSharedSupabase,getSharedProfile,sharedCall,invalidateShared,isPortalViewActive,bindPortalActivation} from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
-import {openWaitingRequests} from './member-waiting-v2261.mjs?v=2.0.261';
+import {openWaitingRequests} from './member-waiting-v2261.mjs?v=2.0.262';
 import {queuePanel} from './field-queue-v227.mjs?v=2.0.242';
 // Aggregate sizes only. Never retain URLs, query strings, names or payloads.
 const traffic=Object.create(null);
@@ -208,7 +208,7 @@ async function render(){
    }
    if(none.length)doneLine(ask,'✓ ไม่มีคำขอ'+none.join('และ')+'ค้าง');
    if(waiting){const e=document.createElement('button');e.type='button';e.className='waiting';e.textContent='ส่งกลับแก้ไขหรือรอลง JHCIS '+waiting.toLocaleString('en')+' คำขอ ›';
-    e.onclick=()=>openWaitingRequests(()=>sharedCall('today:member-waiting:'+owner,()=>client.rpc('admin_member_requests_with_submitter_v2090'),120000));ask.append(e);}
+    e.onclick=()=>openWaitingRequests(()=>sharedCall('today:member-waiting:'+owner,()=>client.rpc('admin_waiting_member_requests_v2262'),120000));ask.append(e);}
    for(const [k,label] of Object.entries(labels)){
     const n=data.stats?.[k]||0;if(!n){clear.push(label);continue;}
     decorate(tile(follow.querySelector('.tiles'),label,n,()=>go(k,true)).parentElement,k,n);
