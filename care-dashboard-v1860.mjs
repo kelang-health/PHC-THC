@@ -1,4 +1,4 @@
-import {mountVisits} from './daily-presence-v245.mjs?v=2.0.254';
+import {mountVisits} from './daily-presence-v245.mjs?v=2.0.255';
 import { openFollowupCenter } from './screening-followup-center-v2213.mjs?v=2.0.227';
 import { getSharedSupabase, getSharedProfile, sharedCall, invalidateShared, bindPortalActivation, isPortalViewActive } from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 const VERSION=document.querySelector('meta[name="phc-release"]')?.content||'2.0.135';
@@ -148,7 +148,8 @@ async function refreshChildCounts(host=$('#stats')){
 // Without the tab bar (older shell, tests) every part counts as open.
 const OVERVIEW_TABS=[['today','งานวันนี้'],['people','ประชากร'],['metrics','ตัวชี้วัด'],['usage','การใช้งาน']];
 let overviewTab='today',overviewUser=null,overviewLoaders={},overviewOpened=new Set();
-const tabOpen=name=>{const tab=document.documentElement.dataset.ovTab;return !tab||tab===name;};
+const simpleOverview=()=>document.documentElement.dataset.ovTab==='simple';
+const tabOpen=name=>{const tab=document.documentElement.dataset.ovTab;return simpleOverview()?Boolean($('.vhv-more')?.open):!tab||tab===name;};
 function openOverviewParts(){
   for(const [name,run] of Object.entries(overviewLoaders)){
     if(!tabOpen(name)||overviewOpened.has(name))continue;
@@ -163,13 +164,44 @@ function selectOverviewTab(name,bar=$('#overview-tabs')){
 function mountOverviewTabs(){
   const bar=$('#overview-tabs');if(!bar)return;
   const key=profile.user_id+':'+profile.role;
-  if(overviewUser===key&&bar.childElementCount)return;
+  if(overviewUser===key)return;
   overviewUser=key;overviewLoaders={};overviewOpened.clear();
+  // Volunteers get one page without tabs: work first, everything else behind one button.
+  if(profile.role==='user'){bar.replaceChildren();document.documentElement.dataset.ovTab='simple';return;}
   bar.replaceChildren(...OVERVIEW_TABS.filter(([name])=>name!=='usage'||profile.role==='admin').map(([name,label])=>{
     const b=document.createElement('button');b.type='button';b.dataset.ov=name;b.textContent=label;
     b.onclick=()=>selectOverviewTab(name);return b;
   }));
   selectOverviewTab('today',bar);
+}
+
+function simplifyForVolunteer(host,d){
+  const root=host.querySelector('.care60'),head=root.querySelector('.care60-head'),today=root.querySelector('[data-ov="today"].care60-section');
+  root.querySelectorAll('.care60-note,.care60-status-legend').forEach(e=>e.remove());
+  root.querySelector('.child-progress+small')?.remove();
+  root.querySelectorAll('[data-care60-special] small').forEach(e=>{e.textContent=e.textContent.replace(' · ADL ล่าสุด','');});
+  root.querySelector('.care60-progress-head small').textContent='ความก้าวหน้าการคัดกรอง NCD';
+  root.querySelector('[data-care-diagnosed]>p').textContent='นับคนไม่ซ้ำ';
+  const map=today.querySelector('[data-care60-map]'),risk=document.createElement('button');
+  risk.type='button';
+  // The follow-up module owns this list; its own button stays in the page but is not shown.
+  risk.onclick=()=>host.querySelector(':scope>[data-nf-launch]')?.click();
+  const actions=document.createElement('div');actions.className='vhv-actions';
+  for(const [button,text,icon] of [[map,'แผนที่บ้าน',0],[risk,'ติดตามกลุ่มเสี่ยง',3]]){
+    button.innerHTML=`<i class="icon3d" aria-hidden="true" style="background-position-x:${icon/7*100}%"></i><span>${text}</span>`;
+    actions.append(button);
+  }
+  today.querySelector('[data-care60-health="due"]').remove(); // same count as the NCD work card above
+  const homes=today.querySelector('[data-care60-open]'),follow=today.querySelector('[data-care60-followup]');
+  if(!(Number(d.missing_coordinates)+Number(d.review_houses)>0))homes.remove();
+  if(Number(d.followup_open)>0)follow.innerHTML=`ติดตามอาการหลังคัดกรอง ${num(d.followup_open)} เคส ›`;else follow.remove();
+  today.querySelector('h3').textContent='งานติดตาม';
+  const more=document.createElement('details');more.className='vhv-more';
+  more.innerHTML='<summary><span>ดูข้อมูลเพิ่มเติม<small>ผลงานและประชากรที่ฉันดูแล</small></span></summary>';
+  more.append(head.querySelector('p:last-child'),...root.querySelectorAll(':scope>[data-ov="metrics"],:scope>[data-ov="people"]'));
+  more.ontoggle=openOverviewParts;
+  head.remove();
+  root.replaceChildren(...(today.querySelector('button')?[today]:[]),actions,more);
 }
 
 async function updateDiagnosedCounts(section){
@@ -219,7 +251,7 @@ function render(d){
       <article class="care60-kpi ${Number(d.ncd_due)>0?'tone-warning':'tone-neutral'}"><button type="button" data-care60-health="due"><small>ยังไม่ได้คัดกรอง NCD</small><strong>${num(d.ncd_due)} คน</strong></button></article>
     </div>
     <div class="care60-progress" data-ov="metrics"><div class="care60-progress-head"><div><small>ความก้าวหน้า NCD ตามบัญชีปฏิบัติงาน J-Report/JHCIS</small><strong>${num(done)} / ${num(target)} คน</strong></div><b>${pct}%</b></div><div class="care60-bar"><i style="width:${Math.min(100,pct)}%"></i></div></div>
-    <div class="care60-note" data-ov="metrics">ยอดนี้นับว่า “คัดกรองแล้วหรือยัง” ส่วนการ์ด NCD ในแท็บงานวันนี้นับ “คนที่ผลอยู่ระดับเสี่ยงขึ้นไป” จึงไม่ใช่ตัวเลขชุดเดียวกัน</div>
+    ${profile.role==='admin'?`<div class="care60-note" data-ov="metrics">ยอดนี้นับว่า “คัดกรองแล้วหรือยัง” ส่วนการ์ด NCD ในแท็บงานวันนี้นับ “คนที่ผลอยู่ระดับเสี่ยงขึ้นไป” จึงไม่ใช่ตัวเลขชุดเดียวกัน</div>`:''}
     <div class="care60-note care60-source" data-ov="metrics people">ตัวเลขรายบุคคลใช้ JHCIS/J-Report แบบอ่านอย่างเดียว · ฐานประชากรปฏิบัติงาน = JHCIS Type 1 และ 3 เท่านั้น · สถานะอยู่จริง/คุณภาพข้อมูลติดตามแยกต่างหาก · HDC ใช้เป็นตัวเลขอ้างอิงทางการ</div>
     <div class="care60-status-legend" data-ov="today" aria-label="ความหมายของสีสถานะ"><span class="green"><i></i>ปกติ / สำเร็จ</span><span class="yellow"><i></i>ต้องติดตาม</span><span class="orange"><i></i>ควรตรวจ / เร่งดำเนินการ</span><span class="red"><i></i>เร่งด่วน / เสี่ยงสูง</span></div>
     <section class="care60-section" data-ov="people"><h3>กลุ่มประชากรที่ต้องดูแล</h3><div class="care60-stage-grid">
@@ -249,6 +281,7 @@ function render(d){
     ${profile.role==='admin'?'<section class="care60-section" data-ov="usage" data-daily-presence></section>':''}
 
   </section>`;
+  if(simpleOverview())simplifyForVolunteer(host,d);
   host.querySelectorAll('[data-care60-scope]').forEach(b=>b.onclick=async()=>{scope=b.dataset.care60Scope;if(scope==='volunteer'&&!staffVolunteers.length)await loadStaffVolunteers();if(scope==='volunteer'&&!ownerPid){scope='self';}try{localStorage.setItem('phc.care.scope',scope);if(ownerPid)localStorage.setItem('phc.care.volunteer',String(ownerPid));}catch{}broadcastScope();await reloadCareScope();});
   const owner=host.querySelector('[data-care60-owner]');if(owner)owner.onchange=async()=>{ownerPid=Number(owner.value)||null;try{if(ownerPid)localStorage.setItem('phc.care.volunteer',String(ownerPid));}catch{}broadcastScope();await reloadCareScope();};
   host.querySelector('[data-care60-map]')?.addEventListener('click',()=>{

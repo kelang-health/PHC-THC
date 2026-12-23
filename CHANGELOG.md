@@ -1,3 +1,8 @@
+## Cloud v2.0.255 - 2026-12-23
+
+- Volunteer overview is one page without tabs: remaining work, finished work on one line, two large buttons, and one button for the rest (read only when opened). Admin and staff keep the tabs.
+- The note comparing NCD counts is shown to admins only; it did not describe the staff and volunteer cards.
+
 ## Cloud v2.0.254 - 2026-12-23
 
 - Overview is split into tabs: today, people, indicators and (admin only) usage. Child results, diagnosed counts, responsibility coverage and daily visits are read only when their tab is opened.

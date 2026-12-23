@@ -58,3 +58,31 @@ html:is([data-ov-tab=people],[data-ov-tab=metrics],[data-ov-tab=usage]) #stats>[
 html:is([data-ov-tab=people],[data-ov-tab=metrics]) #prb-today{display:none!important}
 html[data-ov-tab=usage] #prb-today>:not(.usage){display:none!important}
 html[data-ov-tab=today] #prb-today>.usage{display:none!important}
+/* Volunteer overview: one page, large targets, no tabs. */
+html[data-ov-tab=simple] #stats>[data-nf-launch]{display:none!important}
+#prb-today .simple .tiles{grid-template-columns:1fr}
+#prb-today .simple .tiles:empty{display:none}
+#prb-today .simple .tiles button.has-icon{grid-template-columns:minmax(0,1fr) 60px;font-size:1.12rem;min-height:92px;padding:12px 16px}
+#prb-today .simple .tiles .has-icon strong{font-size:1.6rem}
+#prb-today .simple .icon3d{width:60px;height:60px;grid-row:1/3}
+#prb-today .simple .tiles button.has-icon span{grid-column:1}
+#prb-today .simple h2{font-size:1.3rem}
+#prb-today .simple p{font-size:1rem}
+#prb-today .simple .done{color:#126642;background:#e8f6ef;border-radius:12px;padding:10px 12px;font-weight:600}
+#prb-today section.simple~.pending.empty{background:transparent;border-color:transparent;padding:0 12px}
+#prb-today section.simple~.pending.empty summary{font-weight:500;color:#466761}
+#prb-today section.simple~.pending:not(.empty){background:#fff2d9;border-color:#e0b060}
+html[data-ov-tab=simple] #stats .care60-next{grid-template-columns:1fr}
+html[data-ov-tab=simple] #stats .care60-next button{min-height:60px;font-size:1.05rem}
+.vhv-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.vhv-actions button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:112px;padding:10px;border:1px solid #a8d8cb;border-radius:16px;background:#fff;color:#105545;font:inherit;font-weight:700;cursor:pointer}
+.vhv-actions .icon3d{width:52px;height:52px;background:url("./today-icons-3d.webp?v=2.0.253") 0 0/800% 100% no-repeat}
+.vhv-more{border:1px solid #bddbd4;border-radius:16px;background:#fff;padding:0 14px}
+.vhv-more[open]{padding-bottom:14px}
+.vhv-more>:not(summary){margin-top:14px}
+.vhv-more>summary{display:flex;align-items:center;justify-content:space-between;min-height:60px;cursor:pointer;color:#105545;font-weight:700;list-style:none}
+.vhv-more>summary::-webkit-details-marker{display:none}
+.vhv-more>summary small{display:block;font-weight:500;font-size:.94rem;color:#466761}
+.vhv-more>summary:after{content:'＋';font-size:1.4rem}
+.vhv-more[open]>summary:after{content:'−'}
+.vhv-actions button:focus-visible,.vhv-more>summary:focus-visible{outline:3px solid #126f61;outline-offset:2px}

@@ -1,4 +1,4 @@
-import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from './config.js?v=2.0.254';
+import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from './config.js?v=2.0.255';
 import {getSharedSupabase,getSharedProfile,sharedCall,invalidateShared,isPortalViewActive,bindPortalActivation} from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 import {queuePanel} from './field-queue-v227.mjs?v=2.0.242';
 // Aggregate sizes only. Never retain URLs, query strings, names or payloads.
@@ -118,7 +118,7 @@ async function quota(box,force=false){
 async function pending(){
  const box=host.querySelector('.pending');
  if(!box||!owner)return;
- try{await queuePanel(box,client,owner)}catch{box.textContent='ตรวจคิวไม่ได้ กรุณาเปิดใช้พื้นที่จัดเก็บในเบราว์เซอร์'}
+ try{await queuePanel(box,client,owner);box.classList.toggle('empty',/ 0 รายการ/.test(box.querySelector('summary')?.textContent||''))}catch{box.textContent='ตรวจคิวไม่ได้ กรุณาเปิดใช้พื้นที่จัดเก็บในเบราว์เซอร์'}
 }
 for(const ev of ['online','offline'])window.addEventListener(ev,pending);
 document.addEventListener('prb:pending',pending);
@@ -126,15 +126,17 @@ async function render(){
  const id=++epoch,p=await getSharedProfile(client);
  if(id!==epoch||!isPortalViewActive('overview')||!p?.active)return;
  owner=p.user_id;
- const admin=p.role==='admin';
+ const admin=p.role==='admin',simple=p.role==='user';
  host.innerHTML='<section><h2></h2><p class="scope"></p><div class="tiles"></div><div class="shortcuts"></div><p class="updated" role="status"></p><button type="button" class="reload">ตรวจยอดใหม่</button></section><details class="pending"></details>'+(admin?'<details class="usage"><summary>ตรวจโควตา Supabase Free…</summary></details>':'');
  const $=s=>host.querySelector(s);
  $('.pending').dataset.owner=owner;pending();
  if(admin){const box=$('.usage');quota(box).catch(()=>box.textContent='อ่านยอดโควตาไม่ได้ กรุณาตรวจหน้า Usage')}
- $('h2').textContent=admin?'ศูนย์ติดตามงาน':'งานของฉันวันนี้';
+ $('h2').textContent=admin?'ศูนย์ติดตามงาน':simple?'งานที่ต้องทำ':'งานของฉันวันนี้';
+ if(simple)$('section').classList.add('simple');
  const key=admin?'today:admin:'+owner+':'+today():'report-snapshot:field:self:';
  $('.reload').onclick=()=>{invalidateShared(key);render()};
- for(const [name,view] of [['บ้านของฉัน','houses'],['งานสุขภาพ','health'],['ผลงาน','work']]){
+ if(simple)$('.shortcuts').remove(); // same places as the bottom menu
+ else for(const [name,view] of [['บ้านของฉัน','houses'],['งานสุขภาพ','health'],['ผลงาน','work']]){
   const b=document.createElement('button');b.textContent=name;b.type='button';b.onclick=()=>nav(view);$('.shortcuts').append(b);
  }
  $('.updated').textContent='กำลังอ่านยอดสรุป…';
@@ -150,8 +152,10 @@ async function render(){
    }
    for(const [k,label] of Object.entries(labels)){const n=data.stats?.[k]||0;decorate(tile($('.tiles'),label,n,()=>go(k,true)).parentElement,k,n)}
   }else{
-   $('.scope').textContent='งานในความรับผิดชอบที่คงเหลือรวมทำบางส่วน · ตามรอบผลงาน ไม่ใช่นัดเฉพาะวันนี้';
+   $('.scope').textContent=simple?'งานที่ยังเหลือของบ้านที่ฉันดูแล':'งานในความรับผิดชอบที่คงเหลือรวมทำบางส่วน · ตามรอบผลงาน ไม่ใช่นัดเฉพาะวันนี้';
+   const done=[];
    for(const x of data.tasks||[]){
+    if(simple&&!(Number(x.due)+Number(x.partial)>0)){if(Number(x.target)>0)done.push(x.task_label);continue;}
     const v=tile($('.tiles'),x.task_label,0,()=>{
      if(p.role==='user'&&['ncd','elderly9'].includes(x.task_type)){
       window.PHCSetHealthIntentV2058?.({filter:x.task_type==='ncd'?'due':'elderly_due'});
@@ -163,6 +167,10 @@ async function render(){
     v.textContent=left+' งาน ›';
     decorate(v.parentElement,x.task_type,left);
     if(left>0&&!host.querySelector('.tiles .lead'))v.parentElement.classList.add('lead');
+   }
+   if(simple&&data.tasks?.length){
+    if(!$('.tiles').childElementCount)$('.scope').textContent='ไม่มีงานคัดกรองค้าง';
+    if(done.length){const e=document.createElement('p');e.className='done';e.textContent='✓ ครบแล้ว: '+done.join(', ');$('.tiles').after(e);}
    }
    if(!data.tasks?.length)$('.scope').textContent='ยังไม่มียอดสรุปในขอบเขตนี้ · เปิดงานสุขภาพเพื่อตรวจรายการ';
   }
