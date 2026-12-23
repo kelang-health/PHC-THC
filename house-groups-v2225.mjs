@@ -20,7 +20,7 @@ function style(){if(document.getElementById('house-groups-style'))return;const s
 function renderList(){if(!root)return;const filtered=visibleHouseRows(rows,group,term),shown=filtered.slice(0,limit);
  root.querySelector('[data-hg-special]').hidden=group==='assigned';
  root.querySelector('[data-hg-result]').textContent=`${labels[group]} ${num(filtered.length)} หลัง · แสดง ${num(shown.length)} หลัง`;
- let scopeNote=root.querySelector('[data-hg-scope-note]');if(!scopeNote){scopeNote=document.createElement('div');scopeNote.className='hg25-note';scopeNote.dataset.hgScopeNote='';root.querySelector('[data-hg-result]').before(scopeNote);}scopeNote.hidden=profile?.role!=='staff';scopeNote.textContent=scopeNote.hidden?'':(group==='care'?'บ้านดูแลแสดงเฉพาะบ้านที่ผูกกับคุณโดยตรง · ดูบ้านทั้งชุมชนได้ที่เมนูชุมชน':'กลุ่มนี้นับทั้งชุมชน ไม่ใช่เฉพาะบ้านของคุณ')+(ownTotal>0?` · บ้านของคุณทั้งหมด ${num(ownTotal)} หลัง (รวมบ้านว่างและรอตรวจสอบ)`:'');
+ let scopeNote=root.querySelector('[data-hg-scope-note]');if(!scopeNote){scopeNote=document.createElement('div');scopeNote.className='hg25-note';scopeNote.dataset.hgScopeNote='';root.querySelector('[data-hg-result]').before(scopeNote);}scopeNote.hidden=profile?.role!=='staff';scopeNote.textContent=scopeNote.hidden?'':[group==='care'?'':'นับทั้งชุมชน',ownTotal>0?`บ้านของคุณทั้งหมด ${num(ownTotal)} หลัง`:'',group==='care'?'ดูทั้งชุมชนที่เมนูชุมชน':''].filter(Boolean).join(' · ');
  root.querySelector('[data-hg-list]').innerHTML=shown.map(card).join('')||'<div class="hg25-note">ไม่มีบ้านในกลุ่มนี้ตามคำค้นหา</div>';
  root.querySelector('[data-hg-more]').hidden=shown.length>=filtered.length;
  root.querySelectorAll('[data-hg-open]').forEach(b=>b.onclick=()=>openHouse(rows.find(r=>String(r.id)===b.dataset.hgOpen),b));

@@ -1,3 +1,7 @@
+## Cloud v2.0.252 - 2026-12-23
+
+- Shorten the staff note under the house menu tabs.
+
 ## Cloud v2.0.251 - 2026-12-23
 
 - Load config.js from one URL in every module, so a new release is not mixed with a cached older module list.

@@ -50,7 +50,7 @@ const css=fs.readFileSync(path.join(__dirname,'..','style.css'),'utf8');
    assert.equal(await page.locator('[data-group="assigned"]').count(),0);
   }
   assert.equal(await page.locator('[data-hg-scope-note]').isVisible(),role==='staff');
-  if(role==='staff')assert.ok((await page.locator('[data-hg-scope-note]').textContent()).includes('บ้านที่ผูกกับคุณโดยตรง'));
+  if(role==='staff')assert.ok((await page.locator('[data-hg-scope-note]').textContent()).includes('ดูทั้งชุมชนที่เมนูชุมชน'));
   if(role==='staff')await page.waitForSelector('[data-hg-scope-note]:has-text("บ้านของคุณทั้งหมด 16 หลัง")');
   assert.equal(await page.locator('[data-hg-open]:visible').count(),30);
   assert.equal(await page.locator('.myh-search').isVisible(),false);
