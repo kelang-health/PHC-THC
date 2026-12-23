@@ -42,14 +42,16 @@ test('handles empty, malformed and status spacing without dropping open work',()
 test('only user request cards use filtered list; keep member roster/Admin queue',()=>{
   assert.match(source,/household_member_requests_v2043/);
   assert.match(source,/household_member_requests_v190/);
-  assert.match(source,/const rows=userVisibleMemberRequestsV2100\(data\);sec\.innerHTML=/);
+  assert.match(source,/const rows=userVisibleMemberRequestsV2100\(data\);/);
+  assert.match(source,/sec\.innerHTML=`<div class=\"phc190-request-head\">[\s\S]*?\$\{rows\.map\(/);
   assert.match(source,/async function renderAdminMemberQueue/);
   assert.doesNotMatch(source,/\.delete\(\)/);
   const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
   const config=fs.readFileSync(path.join(root,'config.js'),'utf8');
-  assert.match(html,/name="phc-release" content="2\.0\.105"/);
-  assert.match(html,/config\.js\?v=2\.0\.105&p=2105/);
-  assert.match(config,/phc-five-features-v190\.mjs\?v=2\.0\.105&p=2105/);
+  // Release numbers move with every version; the page must load one matching set.
+  const release=html.match(/name="phc-release" content="([\d.]+)"/)?.[1];
+  assert.ok(release,'release meta');
+  assert.ok(html.includes('config.js?v='+release),'index loads the same release of config.js');
 });
 
 

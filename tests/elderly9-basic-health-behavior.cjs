@@ -12,14 +12,15 @@ const code=source.slice(source.indexOf('function elderlyBothDmHtV2140'),source.i
   await page.addScriptTag({content:`
    const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
    const fmt=v=>v,thaiDayV208=()=> '2026-10-06';
-   let saved=[],wizard=0,mode='normal',existing=null;
-   const supabase={from(table){let q={select(){return q},eq(){return q},single(){return Promise.resolve({data:{screening_date:mode==='historical'?'2026-10-05':'2026-10-06'}})},maybeSingle(){if(mode==='failure')return Promise.resolve({error:{message:'network error'}});return Promise.resolve({data:table==='health_persons'?{previous_height_cm:155}:existing})}};return q},async rpc(name,args){saved.push({name,args});return {data:{ok:true}}}};
+   let saved=[],wizard=0,mode='normal',existing=null,reference=null;
+   const saveField=(client,name,args)=>client.rpc(name,args);
+   const supabase={from(table){let q={select(){return q},eq(){return q},single(){return Promise.resolve({data:{screening_date:mode==='historical'?'2026-10-05':'2026-10-06'}})},maybeSingle(){if(mode==='failure')return Promise.resolve({error:{message:'network error'}});return Promise.resolve({data:table==='health_persons'?{previous_height_cm:155}:existing})}};return q},async rpc(name,args){if(name==='elderly_ncd_reference_v2206')return {data:reference};saved.push({name,args});return {data:{ok:true}}}};
    async function ensureScreeningSessionV2023(s){s.session_id='mock-session';return s}
    async function loadElderlyWizardV207(){wizard++}
    function showPhcToast(){} function friendlyError(e){return e.message} function closeModal(){}
    function ncdRequirementTextV2117(){return 'NCD'} function ncdActionLabelV2117(){return 'NCD'} function openExistingNcd(){}
    ${code}
-   window.setup=async(options={})=>{wizard=0;saved=[];mode=options.mode||'normal';existing=options.existing||null;window.person={source_pcucode:'test',source_pid:1,has_dm:true,has_ht:true,ncd_status:'not_required',...options.person};await renderElderlyRoute(document.querySelector('#root'),person,'test')};
+   window.setup=async(options={})=>{wizard=0;saved=[];mode=options.mode||'normal';existing=options.existing||null;reference=options.reference||null;window.person={source_pcucode:'test',source_pid:1,has_dm:true,has_ht:true,ncd_status:'not_required',...options.person};await renderElderlyRoute(document.querySelector('#root'),person,'test')};
    window.state=()=>({wizard,saved});
   `});
   await page.evaluate(()=>setup());
@@ -49,6 +50,9 @@ const code=source.slice(source.indexOf('function elderlyBothDmHtV2140'),source.i
   }
   await page.evaluate(()=>setup({existing:{pulse:80}}));await page.click('[data-elderly-continue]');
   assert.equal((await page.evaluate(()=>state())).wizard,1);
+  await page.evaluate(()=>setup({reference:{ncd_screening_id:'ref',ncd_reference_date:'2026-10-02'}}));await page.click('[data-elderly-continue]');
+  assert.equal((await page.evaluate(()=>state())).wizard,1,'prior NCD skips the basic exam');
+  assert.equal(await page.locator('[data-elderly-basic-health]').count(),0);
   await page.evaluate(()=>setup({mode:'historical'}));await page.click('[data-elderly-continue]');
   assert.equal((await page.evaluate(()=>state())).wizard,1);
   await page.evaluate(()=>setup({mode:'failure'}));await page.click('[data-elderly-continue]');

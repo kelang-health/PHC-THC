@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const { chromium } = require('C:/Users/acer/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
 
 const moduleSource = fs.readFileSync(path.join(__dirname, '..', 'phc-five-features-v190.mjs'), 'utf8')
-  .replace(/^import[^\n]*\n/, '').replaceAll('export ', '');
+  .replace(/^import[^\n]*\n/gm, '').replaceAll('export ', '');
 
 (async () => {
   const browser = await chromium.launch({ channel: 'msedge', headless: true });
@@ -13,10 +13,14 @@ const moduleSource = fs.readFileSync(path.join(__dirname, '..', 'phc-five-featur
     await page.setContent('<meta name="phc-release" content="2.0.199">');
     await page.addScriptTag({ content: `
       (() => {
+        const needsDevelopment = async () => true;
+        const invalidateShared = () => {};
+        const saveField = (client, name, args) => client.rpc(name, args);
         ${moduleSource}
         const writes = [];
         let rejectDevelopment = true;
         let resolveGrowth;
+        let quarterGrowth = null;
         supabase = {
           from() {
             const query = { select: () => query, eq: () => query,
@@ -29,10 +33,16 @@ const moduleSource = fs.readFileSync(path.join(__dirname, '..', 'phc-five-featur
                 ? 'school_6_14' : 'child_0_5', age_years: 4, age_months: 57, dspm_target_months: 60}};
             }
             if (name === 'growth_timeline_v204') return {data: []};
+            if (name === 'child_quarter_result_v208') {
+              return {data: {start: '2026-10-01', growth: quarterGrowth, development: null}};
+            }
             writes.push({name, args});
             if (name === 'ensure_screening_session_v2023') return {data: {session_id: 'test-session'}};
             if (name === 'save_growth_screening_v190') {
-              return new Promise(resolve => { resolveGrowth = () => resolve({data: {ok: true}}); });
+              return new Promise(resolve => { resolveGrowth = () => {
+                quarterGrowth = {weight_kg: args.p_weight_kg, height_cm: args.p_height_cm};
+                resolve({data: {ok: true}});
+              }; });
             }
             if (name === 'save_child_development_v190') {
               if (rejectDevelopment) {
@@ -53,49 +63,56 @@ const moduleSource = fs.readFileSync(path.join(__dirname, '..', 'phc-five-featur
       })();
     ` });
 
+    // Early childhood: weight and height are saved first, development second.
     await page.evaluate(() => screening.open(1));
-    const save = page.locator('[data-child-save]');
-    const error = page.locator('[data-dev-error]');
+    const growthSave = page.locator('[data-growth-save]');
+    const growthError = page.locator('[data-growth-error]');
     const weight = page.locator('[data-growth-weight]');
     const height = page.locator('[data-growth-height]');
-    assert.equal(await page.locator('[data-growth-save]').count(), 0);
-    await save.click();
-    assert.match(await error.textContent(), /กรุณากรอกน้ำหนัก/);
+    await growthSave.waitFor();
+    assert.equal(await page.locator('[data-child-save]').count(), 0);
+    await growthSave.click();
+    assert.match(await growthError.textContent(), /กรุณากรอกน้ำหนัก/);
     await weight.fill('15.2');
     await height.fill('29');
-    await save.click();
-    assert.match(await error.textContent(), /กรุณากรอกส่วนสูง/);
+    await growthSave.click();
+    assert.match(await growthError.textContent(), /ส่วนสูง 30/);
+    assert.equal(await page.evaluate(() => screening.writes.length), 0);
     await height.fill('101.5');
+    await growthSave.click();
+    await page.waitForFunction(() => screening.writes.some(row => row.name === 'save_growth_screening_v190'));
+    assert.equal(await growthSave.isDisabled(), true);
+    await growthSave.evaluate(button => button.click());
+    await page.evaluate(() => screening.releaseGrowth());
+
+    await page.locator('[data-child-development-next]').click();
+    const save = page.locator('[data-child-save]');
+    const error = page.locator('[data-dev-error]');
     await save.click();
     assert.match(await error.textContent(), /ประเมินพัฒนาการให้ครบ 5 ด้าน/);
-    assert.equal(await page.evaluate(() => screening.writes.length), 0);
-
     await page.click('[data-all-normal]');
     const motor = page.locator('[data-dev-domain="gross_motor"]');
     await motor.locator('[data-state="observation"]').click();
     await motor.locator('input').first().check();
+    // A failed save keeps the answers so only development is retried.
     await save.click();
-    await page.waitForFunction(() => screening.writes.some(row => row.name === 'save_growth_screening_v190'));
-    assert.equal(await save.isDisabled(), true);
-    await save.evaluate(button => button.click());
-    await page.evaluate(() => screening.releaseGrowth());
-    await page.waitForFunction(() => document.querySelector('[data-dev-error]').textContent.includes('บันทึกน้ำหนักและส่วนสูงแล้ว'));
+    await page.waitForFunction(() => document.querySelector('[data-dev-error]').textContent !== '');
     assert.equal(await page.locator('.phc190-overlay').count(), 1);
-    assert.equal(await weight.getAttribute('readonly'), '');
-    assert.equal(await height.inputValue(), '101.5');
+    assert.equal(await motor.getAttribute('data-status'), 'observation');
     await save.click();
     await page.waitForSelector('.phc190-overlay', { state: 'detached' });
 
     const writes = await page.evaluate(() => screening.writes);
-    assert.deepEqual(writes.map(row => row.name), [
-      'ensure_screening_session_v2023', 'save_growth_screening_v190',
-      'save_child_development_v190', 'save_child_development_v190',
+    assert.deepEqual(writes.filter(row => row.name !== 'ensure_screening_session_v2023').map(row => row.name), [
+      'save_growth_screening_v190', 'save_child_development_v190', 'save_child_development_v190',
     ]);
-    assert.deepEqual(writes[1].args, { p_session_id: 'test-session', p_weight_kg: 15.2, p_height_cm: 101.5 });
-    assert.equal(Object.keys(writes[3].args.p_domains).length, 5);
-    assert.equal(writes[3].args.p_domains.gross_motor, 'observation');
-    assert.match(writes[3].args.p_note, /การเคลื่อนไหว/);
-    assert.match(await page.locator('.phc190-toast').textContent(), /บันทึกน้ำหนัก ส่วนสูง และพัฒนาการแล้ว/);
+    assert.deepEqual(writes.find(row => row.name === 'save_growth_screening_v190').args,
+      { p_session_id: 'test-session', p_weight_kg: 15.2, p_height_cm: 101.5 });
+    const development = writes.at(-1).args;
+    assert.equal(Object.keys(development.p_domains).length, 5);
+    assert.equal(development.p_domains.gross_motor, 'observation');
+    assert.match(development.p_note, /การเคลื่อนไหว/);
+    assert.match(await page.locator('.phc190-toast').textContent(), /บันทึกพัฒนาการแล้ว/);
 
     await page.evaluate(() => screening.open(2));
     assert.equal(await page.locator('[data-growth-save]').isVisible(), true);

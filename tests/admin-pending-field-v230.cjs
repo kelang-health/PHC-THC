@@ -32,7 +32,7 @@ async function sql(){
  insert into field_work_items_v200 select 'A',i,'จำลอง '||i,i::text,'1',7,'ชุมชนจำลอง ก','ncd','คัดกรอง NCD','due',0
  from generate_series(100,131) i;
  `);
- await db.exec(fs.readFileSync('supabase/migrations/20261214103000_admin_pending_field_report_v230.sql','utf8'));
+ await db.exec(fs.readFileSync('supabase/migrations/20261214062757_admin_pending_field_report_v230.sql','utf8'));
  const setUser=(n)=>db.query("select set_config('request.jwt.claim.sub',$1,false)",[n?'00000000-0000-0000-0000-00000000000'+n:'']);
  const run=async(...args)=>(await db.query('select public.admin_pending_field_report_v230($1,$2,$3,$4,$5) as result',args)).rows[0].result;
  await db.exec('set role anon');await assert.rejects(()=>run('','','','',0),/permission denied/);

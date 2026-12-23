@@ -252,7 +252,7 @@ async function renderAdminPendingHouseQueueV2070(){
     '<small>หมู่ '+esc(h.moo||'—')+' · '+esc(h.community||'—')+
     ' · รหัสบ้าน '+esc(h.house_id_11||'—')+'</small>'+
     '<small class="phc190-requester">ผู้เพิ่มบ้าน: <strong>'+esc(h.requester_name||'ไม่ระบุ')+'</strong> · ชุมชนผู้เพิ่ม: <strong>'+esc(h.requester_community||h.community||'ไม่ระบุ')+'</strong></small>'+
-    '<small>สถานะ <strong>'+esc(statusText(h.verification_status))+'</strong> · วันที่แจ้ง '+esc(fmt(h.created_at))+' · คำขอ/สมาชิกที่ผูกกับบ้าน '+Number(h.open_member_requests||0)+'</small>'+
+    '<small>สถานะ <strong>'+esc(statusText(h.verification_status))+'</strong> · วันที่แจ้ง '+esc(fmt(h.created_at))+' · คำขอ/สมาชิกที่ผูกกับบ้าน (รวมตรวจแล้ว) '+Number(h.open_member_requests||0)+'</small>'+
     (h.verification_status==='verified_jhcis'
       ?'<div class="phc190-note"><strong>ยืนยันกับ JHCIS แล้ว</strong> · บ้านยังอยู่ใน Cloud และใช้งานตามทะเบียนได้ ไม่สามารถยกเลิกจากหน้าคำขอได้</div>'
       :h.verification_status!=='pending_jhcis_create'

@@ -24,6 +24,7 @@ const wizard = source.slice(
       const elderlyQuestionHtmlV207 = () => '';
       const collectElderlyAnswersV207 = () => ({ok:true, answers:{answer:true}});
       const showPhcToast = (...args) => window.toast = args;
+      const saveField = (client, name, args) => client.rpc(name, args);
       const root = document.querySelector('[data-route]');
       const session = {session_id:'fixture'};
       let results, reads, saves, readError, saveError, extraResult, failFinalRead;

@@ -1,3 +1,8 @@
+## Cloud v2.0.267 - 2026-12-23
+
+- The field house list says again that its linked request and member count includes ones already checked; the words were lost in 2.0.134.
+- Eight out-of-date tests updated to the current screens.
+
 ## Cloud v2.0.266 - 2026-12-23
 
 - Work totals are now kept every day at 07:45 for each community, so the admin operations page shows a trend for the chosen community and for all four kinds of work. The community table gains a seven-day change column once seven days are recorded.
