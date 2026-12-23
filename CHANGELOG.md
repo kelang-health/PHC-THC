@@ -1,3 +1,9 @@
+## Cloud v2.0.272 - 2026-12-23
+
+- Appointments sent from Local appear to the volunteer with date, time, place and a call button; the answer (coming, wants another day, not reached) is recorded.
+- The booking card shows how many appointments still have to be told and opens on that list.
+- Migration 20261223160000. The person's phone is shown to the volunteer of the house once an appointment is set. No identity number is sent to Cloud.
+
 ## Cloud v2.0.271 - 2026-12-23
 
 - The booking entry is now a large coloured card with a 3D icon.

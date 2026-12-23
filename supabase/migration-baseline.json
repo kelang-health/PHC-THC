@@ -1,8 +1,8 @@
 {
   "schema": 2,
   "hash_mode": "sha256_lf_normalized",
-  "latest_version": "20261223150000",
-  "migration_count": 332,
+  "latest_version": "20261223160000",
+  "migration_count": 333,
   "migrations": [
     {
       "version": "20260908121831",
@@ -1995,6 +1995,12 @@
       "name": "service_booking_person_first_v270",
       "filename": "20261223150000_service_booking_person_first_v270.sql",
       "sha256": "7adf270db5e90cd47f884f74fc03ff3c4a1fb3bbf084932c659c9aca4434cfe9"
+    },
+    {
+      "version": "20261223160000",
+      "name": "service_booking_appointments_v272",
+      "filename": "20261223160000_service_booking_appointments_v272.sql",
+      "sha256": "3e04ebc720f43e95bceeb1ba1010ba99eaaa948679e77e7a1f82c84c8d096e75"
     }
   ]
 }

@@ -1,14 +1,19 @@
-// Service booking: a survey of who wants which service. Staff check eligibility and give the date later,
-// so no date, time or place is shown here. One integer is read per sign-in to decide whether the button is drawn;
+// Service booking: a survey of who wants which service. Staff check eligibility and give the date later in Local;
+// the volunteer then calls the person and records the answer. One small record is read per sign-in to draw the button;
 // everything else loads only after it is pressed. All rules are enforced by the database.
-import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from './config.js?v=2.0.271';
+import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from './config.js?v=2.0.272';
 import {getSharedSupabase} from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 const names={pending:'แจ้งแล้ว รอตรวจสอบสิทธิ',booked:'แจ้งแล้ว รอตรวจสอบสิทธิ',confirmed:'ผ่านการตรวจสอบ รอแจ้งวันนัด',attended:'มารับบริการแล้ว',no_show:'ไม่มารับบริการ',cancelled:'ยกเลิกแล้ว',rejected:'ไม่ผ่านการตรวจสอบ'};
 const levels=['ซ่อน','ดูอย่างเดียว','จองได้','จัดการได้'];
+const toldNames={ok:'แจ้งแล้ว มาได้',change:'ขอเปลี่ยนวัน รอเจ้าหน้าที่',unreached:'ติดต่อไม่ได้ ลองใหม่'};
 const active=['pending','booked','confirmed'],waiting=['pending','booked'];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=v=>Number(v||0).toLocaleString('en');
 const day=v=>new Date(v+'T00:00:00+07:00').toLocaleDateString('th-TH',{weekday:'short',day:'numeric',month:'short',year:'2-digit',timeZone:'Asia/Bangkok'});
+const localDay=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok'}).format(new Date());
+// An appointment the volunteer still has to pass on.
+const toTell=x=>x.status==='confirmed'&&x.appt_date>=localDay()&&(x.told||'unreached')==='unreached';
+const label=x=>x.status==='confirmed'&&x.appt_date?(x.told?toldNames[x.told]:'รอแจ้งนัด'):names[x.status];
 const house=p=>[p.house_no&&'บ้าน '+p.house_no,p.moo&&'หมู่ '+p.moo,p.community].filter(Boolean).join(' · ');
 const css=`#svc-entry{width:100%;min-height:104px;margin:12px 0 0;padding:12px 14px;display:grid;grid-template-columns:76px minmax(0,1fr) auto;align-items:center;gap:14px;border:0;border-radius:20px;background:linear-gradient(135deg,#0b6f60,#0a4f5c);color:#fff;font:inherit;text-align:left;cursor:pointer;box-shadow:0 8px 20px #0a4f5c4d}
 #svc-entry i{width:76px;height:76px;border-radius:18px;background:#fff url("./today-icons-3d.webp?v=2.0.253") calc(2/7*100%) 50%/800% 100% no-repeat;box-shadow:inset 0 -4px 8px #0b6f601f,0 4px 10px #0003}
@@ -28,7 +33,7 @@ const css=`#svc-entry{width:100%;min-height:104px;margin:12px 0 0;padding:12px 1
 #svc-dialog article strong{font-size:1.1rem}#svc-dialog label{display:grid;gap:4px;font-weight:700}#svc-dialog .row{display:flex;flex-wrap:wrap;gap:8px}#svc-dialog .row button{flex:1 1 130px}
 #svc-dialog .say{padding:10px 12px;border-radius:12px;background:#e2f3ec}#svc-dialog .say.bad{background:#fde6e2;color:#7c241a}#svc-dialog .say:empty{display:none}
 #svc-dialog .tag{justify-self:start;padding:3px 10px;border-radius:99px;background:#e2f3ec;font-weight:700}#svc-dialog .tag.pending{background:#fff0c9;color:#6e4e00}#svc-dialog .tag.cancelled,#svc-dialog .tag.rejected,#svc-dialog .tag.no_show{background:#eee;color:#555}
-#svc-dialog .rule{display:grid;grid-template-columns:minmax(0,1fr) 170px;gap:8px;align-items:center;border-top:1px solid #dcebe6;padding-top:8px}#svc-dialog small{color:#466761}
+#svc-dialog .rule{display:grid;grid-template-columns:minmax(0,1fr) 170px;gap:8px;align-items:center;border-top:1px solid #dcebe6;padding-top:8px}#svc-dialog small{color:#466761}#svc-dialog .appt{padding:10px 12px;border-radius:12px;border:2px solid #e0a100;background:#fff8e2;font-size:1.1rem}#svc-dialog a.call{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:12px;background:#0b6f60;color:#fff;font-weight:700;text-decoration:none}#svc-dialog .tag.wait{background:#fff0c9;color:#6e4e00}
 #svc-dialog button.pick{display:flex;gap:10px;align-items:center;text-align:left;min-height:64px;font-weight:400;border-width:2px}#svc-dialog button.pick::before{content:'';flex:none;width:26px;height:26px;border:2px solid #0b6f60;border-radius:7px;line-height:24px;text-align:center;color:#fff}
 #svc-dialog button.pick[aria-pressed=true]{background:#e2f3ec;border-color:#0b6f60}#svc-dialog button.pick[aria-pressed=true]::before{content:'✓';background:#0b6f60}
 @media(max-width:480px){#svc-dialog .rule{grid-template-columns:1fr}}`;
@@ -37,7 +42,7 @@ const client=await getSharedSupabase(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 const host=document.getElementById('service-booking');
 let owner=null,seq=0;
 async function rpc(name,args){
- const {data,error}=await client.rpc('svc_booking_'+name+(/^(find|book)$/.test(name)?'_v270':'_v268'),args);
+ const {data,error}=await client.rpc('svc_booking_'+name+({find:'_v270',book:'_v270',home:'_v272',told:'_v272'}[name]||'_v268'),args);
  if(error)throw Error(/^(22023|42501)$/.test(error.code||'')?error.message:'ทำรายการไม่สำเร็จ กรุณาตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง');
  return data;
 }
@@ -45,11 +50,15 @@ function wipe(){owner=null;seq++;host.replaceChildren();document.getElementById(
 async function sync(session){
  const id=session?.user?.id;if(!id||id===owner)return;
  wipe();owner=id;const mine=seq;
- let level=0;try{level=await rpc('level');}catch{if(mine===seq)owner=null;return;}
- if(mine!==seq||!(level>0))return;
+ let first;try{first=await rpc('home');}catch{if(mine===seq)owner=null;return;}
+ if(mine!==seq||!(first.level>0))return;
  if(!document.getElementById('svc-style')){const s=document.createElement('style');s.id='svc-style';s.textContent=css;document.head.append(s);}
- const b=document.createElement('button');b.type='button';b.id='svc-entry';b.innerHTML='<i aria-hidden="true"></i><span><b>จองบริการสุขภาพ</b><small>ตรวจคัดกรองและวัคซีน</small></span><em>เริ่มจอง</em>';
+ const b=document.createElement('button');b.type='button';b.id='svc-entry';paint(b,first.todo);
  b.onclick=()=>open(b);host.append(b);
+}
+// With appointments waiting to be told, the button says so and opens straight on that list.
+function paint(b,todo){
+ b.dataset.todo=todo||0;b.innerHTML=`<i aria-hidden="true"></i><span><b>จองบริการสุขภาพ</b><small>${todo?`มีนัดต้องแจ้ง ${num(todo)} รายการ`:'ตรวจคัดกรองและวัคซีน'}</small></span><em>${todo?'แจ้งนัด':'เริ่มจอง'}</em>`;
 }
 
 async function open(opener){
@@ -59,7 +68,7 @@ async function open(opener){
  const nav=d.querySelector('nav'),body=d.querySelector('.body');
  d.querySelector('[data-close]').onclick=()=>d.close();d.onclose=()=>{d.remove();if(opener.isConnected)opener.focus();};
  document.body.append(d);d.showModal();
- let home={},view='search',ticket=0;
+ let home={},view=Number(opener.dataset.todo)?'list':'search',ticket=0;
  const note=(text,bad)=>{let e=body.querySelector('.say');if(!e){e=document.createElement('p');e.setAttribute('role','status');body.prepend(e);}e.className='say'+(bad?' bad':'');e.textContent=text;e.scrollIntoView({block:'nearest'});};
  // Runs one action with its button locked; a stale answer after leaving the page is dropped.
  const act=(button,fn)=>async event=>{event?.preventDefault?.();button.disabled=true;try{await fn();}catch(e){if(d.open)note(e.message,true);}finally{button.disabled=false;}};
@@ -131,29 +140,35 @@ async function open(opener){
  }
 
  async function list(alive){
+  if(!home.level){home=await rpc('find',{p_query:null});if(!alive())return;tabs();}
   const rows=await rpc('list',{p_round:null});if(!alive())return;
-  body.innerHTML=`<label>แสดง<select><option value="active">รายการที่ยังไม่เสร็จ (${num(rows.filter(x=>active.includes(x.status)).length)})</option>${home.level===3?`<option value="pending">รอตรวจสอบสิทธิ (${num(rows.filter(x=>waiting.includes(x.status)).length)})</option>`:''}<option value="">ทั้งหมด (${num(rows.length)})</option></select></label><div data-list style="display:grid;gap:10px"></div>`;
+  const count=()=>{const n=rows.filter(toTell).length;if(home.role!=='admin')paint(opener,n);return n;},todo=count();
+  body.innerHTML=`<label>แสดง<select>${todo?`<option value="tell">นัดที่ต้องแจ้ง (${num(todo)})</option>`:''}<option value="active">รายการที่ยังไม่เสร็จ (${num(rows.filter(x=>active.includes(x.status)).length)})</option>${home.level===3?`<option value="pending">รอตรวจสอบสิทธิ (${num(rows.filter(x=>waiting.includes(x.status)).length)})</option>`:''}<option value="">ทั้งหมด (${num(rows.length)})</option></select></label><div data-list style="display:grid;gap:10px"></div>`;
   const pick=body.querySelector('select'),box=body.querySelector('[data-list]');
-  const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok'}).format(new Date());
+  const today=localDay();
   const draw=()=>{
-   const shown=rows.filter(x=>pick.value===''||(pick.value==='active'?active:waiting).includes(x.status));
-   if(!shown.length){box.innerHTML='<p>ไม่มีรายการ</p>';return;}
+   const shown=rows.filter(x=>pick.value==='tell'?toTell(x):pick.value===''||(pick.value==='active'?active:waiting).includes(x.status));
+   if(!shown.length){box.innerHTML=pick.value==='tell'?'<p>แจ้งนัดครบแล้ว</p>':'<p>ไม่มีรายการ</p>';return;}
    box.replaceChildren(...shown.map(x=>{
-    const a=document.createElement('article');
-    a.innerHTML=`<strong>${esc(x.name)}</strong><span>${esc(house(x))}</span><p><b>${esc(x.service_name)}</b><br>แจ้งเมื่อ ${esc(day(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok'}).format(new Date(x.booked_at))))}</p>${x.phone?`<a href="tel:${esc(x.phone)}">โทร ${esc(x.phone)}</a>`:''}<span class="tag ${esc(x.status)}">${esc(names[x.status])}</span><small>ผู้แจ้ง: ${esc(x.booked_by_name)}${x.override_reason?' · ใช้เบอร์ซ้ำ: '+esc(x.override_reason):''}${x.note?' · '+esc(x.note):''}</small><div class="row"></div>`;
+    const a=document.createElement('article'),dated=x.status==='confirmed'&&x.appt_date,tell=dated&&x.appt_date>=today&&home.level>=2;
+    a.innerHTML=`<strong>${esc(x.name)}</strong><span>${esc(house(x))}</span><p><b>${esc(x.service_name)}</b>${dated?'':`<br>แจ้งเมื่อ ${esc(day(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok'}).format(new Date(x.booked_at))))}`}</p>${dated?`<p class="appt"><b>นัด ${esc(day(x.appt_date))}<br>เวลา ${esc(x.appt_time)} น.</b><br>${esc(x.appt_place)}</p>`:''}${x.phone?`<a href="tel:${esc(x.phone)}" ${tell?'class="call"':''}>โทร ${esc(x.phone)}</a>`:''}<span class="tag ${esc(x.status)} ${dated&&x.told!=='ok'?'wait':''}">${esc(label(x))}</span><small>ผู้แจ้ง: ${esc(x.booked_by_name)}${x.override_reason?' · ใช้เบอร์ซ้ำ: '+esc(x.override_reason):''}${x.note?' · '+esc(x.note):''}</small><div class="row"></div>`;
     const row=a.querySelector('.row'),add=(status,text,cls,ask)=>{
      const b=document.createElement('button');b.type='button';b.textContent=text;b.className=cls;
      b.onclick=()=>act(b,async()=>{
       let reason=null;
       if(ask==='note'){reason=(prompt('เหตุผลที่ไม่ผ่านการตรวจสอบ (ไม่ใส่ชื่อโรคหรือผลตรวจ)')||'').trim();if(!reason)return;}
       else if(ask&&!confirm(ask))return;
-      x.status=await rpc('status',{p_booking:x.id,p_status:status,p_note:reason});x.can_cancel=active.includes(x.status);if(reason)x.note=reason;if(alive()){draw();note(`${x.name}: ${names[x.status]}`);}
+      x.status=await rpc('status',{p_booking:x.id,p_status:status,p_note:reason});x.can_cancel=active.includes(x.status);if(reason)x.note=reason;if(alive()){count();draw();note(`${x.name}: ${label(x)}`);}
      })();row.append(b);
     };
+    if(tell)for(const [key,text] of [['ok','แจ้งแล้ว มาได้'],['change','ขอเปลี่ยนวัน'],['unreached','ติดต่อไม่ได้']])if(x.told!==key){
+     const b=document.createElement('button');b.type='button';b.textContent=text;b.className=key==='ok'?'main':'';
+     b.onclick=act(b,async()=>{x.told=await rpc('told',{p_booking:x.id,p_result:key});if(alive()){count();draw();note(`${x.name}: ${label(x)}`);}});row.append(b);
+    }
     if(home.level===3){
      if(waiting.includes(x.status)){add('confirmed','ผ่านการตรวจสอบ','main');add('rejected','ไม่ผ่าน','danger','note');}
-     if(x.service_date<=today&&['confirmed','no_show'].includes(x.status))add('attended','มารับบริการ','main');
-     if(x.service_date<=today&&x.status==='confirmed')add('no_show','ไม่มา','');
+     if((x.appt_date||x.service_date)<=today&&['confirmed','no_show'].includes(x.status))add('attended','มารับบริการ','main');
+     if((x.appt_date||x.service_date)<=today&&x.status==='confirmed')add('no_show','ไม่มา','');
     }
     if(x.can_cancel)add('cancelled','ยกเลิกรายการ','danger',`ยกเลิก ${x.service_name} ของ ${x.name}?`);
     if(!row.children.length)row.remove();
@@ -190,7 +205,7 @@ async function open(opener){
    bind(found);
   });
  }
- await show(search);
+ await show(view==='list'?list:search);
 }
 
 if(host){
