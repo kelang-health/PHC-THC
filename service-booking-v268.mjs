@@ -1,6 +1,6 @@
 // Service queue booking. One integer is read per sign-in to decide whether the button is drawn;
 // everything else loads only after it is pressed. All rules are enforced by the database.
-import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from './config.js?v=2.0.268';
+import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from './config.js?v=2.0.269';
 import {getSharedSupabase} from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 const names={pending:'รอเจ้าหน้าที่ยืนยันสิทธิ',booked:'จองแล้ว',confirmed:'ยืนยันแล้ว',attended:'มารับบริการแล้ว',no_show:'ไม่มา',cancelled:'ยกเลิกแล้ว',rejected:'ไม่ผ่านการยืนยัน'};
 const levels=['ซ่อน','ดูอย่างเดียว','จองได้','จัดการได้'];
@@ -147,8 +147,8 @@ async function open(opener){
   const line=(text,scope,max,none)=>`<div class="rule"><span>${text}</span>${select(scope,max,none)}</div>`;
   const people=data.rules.filter(x=>x.scope.startsWith('person:'));
   body.innerHTML=`<article><strong>ระบบจองคิว: ${data.enabled?'เปิดอยู่':'ปิดอยู่'}</strong><p>${data.enabled?'ผู้ที่ได้รับสิทธิด้านล่างเห็นปุ่มจองคิวแล้ว':'ตอนนี้มีเพียงผู้ดูแลระบบที่เห็น ตั้งสิทธิให้เรียบร้อยก่อนแล้วจึงเปิด'}</p><button type="button" data-switch class="${data.enabled?'danger':'main'}">${data.enabled?'ปิดระบบทันที':'เปิดระบบ'}</button></article>
-   <article><strong>ค่าหลักตามบทบาท</strong>${line('อสม. ทุกคน','role:user',2,'ซ่อน (ยังไม่กำหนด)')}${line('เจ้าหน้าที่ทุกคน','role:staff',3,'ซ่อน (ยังไม่กำหนด)')}<small>ดูอย่างเดียว = เห็นรอบและรายชื่อ · จองได้ = จองและยกเลิกคิว · จัดการได้ = ยืนยันสิทธิ บันทึกการมา และเห็นเบอร์โทร</small></article>
-   <article><strong>รายชุมชน</strong><small>ใช้แทนค่าหลักเฉพาะชุมชนนั้น เหมาะกับการทดลองบางชุมชนก่อน</small>${data.communities.map(c=>(c.users?line(`${esc(c.name)} · อสม. ${num(c.users)} คน`,'community:user:'+c.key,2,'ตามค่าหลัก'):'')+(c.staff?line(`${esc(c.name)} · เจ้าหน้าที่ ${num(c.staff)} คน`,'community:staff:'+c.key,3,'ตามค่าหลัก'):'')).join('')}</article>
+   <article><strong>ค่าหลักตามบทบาท</strong>${line('อสม. ทุกคน','role:user',2,'ซ่อน (ยังไม่กำหนด)')}${line('ประธาน อสม. ทุกคน','role:staff',3,'ซ่อน (ยังไม่กำหนด)')}<small>ดูอย่างเดียว = เห็นรอบและรายชื่อ · จองได้ = จองและยกเลิกคิว · จัดการได้ = ยืนยันสิทธิ บันทึกการมา และเห็นเบอร์โทร</small></article>
+   <article><strong>รายชุมชน</strong><small>ใช้แทนค่าหลักเฉพาะชุมชนนั้น เหมาะกับการทดลองบางชุมชนก่อน</small>${data.communities.map(c=>(c.users?line(`${esc(c.name)} · อสม. ${num(c.users)} คน`,'community:user:'+c.key,2,'ตามค่าหลัก'):'')+(c.staff?line(`${esc(c.name)} · ประธาน อสม. ${num(c.staff)} คน`,'community:staff:'+c.key,3,'ตามค่าหลัก'):'')).join('')}</article>
    <article><strong>รายคน</strong><small>มีผลเหนือชุมชนและบทบาท</small>${people.map(x=>line(`${esc(x.name||'บัญชีที่ปิดแล้ว')} · ${esc(x.community||'')}`,x.scope,x.role==='staff'?3:2,'ยกเลิกการกำหนด')).join('')}<form data-find style="border:0;padding:0"><label>เพิ่มรายคน: ค้นชื่อ<input name="q" type="search" minlength="2" maxlength="70" required></label><button>ค้นหา</button></form><div data-found></div></article>`;
   const bind=root=>root.querySelectorAll('[data-scope]').forEach(s=>{
    let before=s.value;
@@ -160,7 +160,7 @@ async function open(opener){
   const find=body.querySelector('[data-find]'),found=body.querySelector('[data-found]');
   find.onsubmit=act(find.querySelector('button'),async()=>{
    const out=await rpc('access',{p_query:find.elements.q.value});if(!alive())return;
-   found.innerHTML=out.people?.length?out.people.map(x=>line(`${esc(x.name)} · ${x.role==='staff'?'เจ้าหน้าที่':'อสม.'} · ${esc(x.community||'')}`,'person:'+x.user_id,x.role==='staff'?3:2,'ยังไม่กำหนด')).join(''):'<p>ไม่พบบัญชีนี้</p>';
+   found.innerHTML=out.people?.length?out.people.map(x=>line(`${esc(x.name)} · ${x.role==='staff'?'ประธาน อสม.':'อสม.'} · ${esc(x.community||'')}`,'person:'+x.user_id,x.role==='staff'?3:2,'ยังไม่กำหนด')).join(''):'<p>ไม่พบบัญชีนี้</p>';
    bind(found);
   });
  }

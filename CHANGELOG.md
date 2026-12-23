@@ -1,3 +1,7 @@
+## Cloud v2.0.269 - 2026-12-23
+
+- The booking permission page now calls the community leader group "ประธาน อสม." like the rest of the system, not "เจ้าหน้าที่". No permission or database change.
+
 ## Cloud v2.0.268 - 2026-12-23
 
 - Service queue booking by eligibility (FIT, HPV, hepatitis B/C, influenza vaccine). Volunteers search their own people and book with a phone number; one number serves at most two people of the same house, and staff can approve more with a reason. Staff confirm eligibility and record attendance.
