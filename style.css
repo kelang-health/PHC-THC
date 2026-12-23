@@ -419,3 +419,4 @@ tr.staff-assignment-row--direct>td:first-child{box-shadow:inset 4px 0 #5b9c72}
 
 .health-table td.health-screened-fy{background:#e3f4eb;color:#126543;font-weight:700}
 .health-table td.health-recorded-fy{background:#e5f2f7;color:#164f69;font-weight:700}
+.health-table .health-group th{position:static;background:#e3f0ec;color:#0b4a3d;text-align:left;font-size:1.08rem;padding:12px}.health-table .health-group small{display:block;font-weight:500;font-size:.94rem;color:#466761}

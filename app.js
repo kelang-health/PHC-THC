@@ -1,7 +1,7 @@
-import {markVisit} from './daily-presence-v245.mjs?v=2.0.257';
+import {markVisit} from './daily-presence-v245.mjs?v=2.0.258';
 import {openChildList} from './child-list-v239.mjs?v=2.0.243';
 import {saveField} from './field-queue-v227.mjs?v=2.0.243';
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=2.0.257';
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=2.0.258';
 import { evaluateMental2Q, mental2QLabel } from './health-2q.mjs?v=1.8.28';
 import { getSharedSupabase, setSharedSession, setSharedProfile, clearSharedAuth, sharedCall, invalidateShared, ensureSharedSession, refreshSharedSession, isSharedAuthError } from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 
@@ -572,6 +572,16 @@ function scheduleHealthPeopleLoad(delay=160,trigger='scheduled'){
   clearTimeout(healthRefreshTimer);if(!healthRefreshPromise)healthRefreshPromise=new Promise((resolve,reject)=>{healthRefreshResolve=resolve;healthRefreshReject=reject;});healthRefreshTimer=setTimeout(async()=>{const resolve=healthRefreshResolve,reject=healthRefreshReject;healthRefreshTimer=null;healthRefreshPromise=null;healthRefreshResolve=null;healthRefreshReject=null;if(portalView!=='health'){traceHealthCoordV2040('schedule-skip:left',{},trigger);resolve?.();return;}try{resolve?.(await loadHealthPeople({trigger}));}catch(e){reject?.(e);}},delay);return healthRefreshPromise;
 }
 function invalidateHealthWorklistCache(){healthLastCompletedSignature='';healthLastCompletedAt=0;invalidateShared('health-worklist-v2054:');}
+// The 'due' list holds the NCD targets counted on the overview card, plus people outside that
+// target who still lack a DM or HT check. Show them apart so the first count matches the card.
+const healthDueTarget=p=>p.ncd_target!==false;
+function splitHealthDue(people){return [...people.filter(healthDueTarget),...people.filter(p=>!healthDueTarget(p))];}
+function healthDueHeading(people,i,hasMore){
+  const target=healthDueTarget(people[i]);
+  if(i&&healthDueTarget(people[i-1])===target)return '';
+  const n=people.filter(p=>healthDueTarget(p)===target).length,loaded=hasMore?' (ที่โหลดแล้ว)':'';
+  return `<tr class="health-group"><th colspan="5" scope="rowgroup">${target?'เป้าหมายคัดกรอง NCD':'ควรตรวจเพิ่ม'} ${n.toLocaleString('en')} คน${loaded}<small>${target?'ยังไม่ได้คัดกรองปีงบประมาณนี้':'ไม่นับในเป้าหมาย แต่ยังขาดการตรวจเบาหวานหรือความดัน'}</small></th></tr>`;
+}
 async function loadHealthPeople(options={}){
   const append=Boolean(options?.append),force=Boolean(options?.force),allowInactive=Boolean(options?.allowInactive),trigger=String(options?.trigger||'direct');
   if(!allowInactive&&portalView!=='health'){traceHealthCoordV2040('load-skip:inactive',{},trigger);return;}
@@ -609,7 +619,7 @@ async function loadHealthPeople(options={}){
   if(error)throw error;
   const rawPageRows=(data||[]).map(p=>({...p,has_cvd:Boolean(p.has_cvd),cvd_population_eligible:Boolean(p.cvd_population_eligible)}));
   const pageRows=filter==='field_targets'?rawPageRows.filter(healthFieldQueuePendingV2042):rawPageRows;
-  healthPeople=append?[...healthPeople,...pageRows]:pageRows;healthPageOffset=usedAssignmentRpc?(Number(requestArgs.p_offset||0)+rawPageRows.length):healthPeople.length;healthHasMore=usedAssignmentRpc?Boolean(pageResult?.has_more):false;
+  healthPeople=append?[...healthPeople,...pageRows]:pageRows;if(filter==='due')healthPeople=splitHealthDue(healthPeople);healthPageOffset=usedAssignmentRpc?(Number(requestArgs.p_offset||0)+rawPageRows.length):healthPeople.length;healthHasMore=usedAssignmentRpc?Boolean(pageResult?.has_more):false;
   const statusHeading=$('#health-status-heading');if(statusHeading)statusHeading.textContent=['elderly_all','elderly_due'].includes(filter)?'สถานะผู้สูงอายุ 9 ด้าน':'สถานะ NCD';
   $('#health-person-body').innerHTML=healthPeople.map((p,i)=>{
     const child=p.life_stage==='เด็กปฐมวัย',elderlyView=['elderly_all','elderly_due'].includes(filter),elder=healthElderlyStateV2194(p),elderCurrent=healthCurrentFiscalDateV2204(elder.date),ncdRecorded=healthNcdRecordedV2204(p),ncdFlagsKnown=healthNcdFlagsKnownV2204(p);
@@ -621,7 +631,7 @@ async function loadHealthPeople(options={}){
     const statusDate=elderlyView?elder.date:String(p.latest_screened_on||'').slice(0,10);
     const fallback=p.assignment_status==='staff_fallback';
     const assignment=fallback?`<small class="assignment-fallback">${esc(p.assignment_label||'ยังไม่มีผู้รับผิดชอบ · Staff ดูแลชั่วคราว')}</small>`:(currentProfile?.role==='staff'&&careScopeMode==='community'&&p.assignment_status==='assigned'?'<small class="assignment-ok">มีผู้รับผิดชอบ</small>':'');
-    return `<tr><td><button type="button" class="health-person-name" data-health-person="${i}">${esc(p.display_name)}</button><small>${child?'เด็ก 0–5 ปี':p.known_ncd?`โรคเดิม: ${p.has_ht?'HT ':''}${p.has_dm?'DM':''}`:'ยังไม่พบ DM/HT ใน personchronic'}</small></td><td>${esc(p.age_years??'—')} ปี<small>${esc(p.life_stage||'—')}</small></td><td>บ้าน ${esc(p.house_no||p.hcode)}<small>หมู่ ${esc(p.moo||'—')} · ${esc(p.community||'—')}</small>${assignment}</td><td class="${completed?'health-screened-fy':recordedOnly?'health-recorded-fy':healthClass(p.latest_severity)}">${esc(status)}<small>${!child&&statusDate?esc(healthDateLabel(statusDate)):''}</small></td><td><button type="button" class="row-open" data-phc190-screen data-pcucode="${esc(p.source_pcucode)}" data-pid="${esc(p.source_pid)}" data-name="${esc(p.display_name)}" data-plan-date="${esc(p.screening_plan_date||'')}" data-age-years="${esc(p.age_years??'')}" data-age-months="${esc(p.screening_age_months??'')}" data-screen-route="${esc(p.screening_route||'')}" data-route-label="${esc(p.screening_route_label||'')}" data-dspm-target="${esc(p.screening_dspm_target_months??'')}" data-latest-screened="${esc(p.latest_screened_on||'')}" data-has-dm="${Boolean(p.has_dm)}" data-has-ht="${Boolean(p.has_ht)}" data-dm-target="${Boolean(healthNcdTargetStateV2117(p).dmTarget)}" data-ht-target="${Boolean(healthNcdTargetStateV2117(p).htTarget)}">${esc(action)}</button></td></tr>`;
+    return `${filter==='due'?healthDueHeading(healthPeople,i,healthHasMore):''}<tr><td><button type="button" class="health-person-name" data-health-person="${i}">${esc(p.display_name)}</button><small>${child?'เด็ก 0–5 ปี':p.known_ncd?`โรคเดิม: ${p.has_ht?'HT ':''}${p.has_dm?'DM':''}`:'ยังไม่พบ DM/HT ใน personchronic'}</small></td><td>${esc(p.age_years??'—')} ปี<small>${esc(p.life_stage||'—')}</small></td><td>บ้าน ${esc(p.house_no||p.hcode)}<small>หมู่ ${esc(p.moo||'—')} · ${esc(p.community||'—')}</small>${assignment}</td><td class="${completed?'health-screened-fy':recordedOnly?'health-recorded-fy':healthClass(p.latest_severity)}">${esc(status)}<small>${!child&&statusDate?esc(healthDateLabel(statusDate)):''}</small></td><td><button type="button" class="row-open" data-phc190-screen data-pcucode="${esc(p.source_pcucode)}" data-pid="${esc(p.source_pid)}" data-name="${esc(p.display_name)}" data-plan-date="${esc(p.screening_plan_date||'')}" data-age-years="${esc(p.age_years??'')}" data-age-months="${esc(p.screening_age_months??'')}" data-screen-route="${esc(p.screening_route||'')}" data-route-label="${esc(p.screening_route_label||'')}" data-dspm-target="${esc(p.screening_dspm_target_months??'')}" data-latest-screened="${esc(p.latest_screened_on||'')}" data-has-dm="${Boolean(p.has_dm)}" data-has-ht="${Boolean(p.has_ht)}" data-dm-target="${Boolean(healthNcdTargetStateV2117(p).dmTarget)}" data-ht-target="${Boolean(healthNcdTargetStateV2117(p).htTarget)}">${esc(action)}</button></td></tr>`;
   }).join('')||'<tr><td colspan="5">ไม่พบประชาชนตามตัวกรอง</td></tr>';
   const fallbackNote=healthAssignmentFilter==='fallback'?' · แสดงเฉพาะประชาชนที่ Staff ต้องดูแลแทน':healthAssignmentFilter==='unresolved'?' · คิวไม่ทราบชุมชนสำหรับ Admin ตรวจสอบ':'';
   const queueNote=filter==='elderly_all'?' · แสดงผู้สูงอายุทั้งหมด พร้อมสถานะคัดกรอง 9 ด้านปีงบฯ นี้':filter==='all'?' · รายชื่อทั้งหมดในขอบเขตสิทธิ์ รวมผู้ที่คัดกรองแล้ว':filter==='elderly_due'?' · ผู้สูงอายุที่ยังคัดกรอง 9 ด้านไม่ครบปีงบฯ นี้ รวมผู้มี DM/HT เดิม':filter==='field_targets'?' · แสดงผู้ที่ยังไม่ได้คัดกรองในรอบงานก่อน':'';

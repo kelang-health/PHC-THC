@@ -1,3 +1,7 @@
+## Cloud v2.0.258 - 2026-12-23
+
+- The list of people without NCD screening has two headings: NCD targets (the number on the overview card) and people outside the target who still lack a diabetes or blood pressure check.
+
 ## Cloud v2.0.257 - 2026-12-23
 
 - Child work cards on the volunteer and staff overview use the live child summary, so they agree with the list they open. The hourly snapshot counted finished work as open.
