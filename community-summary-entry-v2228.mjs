@@ -1,5 +1,5 @@
 // Independent entry point also works while an older field-report module is cached.
-import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from './config.js?v=2.0.252';
+import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from './config.js?v=2.0.253';
 import {getSharedSupabase,getSharedProfile,bindPortalActivation,isPortalViewActive} from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 import {mountAdminCommunitySummary} from './admin-community-summary-v2228.mjs?v=2.0.238';
 const client=await getSharedSupabase(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);

@@ -1,3 +1,9 @@
+## Cloud v2.0.253 - 2026-12-23
+
+- Overview work tiles: small 3D pictures (one 32 KB file from GitHub Pages, loaded after the numbers).
+- Highlight requests that are waiting; show tiles with nothing to do more quietly.
+- Database: partial index for elderly observation results, so the admin work summary no longer scans the whole table.
+
 ## Cloud v2.0.252 - 2026-12-23
 
 - Shorten the staff note under the house menu tabs.

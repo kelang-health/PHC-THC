@@ -1,4 +1,4 @@
-import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from './config.js?v=2.0.252';
+import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from './config.js?v=2.0.253';
 import {getSharedSupabase,getSharedProfile,sharedCall,invalidateShared,isPortalViewActive,bindPortalActivation} from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 import {queuePanel} from './field-queue-v227.mjs?v=2.0.242';
 // Aggregate sizes only. Never retain URLs, query strings, names or payloads.
@@ -55,9 +55,17 @@ function go(key,admin){
  setTimeout(()=>obs.disconnect(),12000);
 }
 const labels={open:'งานที่ยังไม่ปิด',ncd:'NCD อายุ 35+',elderly:'ผู้สูงอายุ 9 ด้าน',child:'พัฒนาการต้องประเมินต่อ','growth:needs_followup':'โภชนาการควรติดตาม','growth:monitor':'โภชนาการเฝ้าระวัง','growth:reference_unavailable':'นอกช่วงกราฟ'};
+// Position in today-icons-3d.webp. The picture is decorative; the text label carries the meaning.
+const icons={houses:0,members:1,open:2,ncd:3,elderly:4,elderly9:4,child:5,child_development:5,growth:6,'growth:needs_followup':6,'growth:monitor':6,'growth:reference_unavailable':7};
+function decorate(b,key,n){
+ b.classList.toggle('zero',!(Number(n)>0));
+ if(!Object.hasOwn(icons,key))return;
+ const i=document.createElement('i');i.className='icon3d';i.setAttribute('aria-hidden','true');
+ i.style.backgroundPositionX=icons[key]/7*100+'%';b.classList.add('has-icon');b.append(i);
+}
 function tile(parent,text,n,action){
- const b=document.createElement('button'),v=document.createElement('strong');
- b.type='button';b.textContent=text;v.textContent=Number(n).toLocaleString('en')+' คน ›';b.append(v);b.onclick=action;parent.append(b);
+ const b=document.createElement('button'),t=document.createElement('span'),v=document.createElement('strong');
+ b.type='button';t.textContent=text;v.textContent=Number(n).toLocaleString('en')+' คน ›';b.append(t,v);b.onclick=action;parent.append(b);
  return v;
 }
 async function quota(box,force=false){
@@ -138,8 +146,9 @@ async function render(){
    $('.scope').textContent='คำขอรอตรวจ · บ้าน '+data.pending_houses+' / สมาชิก '+data.pending_members+' · งานยังไม่ปิดรวมทุกรอบ ส่วนผลที่เคยพบเป็นไตรมาสปัจจุบัน';
    for(const [key,label,n] of [['houses','ตรวจคำขอบ้าน',data.pending_houses],['members','ตรวจคำขอสมาชิก',data.pending_members]]){
     const v=tile($('.tiles'),label,n,()=>go(key,true));v.textContent=n+' คำขอ ›';
+    decorate(v.parentElement,key,n);v.parentElement.classList.toggle('lead',Number(n)>0);
    }
-   for(const [k,label] of Object.entries(labels))tile($('.tiles'),label,data.stats?.[k]||0,()=>go(k,true));
+   for(const [k,label] of Object.entries(labels)){const n=data.stats?.[k]||0;decorate(tile($('.tiles'),label,n,()=>go(k,true)).parentElement,k,n)}
   }else{
    $('.scope').textContent='งานในความรับผิดชอบที่คงเหลือรวมทำบางส่วน · ตามรอบผลงาน ไม่ใช่นัดเฉพาะวันนี้';
    for(const x of data.tasks||[]){
@@ -150,7 +159,10 @@ async function render(){
      }else if(p.role==='staff')nav('work');
      else go(x.task_type,false);
     });
-    v.textContent=(Number(x.due)+Number(x.partial))+' งาน ›';
+    const left=Number(x.due)+Number(x.partial);
+    v.textContent=left+' งาน ›';
+    decorate(v.parentElement,x.task_type,left);
+    if(left>0&&!host.querySelector('.tiles .lead'))v.parentElement.classList.add('lead');
    }
    if(!data.tasks?.length)$('.scope').textContent='ยังไม่มียอดสรุปในขอบเขตนี้ · เปิดงานสุขภาพเพื่อตรวจรายการ';
   }
