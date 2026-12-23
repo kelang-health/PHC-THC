@@ -3,7 +3,7 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const num=v=>Number(v||0).toLocaleString('th-TH');
 const labels={assigned:'บ้านที่ผูกกับฉัน',care:'บ้านดูแล',review:'รอตรวจสอบ',empty:'บ้านว่าง'};
 const PAGE=30;
-let client,profile,rows=[],group='care',term='',limit=PAGE,root,overlay,epoch=0,started=false,ownTotal=0;
+let client,profile,rows=[],group='care',term='',limit=PAGE,root,overlay,epoch=0,started=false,ownTotal=0,authUser=null;
 export function visibleHouseRows(rows,group,term=''){
  const q=term.trim().toLowerCase();
  return rows.filter(r=>(group==='assigned'||r.house_group===group)&&(!q||[r.house_no,r.community,r.moo,r.hcode].some(v=>String(v??'').toLowerCase().includes(q))));
@@ -38,7 +38,7 @@ function create(){const panel=document.querySelector('[data-portal-panel="houses
  root.querySelector('[data-hg-refresh]').onclick=()=>{document.querySelector('[data-myh-refresh]')?.click();return load(true);};
 }
 async function load(force=false){const before=epoch,current=await getSharedProfile(client);if(before!==epoch||!current?.active)return;const ticket=++epoch;
- if(profile?.user_id!==current.user_id||profile.role!==current.role){rows=[];ownTotal=0;group=current.role==='user'?'assigned':'care';term='';limit=PAGE;root?.remove();root=null;}profile=current;create();if(!root)return;
+ if(profile?.user_id!==current.user_id||profile.role!==current.role){rows=[];ownTotal=0;group=current.role==='user'?'assigned':'care';term='';limit=PAGE;root?.remove();root=null;}profile=current;authUser=current.user_id;create();if(!root)return;
  const button=root.querySelector('[data-hg-refresh]');button.disabled=true;root.dataset.hgLoading='true';const loading=root.querySelector('[data-hg-loading]');loading.hidden=false;loading.textContent=root.dataset.hgReady==='true'?'กำลังอัปเดตข้อมูลบ้าน · แสดงข้อมูลที่โหลดไว้ก่อน':'กำลังโหลดข้อมูลบ้าน…';root.querySelector('[data-hg-error]').textContent='';
  if(force)invalidateShared(`house-groups:${profile.user_id}`);
  try{let fetched=false;const result=await sharedCall(`house-groups:${profile.user_id}`,async()=>{fetched=true;const response=await client.rpc('house_groups_v2225');if(response.error)throw response.error;return response;},60000);if(ticket!==epoch)return;if(result.error)throw result.error;
@@ -82,7 +82,11 @@ async function openNotice(row,button){close();const o=document.createElement('di
  }catch{if(overlay===o)o.querySelector('[data-hg-notice]').textContent='เปิดบ้านไม่สำเร็จ หรือบ้านอยู่นอกขอบเขตสิทธิ์ กรุณาปิดแล้วลองใหม่';}
 }
 export async function initHouseGroupsV2225(url,key){if(started)return;started=true;client=await getSharedSupabase(url,key);style();
- client.auth?.onAuthStateChange?.(event=>{if(['SIGNED_OUT','SIGNED_IN','USER_UPDATED'].includes(event)){epoch++;close();rows=[];ownTotal=0;profile=null;group='care';term='';limit=PAGE;root?.remove();root=null;document.querySelector('[data-portal-panel="houses"]')?.classList.remove('house-groups-ready');invalidateShared('house-groups:');}});
+ client.auth?.onAuthStateChange?.((event,session)=>{const user=session?.user?.id||null;
+  // Supabase repeats SIGNED_IN for the same user when the app regains focus; keep the loaded cards then.
+  if(event==='INITIAL_SESSION'){authUser=user;return;}
+  if(event==='SIGNED_IN'&&user&&user===authUser)return;
+  if(['SIGNED_OUT','SIGNED_IN','USER_UPDATED'].includes(event)){authUser=user;epoch++;close();rows=[];ownTotal=0;profile=null;group='care';term='';limit=PAGE;root?.remove();root=null;document.querySelector('[data-portal-panel="houses"]')?.classList.remove('house-groups-ready');invalidateShared('house-groups:');}});
  bindPortalActivation('houses',()=>load());
  document.addEventListener('phc:house-registration-corrected',()=>load(true));
  document.addEventListener('phc:house-requests-updated',()=>load(true));

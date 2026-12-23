@@ -1,5 +1,5 @@
 import {getSharedSupabase,getSharedProfile} from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
-import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from './config.js?v=2.0.231';
+import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from './config.js?v=2.0.251';
 const client=await getSharedSupabase(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 const anchor=document.getElementById('admin-ops-entry');
 let seq=0;

@@ -26,7 +26,7 @@ const css=fs.readFileSync(path.join(__dirname,'..','style.css'),'utf8');
    const getSharedSupabase=async()=>mock,getSharedProfile=async()=>testProfile,sharedCall=async(k,f)=>f(),invalidateShared=()=>{},bindPortalActivation=(v,f)=>queueMicrotask(f);
    for(const name of ['phc:open-field-house','phc:open-house-registration-review','phc:open-house-detail'])document.addEventListener(name,e=>{if(name==='phc:open-house-detail')e.detail.handled=true;events.push({name,detail:e.detail});});
    ${source}
-   window.test={calls,events,auth:event=>authCallback(event),setFail:v=>fail=v,setDelay:v=>delayNames=v,resolve:()=>resolveNames?.(),reload:()=>load(true)};
+   window.test={calls,events,auth:(event,session)=>authCallback(event,session),setFail:v=>fail=v,setDelay:v=>delayNames=v,resolve:()=>resolveNames?.(),reload:()=>load(true)};
    initHouseGroupsV2225('','');
   })();`});
   await page.waitForSelector('[data-hg-count="care"]:has-text("35")');
@@ -88,6 +88,7 @@ const css=fs.readFileSync(path.join(__dirname,'..','style.css'),'utf8');
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=371),true,'mobile width');
   await page.evaluate(()=>test.setFail(true));await page.click('[data-hg-refresh]');await page.waitForSelector('[data-hg-error]:has-text("ไม่สำเร็จ")');
   await page.evaluate(()=>test.setFail(false));await page.click('[data-hg-refresh]');await page.waitForFunction(()=>document.querySelector('[data-hg-error]').textContent==='');
+  await page.evaluate(role=>test.auth('SIGNED_IN',{user:{id:'fixture-'+role}}),role);assert.equal(await page.locator('[data-house-groups]').count(),1,'repeated SIGNED_IN for the same user keeps the cards');
   await page.evaluate(()=>test.auth('SIGNED_OUT'));assert.equal(await page.locator('[data-house-groups]').count(),0);assert.equal(await page.locator('.hg25-overlay').count(),0);
   await page.close();console.log('PASS '+role+': three groups, default, counts, paging, search, care/review events, count-only and lazy names, escaping, close races, retry, mobile, signout');
  }

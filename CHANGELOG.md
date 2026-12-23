@@ -1,3 +1,8 @@
+## Cloud v2.0.251 - 2026-12-23
+
+- Load config.js from one URL in every module, so a new release is not mixed with a cached older module list.
+- Keep the staff house menu after signing in and after returning to the app.
+
 ## Cloud v2.0.250 - 2026-12-23
 
 - Make the selected house tab scope label white; the 2.0.249 rule was overridden by the portal muted-text colour.
