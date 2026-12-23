@@ -1,3 +1,8 @@
+## Cloud v2.0.271 - 2026-12-23
+
+- The booking entry is now a large coloured card with a 3D icon.
+- Booking is a survey of who wants which service: no date, time or place is shown. Staff check eligibility first and give the appointment later. Status words changed to match. No database change.
+
 ## Cloud v2.0.270 - 2026-12-23
 
 - Service booking now starts from the person: search, press book, enter the phone, then pick one or more services that person may have, and confirm once. Only services on offer are listed; no reason is given for the others.
