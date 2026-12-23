@@ -87,8 +87,42 @@ export function attentionItems(m,now=new Date()){
  if(a?.requests?.waiting>0)add(a.requests.over7>0?"high":"mid","คำขอสมาชิกที่ยังไม่จบ "+num(a.requests.waiting)+" ราย",a.requests.over7>0?"เกิน 7 วัน "+num(a.requests.over7)+" ราย · เก่าสุด "+localDay(String(a.requests.oldest).slice(0,10)):"ยังไม่เกิน 7 วัน","requests.waiting");
  const pending=(m.work?.due??0)+(m.work?.partial??0);
  if(pending>0){const low=byShare(m.rows)[0],s=share(low);add("mid","งานที่ยังไม่เสร็จ "+num(pending)+" งาน",(m.rows?.length>1&&s!=null)?"น้อยที่สุด: "+low.label+" เสร็จ "+percent.format(s):"","work.pending");}
+ for(const x of systemLines(m.extra?.system))if(x.warn)add("high",x.text,"ดูที่สุขภาพระบบด้านล่าง",null);
  if(m.houses?.unlinked>0)add("mid","บ้านยังไม่ผูก อสม. "+num(m.houses.unlinked)+" หลัง","","houses.unlinked");
  return items;
+}
+const signed=n=>n===0?"เท่าเดิม":(n>0?"+":"−")+num(Math.abs(n));
+// Compares the latest morning total with exact earlier days; a day without a record shows a dash.
+export function trendRows(rows){
+ return [["ncd35","คัดกรอง NCD"],["elderly9","ผู้สูงอายุ 9 ด้าน"]].flatMap(([metric,label])=>{
+  const of=back=>rows.find(x=>x.metric===metric&&x.back===back),now=of(0);if(!now)return [];
+  const gap=back=>{const old=of(back);return old?signed(now.complete-old.complete):"–";},s=share(now);
+  return [[label,num(now.complete),gap(1),gap(7),s==null?"–":percent.format(s)]];
+ });
+}
+function renderWorkTrend(panel,extra,community){
+ if(community){panel.append(el("p","แนวโน้มเทียบวันก่อนมีเฉพาะเมื่อเลือกทุกชุมชน","data-note"));return;}
+ const rows=trendRows(extra?.trend??[]);if(!rows.length)return;
+ panel.append(dataTable("แนวโน้มงานที่เสร็จ",["ประเภทงาน","เสร็จ","เทียบเมื่อวาน","เทียบ 7 วันก่อน","% เสร็จ"],rows),
+  el("p","ยอดเช้าวันที่ "+localDay(extra.trend.find(x=>x.back===0).day)+" · ยอดลดลงได้เมื่อมีคนย้ายหรือพ้นเกณฑ์","data-note"));
+}
+function actionBox(title,note,onOpen){
+ const box=el(onOpen?"button":"div",null,"todo mid"),text=el("span",null,"todo-text");text.append(el("strong",title));if(note)text.append(el("small",note));box.append(text);
+ if(onOpen){box.type="button";box.setAttribute("aria-haspopup","dialog");box.append(el("span","ดูรายชื่อ ›","todo-go"));box.onclick=onOpen;}
+ return box;
+}
+function renderGps(panel,gps,allowed,open,flt){
+ if(!gps?.total)return;
+ const head=el("h3","พิกัดบ้าน"),rate="มีพิกัดแล้ว "+percent.format((gps.total-gps.missing)/gps.total);head.className="sub";
+ panel.append(head,gps.missing>0?actionBox("บ้านไม่มีพิกัด "+num(gps.missing)+" หลัง",rate,allowed("houses.no_gps")?()=>open("houses.no_gps","บ้านไม่มีพิกัด",flt):null):el("p","✓ บ้านทุกหลังมีพิกัด","check-line ok"));
+}
+const planBytes=500e6; // Supabase Free database size
+export function systemLines(sys){
+ if(!sys)return [];
+ const lines=[],d=sys.database,n=sys.notices;
+ if(d?.bytes>0){const s=d.bytes/planBytes;lines.push({warn:s>=.8,text:"ฐานข้อมูล "+num(Math.round(d.bytes/1e6))+" จาก 500 MB ("+percent.format(s)+")"+(s>=.8?" · ใกล้เต็ม":"")});}
+ if(n){const bad=(n.failed??0)+(n.stuck??0);lines.push({warn:bad>0,text:"แจ้งเตือน 7 วัน · ส่งแล้ว "+num(n.sent??0)+(bad?" · ไม่สำเร็จหรือค้าง "+num(bad):" · ไม่มีรายการค้าง")});}
+ return lines;
 }
 function renderAttention(m,allowed,open,flt){
  const panel=el("section",null,"panel attention");panel.append(el("h2","ต้องจัดการวันนี้"));
@@ -115,10 +149,7 @@ function renderSafety(m,allowed,open,flt){
  if(s.at)panel.append(el("p","ตรวจล่าสุด "+time(s.at)+" · ครอบคลุมทั้งระบบ ไม่แยกชุมชน","data-note"));
  const idle=a.accounts??{};
  if(idle.idle>0){
-  const can=allowed("accounts.idle"),box=el(can?"button":"div",null,"todo mid"),text=el("span",null,"todo-text");
-  text.append(el("strong","บัญชีที่ควรทบทวน "+num(idle.idle)+" บัญชี"),el("small","ไม่พบการใช้งานเกิน 30 วัน"+(idle.never>0?" · ไม่เคยเข้าระบบ "+num(idle.never):"")+(idle.privileged>0?" · เป็นผู้ดูแลหรือเจ้าหน้าที่ "+num(idle.privileged):"")));
-  box.append(text);if(can){box.type="button";box.setAttribute("aria-haspopup","dialog");box.append(el("span","ดูรายชื่อ ›","todo-go"));box.onclick=()=>open("accounts.idle","บัญชีที่ไม่พบการใช้งานเกิน 30 วัน",flt);}
-  panel.append(box);
+  panel.append(actionBox("บัญชีที่ควรทบทวน "+num(idle.idle)+" บัญชี","ไม่พบการใช้งานเกิน 30 วัน"+(idle.never>0?" · ไม่เคยเข้าระบบ "+num(idle.never):"")+(idle.privileged>0?" · เป็นผู้ดูแลหรือเจ้าหน้าที่ "+num(idle.privileged):""),allowed("accounts.idle")?()=>open("accounts.idle","บัญชีที่ไม่พบการใช้งานเกิน 30 วัน",flt):null));
  }else panel.append(el("p","✓ ทุกบัญชีมีการใช้งานใน 30 วันที่ผ่านมา","check-line ok"));
  return panel;
 }
@@ -162,9 +193,10 @@ export async function mountAdminDashboard(api,{demo=false,returnURL=null}={}){
    const allowed=k=>detailAllowed(m,k);$("attention").replaceChildren(renderAttention(m,allowed,open,renderedFilter));
    const groups=metricGroups.map(([name,color,base,metrics])=>{const panel=el("section",null,"panel"), cards=el("div",null,"cards");panel.append(el("h2",name),cards);
     for(const [key,label,icon] of metrics){const id=base+"."+key, active=detailAllowed(m,id);const card=el(active?"button":"div",null,"card");if(active){card.type="button";card.onclick=()=>open(id,label,renderedFilter);}card.style.setProperty("--card",color);const sym=el("span",icon,"icon");sym.setAttribute("aria-hidden","true");card.append(sym,el("span",label),el("strong",num(m[base]?.[key]),"value"));if(id==="work.complete"&&Number.isFinite(m.work?.complete)&&Number.isFinite(m.work?.target)&&m.work.target>0&&m.work.complete<=m.work.target){card.append(el("small",percent.format(m.work.complete/m.work.target)+" ของเป้าหมาย"));}cards.append(card);}
-    if(base==="login")renderUsage(panel,m.usage,renderedFilter.activityRange);if(base==="work")renderTasks(panel,m.work?.tasks);return panel;});$("sections").replaceChildren(groups[1],groups[2]);$("safety").replaceChildren(renderSafety(m,allowed,open,renderedFilter),groups[0]);
-   $("rows").replaceChildren(...byShare(m.rows).map(r=>{const tr=el("tr"),s=share(r),rate=el("td",null,"rate"+(s!=null&&s<.8?" low":""));tr.append(el("th",r.label));tr.firstChild.scope="row";rate.append(el("strong",s==null?"–":percent.format(s)));if(s!=null){const bar=el("span",null,"rate-bar");bar.setAttribute("aria-hidden","true");bar.style.setProperty("--pct",s*100+"%");rate.append(bar);}tr.append(rate);for(const [key,k,label] of [["target","work.target","เป้าหมาย"],["complete","work.complete","เสร็จแล้ว"],["partial","work.partial","งานบางส่วน"],["due","work.due","ยังไม่เริ่ม"],["total","houses.total","บ้านทั้งหมด"],["linked","houses.linked","ผูก อสม."],["unlinked","houses.unlinked","ยังไม่ผูก อสม."],["check_registry","houses.check_registry","บ้านรอตรวจทะเบียน"]]){const td=el("td");if(detailAllowed(m,k)&&Number.isFinite(r[key])){const btn=el("button",num(r[key]));btn.type="button";btn.setAttribute("aria-label",r.label+" · "+label+" · "+num(r[key]));btn.onclick=()=>open(k,r.label+" · "+label,{...renderedFilter,community:r.id});td.append(btn);}else td.textContent=num(r[key]);tr.append(td);}return tr;}));
+    if(base==="login")renderUsage(panel,m.usage,renderedFilter.activityRange);if(base==="work"){renderTasks(panel,m.work?.tasks);renderWorkTrend(panel,m.extra,flt.community);}if(base==="houses")renderGps(panel,m.extra?.gps,allowed,open,renderedFilter);return panel;});$("sections").replaceChildren(groups[1],groups[2]);$("safety").replaceChildren(renderSafety(m,allowed,open,renderedFilter),groups[0]);
+   $("rows").replaceChildren(...byShare((m.rows??[]).map(r=>({...r,no_gps:m.extra?.gps?.rows?.[r.id]}))).map(r=>{const tr=el("tr"),s=share(r),rate=el("td",null,"rate"+(s!=null&&s<.8?" low":""));tr.append(el("th",r.label));tr.firstChild.scope="row";rate.append(el("strong",s==null?"–":percent.format(s)));if(s!=null){const bar=el("span",null,"rate-bar");bar.setAttribute("aria-hidden","true");bar.style.setProperty("--pct",s*100+"%");rate.append(bar);}tr.append(rate);for(const [key,k,label] of [["target","work.target","เป้าหมาย"],["complete","work.complete","เสร็จแล้ว"],["partial","work.partial","งานบางส่วน"],["due","work.due","ยังไม่เริ่ม"],["total","houses.total","บ้านทั้งหมด"],["linked","houses.linked","ผูก อสม."],["unlinked","houses.unlinked","ยังไม่ผูก อสม."],["check_registry","houses.check_registry","บ้านรอตรวจทะเบียน"],["no_gps","houses.no_gps","บ้านไม่มีพิกัด"]]){const td=el("td");if(detailAllowed(m,k)&&Number.isFinite(r[key])){const btn=el("button",num(r[key]));btn.type="button";btn.setAttribute("aria-label",r.label+" · "+label+" · "+num(r[key]));btn.onclick=()=>open(k,r.label+" · "+label,{...renderedFilter,community:r.id});td.append(btn);}else td.textContent=num(r[key]);tr.append(td);}return tr;}));
    const rounds=m.attention?.rounds??[];$("jobs").replaceChildren(...rounds.map(j=>el("li",j.label+" · "+roundState(j).text+(j.at?" · "+time(j.at):""))));if(!rounds.length)$("jobs").append(el("li","อ่านผลรอบรายงานไม่ได้"));
+   const system=systemLines(m.extra?.system);$("jobs").append(...(system.length?system.map(x=>el("li",x.text,x.warn?"warn":null)):[el("li","อ่านขนาดฐานข้อมูลและการแจ้งเตือนไม่ได้")]));
    for(const ctl of [form.elements.days,form.elements.start,form.elements.end])ctl.disabled=m.dateAvailable!==true&&!demo;dash.hidden=false;notice.textContent=demo?"ต้นแบบ · ข้อมูลสมมติเท่านั้น":"ดูอย่างเดียว · เฉพาะ Admin";
   }catch(e){if(seq!==requestNo)return;if(e?.status===401||e?.status===403)deny();else notice.textContent=e?.status===400?"เลือกช่วงย้อนหลังไม่เกิน 93 วัน และไม่เกินวันนี้":"โหลดข้อมูลสรุปไม่สำเร็จ กรุณาลองใหม่";}
   finally{form.querySelector("button").disabled=false;}

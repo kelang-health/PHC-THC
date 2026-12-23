@@ -1,3 +1,7 @@
+## Cloud v2.0.265 - 2026-12-23
+
+- Admin operations page: completed work compared with yesterday and seven days ago, houses without coordinates with their list, and a system health section with database size and notification results. New read-only functions `admin_ops_extra_v239` and `admin_ops_houses_no_gps_v239`, admins only.
+
 ## Cloud v2.0.264 - 2026-12-23
 
 - Admin operations page: a "needs attention today" list on top, results of the hourly security checks, accounts with no use for 30 days, and communities sorted by share completed. Work comes before sign-in statistics.

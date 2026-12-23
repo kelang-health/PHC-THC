@@ -1,6 +1,6 @@
-import {mountAdminDashboard} from './admin-ops-dashboard.mjs?v=238';
+import {mountAdminDashboard} from './admin-ops-dashboard.mjs?v=239';
 import {getSharedSupabase} from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
-import {waitingRows} from './member-waiting-v2261.mjs?v=2.0.264';
+import {waitingRows} from './member-waiting-v2261.mjs?v=2.0.265';
 import {SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY} from './admin-ops-config-v234.mjs';
 const client = await getSharedSupabase(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 const denied=(status)=>Object.assign(new Error('Dashboard unavailable'),{status});
@@ -33,8 +33,8 @@ const api={
   const r=await rpc('admin_ops_summary_v234',{p_community:community});
   // Either may fail on its own; the rest of the page still shows.
   const optional=p=>p.catch(e=>{if(e.status===401||e.status===403)throw e;return null;});
-  const [usage,attention]=await Promise.all([optional(rpc('admin_ops_usage_v236',{...args,p_community:community})),optional(rpc('admin_ops_attention_v238',{p_community:community}))]);
-  return {...r,dateAvailable:true,activityRange:args,usage,attention,login:{...r.login,active:usage?.active??null,success:usage?.success??null,workers:usage?.workers??null,failed:null},work:{...r.work,tasks:usage?.tasks??null},drilldowns:[...Object.keys(kinds),'work.due','work.partial','work.pending',...(attention?['requests.waiting','accounts.idle']:[]),...(usage?['login.active','login.success','login.workers']:[])]};
+  const [usage,attention,extra]=await Promise.all([optional(rpc('admin_ops_usage_v236',{...args,p_community:community})),optional(rpc('admin_ops_attention_v238',{p_community:community})),optional(rpc('admin_ops_extra_v239',{p_community:community}))]);
+  return {...r,dateAvailable:true,activityRange:args,usage,attention,extra,login:{...r.login,active:usage?.active??null,success:usage?.success??null,workers:usage?.workers??null,failed:null},work:{...r.work,tasks:usage?.tasks??null},drilldowns:[...Object.keys(kinds),'work.due','work.partial','work.pending',...(attention?['requests.waiting','accounts.idle']:[]),...(extra?['houses.no_gps']:[]),...(usage?['login.active','login.success','login.workers']:[])]};
  },
  detail:async(filter)=>{
   const {kind,community,offset,limit,activityRange}=filter;
@@ -46,6 +46,10 @@ const api={
   if(kind==='login.workers'){
     const r=await rpc('admin_ops_work_accounts_v236',{...activityRange,p_community:community,p_offset:offset,p_limit:limit});
     return {hasMore:r.hasMore,items:r.items.map(x=>({label:x.label,community:x.community,status:`บันทึก ${x.events} รายการ · ล่าสุด ${formatAt(x.lastWorkAt)}`}))};
+  }
+  if(kind==='houses.no_gps'){
+    const r=await rpc('admin_ops_houses_no_gps_v239',{p_community:community,p_offset:offset,p_limit:limit});
+    return {hasMore:r.hasMore,items:r.items.map(x=>({label:'บ้าน '+x.label,community:x.community,owner:x.owner??labels[x.status]}))};
   }
   if(kind==='accounts.idle'){
     const r=await rpc('admin_ops_review_accounts_v238',{p_community:community,p_offset:offset,p_limit:limit});

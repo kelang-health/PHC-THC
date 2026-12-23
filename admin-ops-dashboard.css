@@ -21,3 +21,4 @@
 .rate strong{display:block}.rate.low strong{color:#9a3800}.rate-bar{display:block;width:5rem;height:6px;margin-top:.2rem;border-radius:9px;background:linear-gradient(90deg,#2f8a55 var(--pct),#dbe2f6 0)}.rate.low .rate-bar{background:linear-gradient(90deg,#c85a10 var(--pct),#dbe2f6 0)}
 #detailItems{padding-inline-start:1.2rem}#detailItems li{margin-bottom:.6rem}
 @media(max-width:540px){.todo{flex-wrap:wrap;gap:.35rem .6rem}.todo-text{flex-basis:100%}.todo-go{margin-inline-start:auto}}
+.sub{font-size:1.05rem;margin:1.25rem 0 .5rem}#jobs{margin:0;padding-inline-start:1.2rem}#jobs li{margin-bottom:.35rem}
