@@ -1,3 +1,8 @@
+## Cloud v2.0.256 - 2026-12-23
+
+- Staff overview uses the same single page as volunteers. The scope buttons sit at the top and now change the work cards as well as the follow-up counts; before, the cards always showed the staff member's own work.
+- Work cards open the matching list in the chosen scope. Tabs remain for admins only.
+
 ## Cloud v2.0.255 - 2026-12-23
 
 - Volunteer overview is one page without tabs: remaining work, finished work on one line, two large buttons, and one button for the rest (read only when opened). Admin and staff keep the tabs.

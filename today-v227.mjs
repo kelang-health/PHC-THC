@@ -1,4 +1,4 @@
-import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from './config.js?v=2.0.255';
+import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from './config.js?v=2.0.256';
 import {getSharedSupabase,getSharedProfile,sharedCall,invalidateShared,isPortalViewActive,bindPortalActivation} from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 import {queuePanel} from './field-queue-v227.mjs?v=2.0.242';
 // Aggregate sizes only. Never retain URLs, query strings, names or payloads.
@@ -21,10 +21,25 @@ const host=document.getElementById('prb-today');
 const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok'}).format(new Date());
 const stamp=v=>new Date(v).toLocaleString('th-TH',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Bangkok'});
 const nav=view=>document.querySelector('#portal-nav [data-portal-view="'+view+'"]:not([hidden])')?.click();
-let epoch=0,owner;
+let epoch=0,owner,role,view=null; // view: scope chosen by staff, shared with the care dashboard
+const savedView=()=>{
+ try{
+  const scope=localStorage.getItem('phc.care.scope')||localStorage.getItem('phc.field.scope'),pid=Number(localStorage.getItem('phc.care.volunteer'))||null;
+  if(scope==='community')return {scope,pid:null};
+  if(scope==='volunteer'&&pid)return {scope,pid};
+ }catch{}
+ return {scope:'self',pid:null};
+};
+const viewText={self:'งานที่ยังเหลือของบ้านที่ฉันดูแล',volunteer:'งานที่ยังเหลือของ อสม. ที่เลือก',community:'งานที่ยังเหลือของทั้งชุมชน'};
+document.addEventListener('phc:care-scope-changed',e=>{
+ const scope=Object.hasOwn(viewText,e.detail?.scope)?e.detail.scope:'self',pid=scope==='volunteer'?Number(e.detail.volunteer_pid)||null:null;
+ if(view&&view.scope===scope&&view.pid===pid)return;
+ view={scope,pid};
+ if(owner&&role==='staff'&&isPortalViewActive('overview'))render();
+});
 function wipe(){
  for(const key of Object.keys(traffic))delete traffic[key];
- epoch++;owner=null;host.replaceChildren();invalidateShared('today:');
+ epoch++;owner=role=view=null;host.replaceChildren();document.querySelector('#overview-tabs .care60-scope')?.parentElement.replaceChildren();invalidateShared('today:');
 }
 client.auth.onAuthStateChange((event,s)=>{
  if(event==='SIGNED_OUT'||event==='USER_UPDATED'||(owner&&owner!==s?.user?.id))wipe();
@@ -125,15 +140,17 @@ document.addEventListener('prb:pending',pending);
 async function render(){
  const id=++epoch,p=await getSharedProfile(client);
  if(id!==epoch||!isPortalViewActive('overview')||!p?.active)return;
- owner=p.user_id;
- const admin=p.role==='admin',simple=p.role==='user';
+ owner=p.user_id;role=p.role;
+ const admin=p.role==='admin',simple=!admin;
+ if(p.role==='staff')view??=savedView();
+ const at=p.role==='staff'?view:{scope:'self',pid:null};
  host.innerHTML='<section><h2></h2><p class="scope"></p><div class="tiles"></div><div class="shortcuts"></div><p class="updated" role="status"></p><button type="button" class="reload">ตรวจยอดใหม่</button></section><details class="pending"></details>'+(admin?'<details class="usage"><summary>ตรวจโควตา Supabase Free…</summary></details>':'');
  const $=s=>host.querySelector(s);
  $('.pending').dataset.owner=owner;pending();
  if(admin){const box=$('.usage');quota(box).catch(()=>box.textContent='อ่านยอดโควตาไม่ได้ กรุณาตรวจหน้า Usage')}
- $('h2').textContent=admin?'ศูนย์ติดตามงาน':simple?'งานที่ต้องทำ':'งานของฉันวันนี้';
+ $('h2').textContent=admin?'ศูนย์ติดตามงาน':'งานที่ต้องทำ';
  if(simple)$('section').classList.add('simple');
- const key=admin?'today:admin:'+owner+':'+today():'report-snapshot:field:self:';
+ const key=admin?'today:admin:'+owner+':'+today():'report-snapshot:field:'+at.scope+':'+(at.pid??'');
  $('.reload').onclick=()=>{invalidateShared(key);render()};
  if(simple)$('.shortcuts').remove(); // same places as the bottom menu
  else for(const [name,view] of [['บ้านของฉัน','houses'],['งานสุขภาพ','health'],['ผลงาน','work']]){
@@ -141,7 +158,7 @@ async function render(){
  }
  $('.updated').textContent='กำลังอ่านยอดสรุป…';
  try{
-  const {data,error}=await sharedCall(key,()=>admin?client.rpc('admin_today_v227'):client.rpc('report_snapshot_v2033',{p_report_key:'field',p_scope:'self',p_owner_pid:null}),admin?300000:60000);
+  const {data,error}=await sharedCall(key,()=>admin?client.rpc('admin_today_v227'):client.rpc('report_snapshot_v2033',{p_report_key:'field',p_scope:at.scope,p_owner_pid:at.pid}),admin?300000:60000);
   if(id!==epoch||owner!==p.user_id)return;
   if(error||!data)throw Error();
   if(admin){
@@ -152,15 +169,19 @@ async function render(){
    }
    for(const [k,label] of Object.entries(labels)){const n=data.stats?.[k]||0;decorate(tile($('.tiles'),label,n,()=>go(k,true)).parentElement,k,n)}
   }else{
-   $('.scope').textContent=simple?'งานที่ยังเหลือของบ้านที่ฉันดูแล':'งานในความรับผิดชอบที่คงเหลือรวมทำบางส่วน · ตามรอบผลงาน ไม่ใช่นัดเฉพาะวันนี้';
+   $('.scope').textContent=viewText[at.scope];
    const done=[];
    for(const x of data.tasks||[]){
-    if(simple&&!(Number(x.due)+Number(x.partial)>0)){if(Number(x.target)>0)done.push(x.task_label);continue;}
+    if(!(Number(x.due)+Number(x.partial)>0)){if(Number(x.target)>0)done.push(x.task_label);continue;}
     const v=tile($('.tiles'),x.task_label,0,()=>{
-     if(p.role==='user'&&['ncd','elderly9'].includes(x.task_type)){
+     if(['ncd','elderly9'].includes(x.task_type)){
       window.PHCSetHealthIntentV2058?.({filter:x.task_type==='ncd'?'due':'elderly_due'});
       nav('health');
-     }else if(p.role==='staff')nav('work');
+     }else if(p.role==='staff'){
+      // The dashboard's own list follows the chosen scope.
+      const list=document.querySelector('#stats [data-child-task="'+CSS.escape(x.task_type)+'"]');
+      if(list)list.click();else nav('work');
+     }
      else go(x.task_type,false);
     });
     const left=Number(x.due)+Number(x.partial);
@@ -168,14 +189,15 @@ async function render(){
     decorate(v.parentElement,x.task_type,left);
     if(left>0&&!host.querySelector('.tiles .lead'))v.parentElement.classList.add('lead');
    }
-   if(simple&&data.tasks?.length){
+   if(data.tasks?.length){
+    $('.tiles').classList.toggle('many',$('.tiles').childElementCount>2);
     if(!$('.tiles').childElementCount)$('.scope').textContent='ไม่มีงานคัดกรองค้าง';
     if(done.length){const e=document.createElement('p');e.className='done';e.textContent='✓ ครบแล้ว: '+done.join(', ');$('.tiles').after(e);}
    }
    if(!data.tasks?.length)$('.scope').textContent='ยังไม่มียอดสรุปในขอบเขตนี้ · เปิดงานสุขภาพเพื่อตรวจรายการ';
   }
-  const at=data.as_of||data.snapshot_generated_at||data.fetched_at;
-  $('.updated').textContent=at?'ข้อมูล ณ '+stamp(at):'อ่านสรุปเมื่อ '+stamp(new Date());
+  const read=data.as_of||data.snapshot_generated_at||data.fetched_at;
+  $('.updated').textContent=read?'ข้อมูล ณ '+stamp(read):'อ่านสรุปเมื่อ '+stamp(new Date());
  }catch{if(id===epoch)$('.updated').textContent='ยังโหลดสรุปไม่ได้ ตรวจการเชื่อมต่อหรือเปิดเมนูงานโดยตรง'}
 }
 bindPortalActivation('overview',render);

@@ -1,4 +1,4 @@
-import {mountVisits} from './daily-presence-v245.mjs?v=2.0.255';
+import {mountVisits} from './daily-presence-v245.mjs?v=2.0.256';
 import { openFollowupCenter } from './screening-followup-center-v2213.mjs?v=2.0.227';
 import { getSharedSupabase, getSharedProfile, sharedCall, invalidateShared, bindPortalActivation, isPortalViewActive } from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 const VERSION=document.querySelector('meta[name="phc-release"]')?.content||'2.0.135';
@@ -166,22 +166,32 @@ function mountOverviewTabs(){
   const key=profile.user_id+':'+profile.role;
   if(overviewUser===key)return;
   overviewUser=key;overviewLoaders={};overviewOpened.clear();
-  // Volunteers get one page without tabs: work first, everything else behind one button.
-  if(profile.role==='user'){bar.replaceChildren();document.documentElement.dataset.ovTab='simple';return;}
-  bar.replaceChildren(...OVERVIEW_TABS.filter(([name])=>name!=='usage'||profile.role==='admin').map(([name,label])=>{
+  // Volunteers and staff get one page without tabs: work first, the rest behind one button.
+  // Staff keep their scope buttons, which move into this bar and drive the whole page.
+  if(profile.role!=='admin'){bar.replaceChildren();document.documentElement.dataset.ovTab='simple';return;}
+  bar.replaceChildren(...OVERVIEW_TABS.map(([name,label])=>{
     const b=document.createElement('button');b.type='button';b.dataset.ov=name;b.textContent=label;
     b.onclick=()=>selectOverviewTab(name);return b;
   }));
   selectOverviewTab('today',bar);
 }
 
-function simplifyForVolunteer(host,d){
+function simplifyOverview(host,d){
   const root=host.querySelector('.care60'),head=root.querySelector('.care60-head'),today=root.querySelector('[data-ov="today"].care60-section');
   root.querySelectorAll('.care60-note,.care60-status-legend').forEach(e=>e.remove());
   root.querySelector('.child-progress+small')?.remove();
   root.querySelectorAll('[data-care60-special] small').forEach(e=>{e.textContent=e.textContent.replace(' · ADL ล่าสุด','');});
   root.querySelector('.care60-progress-head small').textContent='ความก้าวหน้าการคัดกรอง NCD';
   root.querySelector('[data-care-diagnosed]>p').textContent='นับคนไม่ซ้ำ';
+  const bar=$('#overview-tabs'),scopes=head.querySelector('.care60-scope');
+  if(bar&&scopes){
+    const focused=bar.contains(document.activeElement);
+    scopes.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.classList.contains('active'))));
+    scopes.querySelector('[data-care60-scope="community"]').textContent='ชุมชน';
+    const pick=head.querySelector('.care60-owner');
+    bar.replaceChildren(scopes,...(pick?[pick]:[]));
+    if(focused)(pick?.querySelector('select')||scopes.querySelector('.active'))?.focus({preventScroll:true});
+  }
   const map=today.querySelector('[data-care60-map]'),risk=document.createElement('button');
   risk.type='button';
   // The follow-up module owns this list; its own button stays in the page but is not shown.
@@ -191,13 +201,15 @@ function simplifyForVolunteer(host,d){
     button.innerHTML=`<i class="icon3d" aria-hidden="true" style="background-position-x:${icon/7*100}%"></i><span>${text}</span>`;
     actions.append(button);
   }
+  // This list follows the account's rights, not the scope buttons.
+  if(profile.role==='staff')risk.insertAdjacentHTML('beforeend','<small>ทุกคนในสิทธิ์ของฉัน</small>');
   today.querySelector('[data-care60-health="due"]').remove(); // same count as the NCD work card above
   const homes=today.querySelector('[data-care60-open]'),follow=today.querySelector('[data-care60-followup]');
   if(!(Number(d.missing_coordinates)+Number(d.review_houses)>0))homes.remove();
   if(Number(d.followup_open)>0)follow.innerHTML=`ติดตามอาการหลังคัดกรอง ${num(d.followup_open)} เคส ›`;else follow.remove();
   today.querySelector('h3').textContent='งานติดตาม';
   const more=document.createElement('details');more.className='vhv-more';
-  more.innerHTML='<summary><span>ดูข้อมูลเพิ่มเติม<small>ผลงานและประชากรที่ฉันดูแล</small></span></summary>';
+  more.innerHTML=`<summary><span>ดูข้อมูลเพิ่มเติม<small>ผลงานและประชากร${profile.role==='staff'?'ในขอบเขตที่เลือก':'ที่ฉันดูแล'}</small></span></summary>`;
   more.append(head.querySelector('p:last-child'),...root.querySelectorAll(':scope>[data-ov="metrics"],:scope>[data-ov="people"]'));
   more.ontoggle=openOverviewParts;
   head.remove();
@@ -281,9 +293,9 @@ function render(d){
     ${profile.role==='admin'?'<section class="care60-section" data-ov="usage" data-daily-presence></section>':''}
 
   </section>`;
-  if(simpleOverview())simplifyForVolunteer(host,d);
-  host.querySelectorAll('[data-care60-scope]').forEach(b=>b.onclick=async()=>{scope=b.dataset.care60Scope;if(scope==='volunteer'&&!staffVolunteers.length)await loadStaffVolunteers();if(scope==='volunteer'&&!ownerPid){scope='self';}try{localStorage.setItem('phc.care.scope',scope);if(ownerPid)localStorage.setItem('phc.care.volunteer',String(ownerPid));}catch{}broadcastScope();await reloadCareScope();});
-  const owner=host.querySelector('[data-care60-owner]');if(owner)owner.onchange=async()=>{ownerPid=Number(owner.value)||null;try{if(ownerPid)localStorage.setItem('phc.care.volunteer',String(ownerPid));}catch{}broadcastScope();await reloadCareScope();};
+  if(simpleOverview())simplifyOverview(host,d);
+  document.querySelectorAll('[data-care60-scope]').forEach(b=>b.onclick=async()=>{scope=b.dataset.care60Scope;if(scope==='volunteer'&&!staffVolunteers.length)await loadStaffVolunteers();if(scope==='volunteer'&&!ownerPid){scope='self';}try{localStorage.setItem('phc.care.scope',scope);if(ownerPid)localStorage.setItem('phc.care.volunteer',String(ownerPid));}catch{}broadcastScope();await reloadCareScope();});
+  const owner=document.querySelector('[data-care60-owner]');if(owner)owner.onchange=async()=>{ownerPid=Number(owner.value)||null;try{if(ownerPid)localStorage.setItem('phc.care.volunteer',String(ownerPid));}catch{}broadcastScope();await reloadCareScope();};
   host.querySelector('[data-care60-map]')?.addEventListener('click',()=>{
     if(openPanel('communities'))document.dispatchEvent(new Event('phc:open-community-map'));
   });
@@ -315,6 +327,10 @@ function render(d){
   openOverviewParts();
 }
 function reloadCareScope(){
+  if(simpleOverview()){
+    $('#stats .care60')?.classList.add('stale');
+    document.querySelectorAll('#overview-tabs [data-care60-scope]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.care60Scope===scope)));
+  }
   // A slow reply for the prior scope must not leave its counts visible or
   // prevent a fresh dashboard request for the newly selected scope.
   childCountEpoch+=1;
