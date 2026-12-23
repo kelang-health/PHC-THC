@@ -1,4 +1,4 @@
-import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from './config.js?v=2.0.258';
+import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from './config.js?v=2.0.259';
 import {getSharedSupabase,getSharedProfile,sharedCall,invalidateShared,isPortalViewActive,bindPortalActivation} from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 import {queuePanel} from './field-queue-v227.mjs?v=2.0.242';
 // Aggregate sizes only. Never retain URLs, query strings, names or payloads.
@@ -137,6 +137,35 @@ async function pending(){
 }
 for(const ev of ['online','offline'])window.addEventListener(ev,pending);
 document.addEventListener('prb:pending',pending);
+function group(name,title,hint){
+ const g=document.createElement('div'),h=document.createElement('h3'),t=document.createElement('div');
+ g.className='group';g.dataset.group=name;h.textContent=title;t.className='tiles';g.append(h);
+ if(hint){const p=document.createElement('p');p.textContent=hint;g.append(p);}
+ g.append(t);return g;
+}
+function doneLine(parent,text){const e=document.createElement('p');e.className='done';e.textContent=text;parent.append(e);}
+// Open work already loaded by the care dashboard; pressing a card presses its button there.
+function renderTodo(){
+ const g=host.querySelector('[data-group=todo]'),raw=document.querySelector('#stats .care60[data-today]')?.dataset.today;
+ if(!g)return;
+ g.hidden=!raw;if(!raw)return;
+ const d=JSON.parse(raw),box=g.querySelector('.tiles'),fmt=n=>Number(n||0).toLocaleString('en');
+ box.replaceChildren();g.querySelectorAll('.done').forEach(e=>e.remove());
+ const press=s=>()=>document.querySelector('#stats .care60 '+s)?.click(),done=[];
+ for(const [icon,label,n,unit,note,button,ok] of [
+  ['ncd','ยังไม่ได้คัดกรอง NCD',d.due,'คน','จากเป้าหมาย '+fmt(d.targets)+' คน','[data-care60-health=due]','คัดกรอง NCD ครบเป้าหมาย'],
+  ['houses','พิกัดบ้านที่ต้องตรวจ',d.review,'หลัง','ไม่มีพิกัด '+fmt(d.missing)+' หลัง','[data-care60-open=houses]','พิกัดบ้านครบ']
+ ]){
+  if(!(Number(n)>0)&&!(icon==='houses'&&Number(d.missing)>0)){done.push(ok);continue;}
+  const v=tile(box,label,n,press(button));v.textContent=fmt(n)+' '+unit+' ›';
+  const s=document.createElement('small');s.textContent=note;v.after(s);
+  decorate(v.parentElement,icon,n);
+ }
+ if(done.length)doneLine(g,'✓ '+done.join(' · '));
+ const all=host.querySelector('.all-cases');
+ if(all){all.hidden=!(Number(d.cases)>0);all.textContent='ดูเคสติดตามทั้งหมดในระบบ '+fmt(d.cases)+' เคส ›';all.onclick=press('[data-care60-followup]');}
+}
+document.addEventListener('phc:care-overview-rendered',renderTodo);
 async function render(){
  const id=++epoch,p=await getSharedProfile(client);
  if(id!==epoch||!isPortalViewActive('overview')||!p?.active)return;
@@ -144,19 +173,15 @@ async function render(){
  const admin=p.role==='admin',simple=!admin;
  if(p.role==='staff')view??=savedView();
  const at=p.role==='staff'?view:{scope:'self',pid:null};
- host.innerHTML='<section><h2></h2><p class="scope"></p><div class="tiles"></div><div class="shortcuts"></div><p class="updated" role="status"></p><button type="button" class="reload">ตรวจยอดใหม่</button></section><details class="pending"></details>'+(admin?'<details class="usage"><summary>ตรวจโควตา Supabase Free…</summary></details>':'');
+ host.innerHTML='<section><h2></h2><p class="scope"></p><div class="tiles"></div><p class="updated" role="status"></p><button type="button" class="reload">ตรวจยอดใหม่</button></section><details class="pending"></details>'+(admin?'<details class="usage"><summary>ตรวจโควตา Supabase Free…</summary></details>':'');
  const $=s=>host.querySelector(s);
  $('.pending').dataset.owner=owner;pending();
  if(admin){const box=$('.usage');quota(box).catch(()=>box.textContent='อ่านยอดโควตาไม่ได้ กรุณาตรวจหน้า Usage')}
  $('h2').textContent=admin?'ศูนย์ติดตามงาน':'งานที่ต้องทำ';
- if(simple)$('section').classList.add('simple');
+ if(simple)$('section').classList.add('simple');else $('section').classList.add('grouped');
  const key=admin?'today:admin:'+owner+':'+today():'report-snapshot:field:'+at.scope+':'+(at.pid??'');
  const childKey='today:child:'+at.scope+':'+(at.pid??'');
  $('.reload').onclick=()=>{invalidateShared(key);invalidateShared(childKey);render()};
- if(simple)$('.shortcuts').remove(); // same places as the bottom menu
- else for(const [name,view] of [['บ้านของฉัน','houses'],['งานสุขภาพ','health'],['ผลงาน','work']]){
-  const b=document.createElement('button');b.textContent=name;b.type='button';b.onclick=()=>nav(view);$('.shortcuts').append(b);
- }
  $('.updated').textContent='กำลังอ่านยอดสรุป…';
  try{
   const {data:shared,error}=await sharedCall(key,()=>admin?client.rpc('admin_today_v227'):client.rpc('report_snapshot_v2033',{p_report_key:'field',p_scope:at.scope,p_owner_pid:at.pid}),admin?300000:60000);
@@ -164,12 +189,23 @@ async function render(){
   if(error||!shared)throw Error();
   const data={...shared};
   if(admin){
-   $('.scope').textContent='คำขอรอตรวจ · บ้าน '+data.pending_houses+' / สมาชิก '+data.pending_members+' · งานยังไม่ปิดรวมทุกรอบ ส่วนผลที่เคยพบเป็นไตรมาสปัจจุบัน · ผล NCD รวมระดับเสี่ยง เตือน และเร่งด่วน ไม่ใช่คนที่ยังไม่คัดกรอง';
-   for(const [key,label,n] of [['houses','ตรวจคำขอบ้าน',data.pending_houses],['members','ตรวจคำขอสมาชิก',data.pending_members]]){
-    const v=tile($('.tiles'),label,n,()=>go(key,true));v.textContent=n+' คำขอ ›';
-    decorate(v.parentElement,key,n);v.parentElement.classList.toggle('lead',Number(n)>0);
+   $('.scope').remove();
+   const ask=group('ask','รออนุมัติ'),todo=group('todo','ยังไม่ได้ทำ'),follow=group('follow','ผลที่ต้องติดตาม','งานที่ยังไม่ปิดนับทุกช่วงเวลา · ผลอื่นนับเฉพาะไตรมาสนี้');
+   todo.hidden=true;$('.tiles').replaceWith(ask,todo,follow);
+   const none=[],clear=[];
+   for(const [key,label,n,name] of [['members','ตรวจคำขอสมาชิก',data.pending_members,'สมาชิก'],['houses','ตรวจคำขอบ้าน',data.pending_houses,'บ้าน']]){
+    if(!(Number(n)>0)){none.push(name);continue;}
+    const v=tile(ask.querySelector('.tiles'),label,n,()=>go(key,true));v.textContent=Number(n).toLocaleString('en')+' คำขอ ›';
+    decorate(v.parentElement,key,n);v.parentElement.classList.add('lead');
    }
-   for(const [k,label] of Object.entries(labels)){const n=data.stats?.[k]||0;decorate(tile($('.tiles'),label,n,()=>go(k,true)).parentElement,k,n)}
+   if(none.length)doneLine(ask,'✓ ไม่มีคำขอ'+none.join('และ')+'ค้าง');
+   for(const [k,label] of Object.entries(labels)){
+    const n=data.stats?.[k]||0;if(!n){clear.push(label);continue;}
+    decorate(tile(follow.querySelector('.tiles'),label,n,()=>go(k,true)).parentElement,k,n);
+   }
+   if(clear.length)doneLine(follow,'✓ ไม่พบ: '+clear.join(', '));
+   const all=document.createElement('button');all.type='button';all.className='all-cases';all.hidden=true;follow.append(all);
+   renderTodo();
   }else{
    $('.scope').textContent=viewText[at.scope];
    const done=[];

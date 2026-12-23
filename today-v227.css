@@ -54,12 +54,11 @@ html[data-ov-tab=today] #stats [data-ov]:not([data-ov~=today]){display:none!impo
 html[data-ov-tab=people] #stats [data-ov]:not([data-ov~=people]){display:none!important}
 html[data-ov-tab=metrics] #stats [data-ov]:not([data-ov~=metrics]){display:none!important}
 html[data-ov-tab=usage] #stats [data-ov]:not([data-ov~=usage]){display:none!important}
-html:is([data-ov-tab=people],[data-ov-tab=metrics],[data-ov-tab=usage]) #stats>[data-nf-launch]{display:none!important}
+html[data-ov-tab] #stats>[data-nf-launch]{display:none!important}
 html:is([data-ov-tab=people],[data-ov-tab=metrics]) #prb-today{display:none!important}
 html[data-ov-tab=usage] #prb-today>:not(.usage){display:none!important}
 html[data-ov-tab=today] #prb-today>.usage{display:none!important}
 /* Volunteer and staff overview: one page, large targets, no tabs. */
-html[data-ov-tab=simple] #stats>[data-nf-launch]{display:none!important}
 #prb-today .simple .tiles{grid-template-columns:1fr}
 #prb-today .simple .tiles:empty{display:none}
 #prb-today .simple .tiles button.has-icon{grid-template-columns:minmax(0,1fr) 60px;font-size:1.12rem;min-height:92px;padding:12px 16px}
@@ -68,10 +67,10 @@ html[data-ov-tab=simple] #stats>[data-nf-launch]{display:none!important}
 #prb-today .simple .tiles button.has-icon span{grid-column:1}
 #prb-today .simple h2{font-size:1.3rem}
 #prb-today .simple p{font-size:1rem}
-#prb-today .simple .done{color:#126642;background:#e8f6ef;border-radius:12px;padding:10px 12px;font-weight:600}
-#prb-today section.simple~.pending.empty{background:transparent;border-color:transparent;padding:0 12px}
-#prb-today section.simple~.pending.empty summary{font-weight:500;color:#466761}
-#prb-today section.simple~.pending:not(.empty){background:#fff2d9;border-color:#e0b060}
+#prb-today .done{color:#126642;background:#e8f6ef;border-radius:12px;padding:10px 12px;font-weight:600}
+#prb-today section:is(.simple,.grouped)~.pending.empty{background:transparent;border-color:transparent;padding:0 12px}
+#prb-today section:is(.simple,.grouped)~.pending.empty summary{font-weight:500;color:#466761}
+#prb-today section:is(.simple,.grouped)~.pending:not(.empty){background:#fff2d9;border-color:#e0b060}
 html[data-ov-tab=simple] #stats .care60-next{grid-template-columns:1fr}
 html[data-ov-tab=simple] #stats .care60-next button{min-height:60px;font-size:1.05rem}
 .vhv-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -98,3 +97,12 @@ html[data-ov-tab=simple] #stats .care60-next button{min-height:60px;font-size:1.
 #overview-tabs .care60-owner select{width:100%;min-width:0;min-height:50px;font:inherit;font-size:1.05rem}
 #stats .care60.stale{opacity:.35;pointer-events:none}
 .vhv-actions small{font-weight:500;font-size:.9rem;color:#466761}
+#prb-today .group{margin-top:14px}
+#prb-today .group+.group{border-top:1px solid #d5e8e2;padding-top:14px}
+#prb-today .group h3{font-size:1.08rem;margin:0}
+#prb-today .group .tiles{margin:8px 0}
+#prb-today .group .tiles:empty{display:none}
+#prb-today .tiles button.has-icon small{grid-column:1/-1;grid-row:3;font-size:.9rem;color:#466761}
+#prb-today .all-cases{background:transparent;border-color:transparent;padding:6px 2px;text-align:left;text-decoration:underline;font-weight:600}
+#stats .care60-section[hidden]{display:none!important}
+@media(min-width:901px){#stats .vhv-actions{max-width:520px}}

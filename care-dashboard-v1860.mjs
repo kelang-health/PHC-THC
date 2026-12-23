@@ -1,4 +1,4 @@
-import {mountVisits} from './daily-presence-v245.mjs?v=2.0.258';
+import {mountVisits} from './daily-presence-v245.mjs?v=2.0.259';
 import { openFollowupCenter } from './screening-followup-center-v2213.mjs?v=2.0.227';
 import { getSharedSupabase, getSharedProfile, sharedCall, invalidateShared, bindPortalActivation, isPortalViewActive } from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 const VERSION=document.querySelector('meta[name="phc-release"]')?.content||'2.0.135';
@@ -176,6 +176,32 @@ function mountOverviewTabs(){
   selectOverviewTab('today',bar);
 }
 
+// Two large buttons shared by every role.
+function overviewActions(host,map){
+  const risk=document.createElement('button');
+  risk.type='button';
+  // The follow-up module owns this list; its own button stays in the page but is not shown.
+  risk.onclick=()=>host.querySelector(':scope>[data-nf-launch]')?.click();
+  const actions=document.createElement('div');actions.className='vhv-actions';
+  for(const [button,text,icon] of [[map,'แผนที่บ้าน',0],[risk,'ติดตามกลุ่มเสี่ยง',3]]){
+    button.innerHTML=`<i class="icon3d" aria-hidden="true" style="background-position-x:${icon/7*100}%"></i><span>${text}</span>`;
+    actions.append(button);
+  }
+  // This list follows the account's rights, not the scope buttons.
+  if(profile.role==='staff')risk.insertAdjacentHTML('beforeend','<small>ทุกคนในสิทธิ์ของฉัน</small>');
+  return actions;
+}
+// Admin: today-v227 shows this module's open work inside its own groups and presses the
+// original buttons, which stay here hidden. No extra request is made.
+function arrangeAdminToday(host,d){
+  const root=host.querySelector('.care60'),today=root.querySelector('[data-ov="today"].care60-section');
+  root.querySelector('.care60-status-legend').remove();
+  root.querySelector('.care60-head').dataset.ov='people metrics';
+  const actions=overviewActions(host,today.querySelector('[data-care60-map]'));
+  actions.dataset.ov='today';root.prepend(actions);today.hidden=true;
+  root.dataset.today=JSON.stringify({due:d.ncd_due,targets:d.ncd_targets,review:d.review_houses,missing:d.missing_coordinates,cases:d.followup_open});
+  document.dispatchEvent(new Event('phc:care-overview-rendered'));
+}
 function simplifyOverview(host,d){
   const root=host.querySelector('.care60'),head=root.querySelector('.care60-head'),today=root.querySelector('[data-ov="today"].care60-section');
   root.querySelectorAll('.care60-note,.care60-status-legend').forEach(e=>e.remove());
@@ -192,17 +218,7 @@ function simplifyOverview(host,d){
     bar.replaceChildren(scopes,...(pick?[pick]:[]));
     if(focused)(pick?.querySelector('select')||scopes.querySelector('.active'))?.focus({preventScroll:true});
   }
-  const map=today.querySelector('[data-care60-map]'),risk=document.createElement('button');
-  risk.type='button';
-  // The follow-up module owns this list; its own button stays in the page but is not shown.
-  risk.onclick=()=>host.querySelector(':scope>[data-nf-launch]')?.click();
-  const actions=document.createElement('div');actions.className='vhv-actions';
-  for(const [button,text,icon] of [[map,'แผนที่บ้าน',0],[risk,'ติดตามกลุ่มเสี่ยง',3]]){
-    button.innerHTML=`<i class="icon3d" aria-hidden="true" style="background-position-x:${icon/7*100}%"></i><span>${text}</span>`;
-    actions.append(button);
-  }
-  // This list follows the account's rights, not the scope buttons.
-  if(profile.role==='staff')risk.insertAdjacentHTML('beforeend','<small>ทุกคนในสิทธิ์ของฉัน</small>');
+  const actions=overviewActions(host,today.querySelector('[data-care60-map]'));
   today.querySelector('[data-care60-health="due"]').remove(); // same count as the NCD work card above
   const homes=today.querySelector('[data-care60-open]'),follow=today.querySelector('[data-care60-followup]');
   if(!(Number(d.missing_coordinates)+Number(d.review_houses)>0))homes.remove();
@@ -263,7 +279,7 @@ function render(d){
       <article class="care60-kpi ${Number(d.ncd_due)>0?'tone-warning':'tone-neutral'}"><button type="button" data-care60-health="due"><small>ยังไม่ได้คัดกรอง NCD</small><strong>${num(d.ncd_due)} คน</strong></button></article>
     </div>
     <div class="care60-progress" data-ov="metrics"><div class="care60-progress-head"><div><small>ความก้าวหน้า NCD ตามบัญชีปฏิบัติงาน J-Report/JHCIS</small><strong>${num(done)} / ${num(target)} คน</strong></div><b>${pct}%</b></div><div class="care60-bar"><i style="width:${Math.min(100,pct)}%"></i></div></div>
-    ${profile.role==='admin'?`<div class="care60-note" data-ov="metrics">ยอดนี้นับว่า “คัดกรองแล้วหรือยัง” ส่วนการ์ด NCD ในแท็บงานวันนี้นับ “คนที่ผลอยู่ระดับเสี่ยงขึ้นไป” จึงไม่ใช่ตัวเลขชุดเดียวกัน</div>`:''}
+    ${profile.role==='admin'?`<div class="care60-note" data-ov="metrics">ยอดนี้นับว่า “คัดกรองแล้วหรือยัง” ส่วนการ์ด “ผล NCD เสี่ยงขึ้นไป” ในแท็บงานวันนี้นับคนที่ตรวจแล้วพบผลระดับเสี่ยงขึ้นไป จึงไม่ใช่ตัวเลขชุดเดียวกัน</div>`:''}
     <div class="care60-note care60-source" data-ov="metrics people">ตัวเลขรายบุคคลใช้ JHCIS/J-Report แบบอ่านอย่างเดียว · ฐานประชากรปฏิบัติงาน = JHCIS Type 1 และ 3 เท่านั้น · สถานะอยู่จริง/คุณภาพข้อมูลติดตามแยกต่างหาก · HDC ใช้เป็นตัวเลขอ้างอิงทางการ</div>
     <div class="care60-status-legend" data-ov="today" aria-label="ความหมายของสีสถานะ"><span class="green"><i></i>ปกติ / สำเร็จ</span><span class="yellow"><i></i>ต้องติดตาม</span><span class="orange"><i></i>ควรตรวจ / เร่งดำเนินการ</span><span class="red"><i></i>เร่งด่วน / เสี่ยงสูง</span></div>
     <section class="care60-section" data-ov="people"><h3>กลุ่มประชากรที่ต้องดูแล</h3><div class="care60-stage-grid">
@@ -294,6 +310,7 @@ function render(d){
 
   </section>`;
   if(simpleOverview())simplifyOverview(host,d);
+  else if(profile.role==='admin'&&$('#prb-today')&&document.documentElement.dataset.ovTab)arrangeAdminToday(host,d);
   document.querySelectorAll('[data-care60-scope]').forEach(b=>b.onclick=async()=>{scope=b.dataset.care60Scope;if(scope==='volunteer'&&!staffVolunteers.length)await loadStaffVolunteers();if(scope==='volunteer'&&!ownerPid){scope='self';}try{localStorage.setItem('phc.care.scope',scope);if(ownerPid)localStorage.setItem('phc.care.volunteer',String(ownerPid));}catch{}broadcastScope();await reloadCareScope();});
   const owner=document.querySelector('[data-care60-owner]');if(owner)owner.onchange=async()=>{ownerPid=Number(owner.value)||null;try{if(ownerPid)localStorage.setItem('phc.care.volunteer',String(ownerPid));}catch{}broadcastScope();await reloadCareScope();};
   host.querySelector('[data-care60-map]')?.addEventListener('click',()=>{

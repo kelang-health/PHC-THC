@@ -1,3 +1,7 @@
+## Cloud v2.0.259 - 2026-12-23
+
+- Admin "งานวันนี้" tab is in three groups: waiting for approval, not done yet, and results to follow up. Zero counts shrink to one line, and the shortcuts, colour legend and long notes are gone. No extra requests.
+
 ## Cloud v2.0.258 - 2026-12-23
 
 - The list of people without NCD screening has two headings: NCD targets (the number on the overview card) and people outside the target who still lack a diabetes or blood pressure check.
