@@ -21,7 +21,7 @@ insert into public.houses values('06116','1','10','1','A',101),('06116','2','20'
 insert into public.health_persons select '06116',i,'06116',h,'คน '||i,'1965-01-01' from (values(1,'1'),(2,'1'),(3,'1'),(4,'2'),(5,'2'),(6,'3'),(7,'3'),(8,'1')) x(i,h);
 insert into public.health_person_residence_status values('06116',8,false);`);
 const dir=new URL('../supabase/migrations/',import.meta.url);
-await db.exec(fs.readFileSync(new URL(fs.readdirSync(dir).find(f=>f.endsWith('_service_booking_v268.sql')),dir),'utf8'));
+for(const name of ['_service_booking_v268.sql','_service_booking_person_first_v270.sql'])await db.exec(fs.readFileSync(new URL(fs.readdirSync(dir).find(f=>f.endsWith(name)),dir),'utf8'));
 const as=async(i,fn)=>{await db.query("select set_config('test.uid',$1,false)",[i?(await db.query('select md5($1)::uuid::text u',[String(i)])).rows[0].u:'']);await db.exec('set role authenticated');try{return await fn();}finally{await db.exec('reset role');}};
 const call=async(sql,args=[])=>(await db.query('select public.'+sql+' v',args)).rows[0].v;
 const day=n=>new Date(Date.now()+7*36e5+n*864e5).toISOString().slice(0,10);
@@ -29,16 +29,18 @@ const round=(id,over={})=>({id,source_pcucode:'06116',service_key:'fit',service_
 const sync=r=>call('svc_booking_sync_v268($1)',[JSON.stringify(r)]);
 const level=i=>as(i,()=>call('svc_booking_level_v268()'));
 const set=(scope,l,i=1)=>as(i,()=>call('svc_booking_access_set_v268($1,$2)',[scope,l]));
-const book=(i,pid,phone,r=1,o=null)=>as(i,()=>call('svc_booking_book_v268($1,$2,$3,$4)',[r,pid,phone,o]));
+const books=(i,pid,phone,rs,o=null)=>as(i,()=>call('svc_booking_book_v270($1,$2,$3,$4)',[pid,phone,rs,o]));
+const book=async(i,pid,phone,r=1,o=null)=>(await books(i,pid,phone,[r],o))[0];
+const find=(i,q)=>as(i,()=>call('svc_booking_find_v270($1)',[q]));
 const status=(i,id,s,n=null)=>as(i,()=>call('svc_booking_status_v268($1,$2,$3)',[id,s,n]));
 const check=async(label,fn)=>{await fn();console.log('PASS',label);};
 
 await check('privileges: no direct table access, sync only for service role',async()=>{
  const {rows}=await db.query(`select p.proname,has_function_privilege('anon',p.oid,'execute') a,has_function_privilege('authenticated',p.oid,'execute') u,has_function_privilege('service_role',p.oid,'execute') s
-  from pg_proc p join pg_namespace n on n.oid=p.pronamespace where p.proname like 'svc%v268'`);
- assert.equal(rows.length,14);assert(rows.every(r=>!r.a));
+  from pg_proc p join pg_namespace n on n.oid=p.pronamespace where p.proname ~ '^svc.*v2(68|70)$'`);
+ assert.equal(rows.length,13);assert(rows.every(r=>!r.a));
  for(const r of rows){const local=/_(sync|export)_/.test(r.proname),pub=r.proname.startsWith('svc_booking');assert.deepEqual([r.u,r.s],[pub&&!local,pub&&local],r.proname);}
- await as(1,()=>assert.rejects(db.query('select * from private.svc_bookings_v268'),{code:'42501'}));
+ for(const t of ['svc_bookings_v268','svc_services_v270'])await as(1,()=>assert.rejects(db.query('select * from private.'+t),{code:'42501'}));
 });
 await check('hidden from everyone but admin until switched on and granted',async()=>{
  assert.deepEqual(await sync(round(1)),{targets:8,bookings:0}); // 999 is not on Cloud
@@ -48,6 +50,13 @@ await check('hidden from everyone but admin until switched on and granted',async
  await assert.rejects(set('switch',0,2),{code:'42501'});await assert.rejects(set('role:user',3),{code:'22023'});
  await assert.rejects(set('switch',null),{code:'22023'});await assert.rejects(set('nonsense',1),{code:'22023'});
 });
+await check('admin decides which services are offered; an unlisted one cannot be booked either',async()=>{
+ assert.deepEqual((await find(3,'')).rounds,[]);assert.equal((await find(1,'')).matched,0);await assert.rejects(book(3,1,'0811111111'),/ปิดรับ/);
+ await assert.rejects(set('service:fit',1,2),{code:'42501'});await assert.rejects(set('service:none',1),{code:'22023'});await assert.rejects(set('service:fit',null),{code:'22023'});
+ await set('service:fit',1);assert.equal((await find(3,'')).rounds.length,1);
+ const s=(await as(1,()=>call("svc_booking_access_v268('')"))).services;assert.deepEqual(s.map(x=>[x.key,x.enabled,x.rounds]),[['fit',true,1],['hpv',false,0],['hepatitis',false,0],['flu',false,0]]);
+ for(const k of ['hpv','hepatitis','flu'])await set('service:'+k,1);
+});
 await check('person beats community, community beats role, null returns to the wider rule',async()=>{
  const u3='person:'+(await db.query("select md5('3')::uuid::text u")).rows[0].u;
  await set('community:user:a',0);assert.deepEqual([await level(3),await level(4)],[0,2]);
@@ -56,9 +65,10 @@ await check('person beats community, community beats role, null returns to the w
  await set('role:staff',3);assert.equal(await level(2),3);
 });
 await check('each role sees only its own people; moved-away person left out',async()=>{
- const list=async i=>(await as(i,()=>call("svc_booking_people_v268(1,'')"))).items.map(x=>x.pid).sort();
+ const list=async i=>(await find(i,'')).items.map(x=>x.pid).sort();
  assert.deepEqual(await list(3),[1,2,3,4,5]);assert.deepEqual(await list(4),[6,7]);assert.deepEqual(await list(5),[6,7]);assert.equal((await list(1)).length,7);
- const r=await as(3,()=>call('svc_booking_rounds_v268()'));assert.deepEqual([r.rounds.length,r.rounds[0].targets,r.rounds[0].can_book],[1,5,true]);
+ const r=await find(3,null);assert.deepEqual([r.rounds.length,r.rounds[0].free,r.items.length],[1,10,0]);
+ assert.deepEqual((await find(3,'20')).items.map(x=>x.pid),[4,5]);assert.equal((await find(3,'คน 6')).matched,0);
  await assert.rejects(book(3,6,'0811111111'),{code:'42501'});await assert.rejects(book(3,8,'0811111111'),{code:'42501'});
 });
 await check('one phone: two people of the same house, staff may approve more with a reason',async()=>{
@@ -80,6 +90,18 @@ await check('phones show only to the person who booked and to staff',async()=>{
  const own=await as(3,()=>call('svc_booking_list_v268(null)')),b3=own.find(x=>x.pid===3);
  assert.equal(own.find(x=>x.pid===1).phone,'0811111111');assert.equal(b3.phone,null);
  assert((await as(2,()=>call('svc_booking_list_v268(1)'))).find(x=>x.pid===3).phone);assert.equal((await as(4,()=>call('svc_booking_list_v268(null)'))).length,0);
+});
+await check('one step books several services; the phone counts people, over every round; all or nothing',async()=>{
+ await sync(round(11,{service_key:'hpv',eligible:[1,4],confirm:[]}));await sync(round(12,{service_key:'hepatitis',eligible:[1,4,6,7],confirm:[]}));
+ const o=await books(3,4,'0855555555',[11,12]);assert.deepEqual(o.map(x=>[x.round,x.status,x.free]),[[11,'booked',9],[12,'booked',9]]);
+ const p=(await find(3,'คน 4')).items[0].services;assert.deepEqual(p.map(x=>[x.round,x.status]).sort(),[[1,null],[11,'booked'],[12,'booked']]);
+ await books(3,1,'0811111111',[11]); // same person, same phone: still two people of house 10
+ await assert.rejects(book(4,6,'0855555555',12),/ต่างบ้าน/);
+ const n=async()=>(await db.query('select count(*)::int n from private.svc_bookings_v268')).rows[0].n,before=await n();
+ await assert.rejects(books(4,6,'0866666666',[12,11]),{code:'42501'});assert.equal(await n(),before);
+ for(const bad of [[],[12,12],[12,null],[99]])await assert.rejects(books(4,6,'0866666666',bad),{code:'22023'});
+ await set('service:hepatitis',0);await assert.rejects(book(4,6,'0866666666',12),/ปิดรับ/);assert.deepEqual((await find(3,'คน 4')).items[0].services.length,2);await set('service:hepatitis',1);
+ for(const id of [11,12])for(const b of await call('svc_booking_export_v268('+id+')'))await status(1,b.id,'cancelled');await sync(round(11,{service_key:'hpv',open:false}));await sync(round(12,{service_key:'hepatitis',open:false}));
 });
 await check('capacity, resend guards, one queue per service, closing',async()=>{
  await assert.rejects(sync(round(1,{capacity:3})),/CAPACITY/);await assert.rejects(sync(round(1,{service_date:day(9)})),/ROUND_HAS/);

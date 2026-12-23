@@ -1,3 +1,10 @@
+## Cloud v2.0.270 - 2026-12-23
+
+- Service booking now starts from the person: search, press book, enter the phone, then pick one or more services that person may have, and confirm once. Only services on offer are listed; no reason is given for the others.
+- Admins switch each service on or off for everyone, at once.
+- One phone serves at most two people of the same house, counted as people over every waiting booking instead of per round.
+- New functions `svc_booking_find_v270` and `svc_booking_book_v270` replace the round-first ones of v268.
+
 ## Cloud v2.0.269 - 2026-12-23
 
 - The booking permission page now calls the community leader group "ประธาน อสม." like the rest of the system, not "เจ้าหน้าที่". No permission or database change.
