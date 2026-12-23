@@ -1,0 +1,8 @@
+{
+  "name": "phc-thc-tests",
+  "private": true,
+  "description": "Test tools only. The site itself is static and needs no install.",
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.4"
+  }
+}

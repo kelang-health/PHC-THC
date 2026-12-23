@@ -1,8 +1,8 @@
 {
   "schema": 2,
   "hash_mode": "sha256_lf_normalized",
-  "latest_version": "20261221142452",
-  "migration_count": 324,
+  "latest_version": "20261223120334",
+  "migration_count": 330,
   "migrations": [
     {
       "version": "20260908121831",
@@ -1947,6 +1947,42 @@
       "name": "daily_presence_v246",
       "filename": "20261221142452_daily_presence_v246.sql",
       "sha256": "abc3fb8197c819e32a9e3a2861fbe7082b4c68f19f887f897742cb082f164003"
+    },
+    {
+      "version": "20261223043220",
+      "name": "admin_today_pending_houses_field_only",
+      "filename": "20261223043220_admin_today_pending_houses_field_only.sql",
+      "sha256": "8f794524159d7bb4a91f875101c5ba4659ecead1ecaaeed542185a1b4d6d476f"
+    },
+    {
+      "version": "20261223081824",
+      "name": "elderly9_observation_partial_index",
+      "filename": "20261223081824_elderly9_observation_partial_index.sql",
+      "sha256": "10c630a09631d102b0643d19c8525af4ff1ff4812aa80676b3a928ba79adb6ac"
+    },
+    {
+      "version": "20261223090653",
+      "name": "admin_waiting_member_requests_v2262",
+      "filename": "20261223090653_admin_waiting_member_requests_v2262.sql",
+      "sha256": "8b6c2eddc8ae285e0ea269428acbf435981216e141585679e408bb5d6bb62438"
+    },
+    {
+      "version": "20261223115204",
+      "name": "admin_ops_attention_v238",
+      "filename": "20261223115204_admin_ops_attention_v238.sql",
+      "sha256": "3523382e2748fd769589a8a731fe3cb61a6e1c30162d556cefdf1cd32182c658"
+    },
+    {
+      "version": "20261223115744",
+      "name": "admin_ops_trend_gps_system_v239",
+      "filename": "20261223115744_admin_ops_trend_gps_system_v239.sql",
+      "sha256": "fbe5d627436fedf2ec3584a3a54201ee1c441540be64b7585fbf20e8e43d1c70"
+    },
+    {
+      "version": "20261223120334",
+      "name": "field_progress_daily_v240",
+      "filename": "20261223120334_field_progress_daily_v240.sql",
+      "sha256": "288dc96e7a86c248013254c366be14b7dbc261f67e29c0120e92fe8e672b729a"
     }
   ]
 }

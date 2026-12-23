@@ -1,6 +1,6 @@
 -- Daily work totals for every community, copied from the finished field report, so the admin page can show each community's trend.
 -- About 68 small rows a day, kept 400 days. Totals only, no person data.
--- Rollback: select cron.unschedule('field-progress-0745-bangkok-v240'); restore admin_ops_extra_v239 from 20261223124500;
+-- Rollback: select cron.unschedule('field-progress-0745-bangkok-v240'); restore admin_ops_extra_v239 from 20261223115744;
 --  drop function private.capture_field_progress_v240(); drop table private.field_progress_daily_v240;
 create table private.field_progress_daily_v240(
   day_bkk date not null, scope_id text not null, task_type text not null,
