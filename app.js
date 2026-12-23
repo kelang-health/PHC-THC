@@ -1,7 +1,7 @@
-import {markVisit} from './daily-presence-v245.mjs?v=2.0.246';
+import {markVisit} from './daily-presence-v245.mjs?v=2.0.247';
 import {openChildList} from './child-list-v239.mjs?v=2.0.243';
 import {saveField} from './field-queue-v227.mjs?v=2.0.243';
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=2.0.246';
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=2.0.247';
 import { evaluateMental2Q, mental2QLabel } from './health-2q.mjs?v=1.8.28';
 import { getSharedSupabase, setSharedSession, setSharedProfile, clearSharedAuth, sharedCall, invalidateShared, ensureSharedSession, refreshSharedSession, isSharedAuthError } from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 
@@ -206,6 +206,8 @@ function configurePortalNav(role){
         }
         syncHealthTargetButtons();
         try{if(!healthLoaded)await loadHealthModule(!!intent);else if(!wasActive)await scheduleHealthPeopleLoad(260,intent?'nav-intent-v2058':'nav-settle-v2058');}catch(e){$('#health-person-body').innerHTML=`<tr><td colspan="5">${esc(e.messae)}</td></tr>`;}
+        // มาจากการ์ดงาน: พาไปที่รายชื่อเลย
+        if(intent&&portalView==='health'){const list=$('#health-person-body')?.closest('.table-wrap');if(list){list.style.scrollMarginTop='90px';requestAnimationFrame(()=>list.scrollIntoView({block:'start'}));}}
       }
     };
   });

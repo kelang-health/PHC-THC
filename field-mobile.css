@@ -36,3 +36,12 @@
 [data-care-diagnosed] .care60-special article strong{font-size:1.25rem}
 [data-care-diagnosed] .care60-special article p{margin:.3rem 0 0}
 [data-diagnosed-status]:empty{display:none}
+/* มือถือ: รายชื่อคัดกรองเป็นการ์ด ปุ่มงานไม่ถูกคอลัมน์ชื่อบัง */
+@media(max-width:700px){
+ #portal .health-table{min-width:0!important;width:100%}
+ #portal .health-table thead{display:none}
+ #portal .health-table :is(tbody,tr,td){display:block;width:auto;min-width:0}
+ #portal .health-table tr{border:1px solid #bdd2c6;border-radius:12px;padding:10px;margin-bottom:12px}
+ #portal .health-table td{position:static;border:0;padding:5px 4px;white-space:normal}
+ #portal .health-table .row-open{width:100%;min-height:52px}
+}

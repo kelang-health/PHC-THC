@@ -1,3 +1,8 @@
+## Cloud v2.0.247 - 2026-12-23
+
+- On phones, show each screening worklist row as a card so the action button is no longer hidden behind the sticky name column.
+- Opening a health task card from the overview now scrolls to the list of people.
+
 ## v2.0.242 - 2026-12-21
 
 - Display completed late child development follow-ups as green with a distinct timing label. Reporting and scoring are unchanged.
