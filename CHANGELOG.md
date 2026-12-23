@@ -1,3 +1,7 @@
+## Cloud v2.0.261 - 2026-12-23
+
+- Admins can open the member requests that were sent back for correction or are waiting for JHCIS: requester, community and days since it was sent, oldest first. Read only, loaded when opened.
+
 ## Cloud v2.0.260 - 2026-12-23
 
 - The admin member-request card counts only requests waiting for a decision, the same list it opens. Requests sent back for correction or waiting for JHCIS are shown on a separate line.

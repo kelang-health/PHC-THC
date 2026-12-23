@@ -1,5 +1,6 @@
-import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from './config.js?v=2.0.260';
+import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from './config.js?v=2.0.261';
 import {getSharedSupabase,getSharedProfile,sharedCall,invalidateShared,isPortalViewActive,bindPortalActivation} from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
+import {openWaitingRequests} from './member-waiting-v2261.mjs?v=2.0.261';
 import {queuePanel} from './field-queue-v227.mjs?v=2.0.242';
 // Aggregate sizes only. Never retain URLs, query strings, names or payloads.
 const traffic=Object.create(null);
@@ -39,7 +40,7 @@ document.addEventListener('phc:care-scope-changed',e=>{
 });
 function wipe(){
  for(const key of Object.keys(traffic))delete traffic[key];
- epoch++;owner=role=view=null;host.replaceChildren();document.querySelector('#overview-tabs .care60-scope')?.parentElement.replaceChildren();invalidateShared('today:');
+ epoch++;owner=role=view=null;host.replaceChildren();document.querySelector('#member-waiting')?.close();document.querySelector('#overview-tabs .care60-scope')?.parentElement.replaceChildren();invalidateShared('today:');
 }
 client.auth.onAuthStateChange((event,s)=>{
  if(event==='SIGNED_OUT'||event==='USER_UPDATED'||(owner&&owner!==s?.user?.id))wipe();
@@ -181,7 +182,7 @@ async function render(){
  if(simple)$('section').classList.add('simple');else $('section').classList.add('grouped');
  const key=admin?'today:admin:'+owner+':'+today():'report-snapshot:field:'+at.scope+':'+(at.pid??'');
  const childKey='today:child:'+at.scope+':'+(at.pid??'');
- $('.reload').onclick=()=>{invalidateShared(key);invalidateShared(childKey);if(admin)invalidateShared('admin-work-member-v2109');render()};
+ $('.reload').onclick=()=>{invalidateShared(key);invalidateShared(childKey);if(admin){invalidateShared('admin-work-member-v2109');invalidateShared('today:member-waiting:');}render()};
  $('.updated').textContent='กำลังอ่านยอดสรุป…';
  try{
   const {data:shared,error}=await sharedCall(key,()=>admin?client.rpc('admin_today_v227'):client.rpc('report_snapshot_v2033',{p_report_key:'field',p_scope:at.scope,p_owner_pid:at.pid}),admin?300000:60000);
@@ -206,7 +207,8 @@ async function render(){
     decorate(v.parentElement,key,n);v.parentElement.classList.add('lead');
    }
    if(none.length)doneLine(ask,'✓ ไม่มีคำขอ'+none.join('และ')+'ค้าง');
-   if(waiting){const e=document.createElement('p');e.className='waiting';e.textContent='คำขอสมาชิกที่ส่งกลับแก้ไขหรือรอลง JHCIS '+waiting.toLocaleString('en')+' คำขอ';ask.append(e);}
+   if(waiting){const e=document.createElement('button');e.type='button';e.className='waiting';e.textContent='ส่งกลับแก้ไขหรือรอลง JHCIS '+waiting.toLocaleString('en')+' คำขอ ›';
+    e.onclick=()=>openWaitingRequests(()=>sharedCall('today:member-waiting:'+owner,()=>client.rpc('admin_member_requests_with_submitter_v2090'),120000));ask.append(e);}
    for(const [k,label] of Object.entries(labels)){
     const n=data.stats?.[k]||0;if(!n){clear.push(label);continue;}
     decorate(tile(follow.querySelector('.tiles'),label,n,()=>go(k,true)).parentElement,k,n);

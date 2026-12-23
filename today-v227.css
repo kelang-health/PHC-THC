@@ -103,6 +103,18 @@ html[data-ov-tab=simple] #stats .care60-next button{min-height:60px;font-size:1.
 #prb-today .group .tiles{margin:8px 0}
 #prb-today .group .tiles:empty{display:none}
 #prb-today .tiles button.has-icon small{grid-column:1/-1;grid-row:3;font-size:.9rem;color:#466761}
-#prb-today .all-cases{background:transparent;border-color:transparent;padding:6px 2px;text-align:left;text-decoration:underline;font-weight:600}
+#prb-today :is(.all-cases,.waiting){background:transparent;border-color:transparent;padding:6px 2px;text-align:left;text-decoration:underline;font-weight:600}
 #stats .care60-section[hidden]{display:none!important}
 @media(min-width:901px){#stats .vhv-actions{max-width:520px}}
+#member-waiting{width:min(94vw,620px);max-width:none;max-height:88dvh;padding:0;border:0;border-radius:18px;background:#fff;color:#153c34;overflow:auto}
+#member-waiting::backdrop{background:#082f2db0}
+#member-waiting header{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;background:#fff;border-bottom:1px solid #d5e3df;font-size:1.1rem}
+#member-waiting button{font:inherit;min-height:48px;border:0;border-radius:12px;padding:8px 14px;background:#126854;color:#fff;cursor:pointer}
+#member-waiting .body{padding:12px 14px}
+#member-waiting p{margin:0 0 10px;color:#466761}
+#member-waiting label{display:grid;gap:4px;font-weight:700;margin-bottom:12px}
+#member-waiting label[hidden]{display:none}
+#member-waiting select{font:inherit;min-height:50px;width:100%;min-width:0}
+#member-waiting article{display:grid;gap:3px;padding:12px;margin-bottom:10px;border:1px solid #bddbd4;border-radius:14px;overflow-wrap:anywhere}
+#member-waiting article strong{font-size:1.08rem}
+#member-waiting article b{color:#804107}
