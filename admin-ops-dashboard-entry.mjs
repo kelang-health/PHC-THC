@@ -1,5 +1,6 @@
-import {mountAdminDashboard} from './admin-ops-dashboard.mjs?v=237';
+import {mountAdminDashboard} from './admin-ops-dashboard.mjs?v=238';
 import {getSharedSupabase} from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
+import {waitingRows} from './member-waiting-v2261.mjs?v=2.0.264';
 import {SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY} from './admin-ops-config-v234.mjs';
 const client = await getSharedSupabase(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 const denied=(status)=>Object.assign(new Error('Dashboard unavailable'),{status});
@@ -10,6 +11,8 @@ async function rpc(name,args){
  if(error) throw denied(error.code==='42501'?403:status);
  return data;
 }
+const roles={admin:'ผู้ดูแล',staff:'เจ้าหน้าที่',user:'อสม.'};
+let waiting=null;
 let back=null;
 try{back=sessionStorage.getItem('phc-ops-return');}catch{}
 const formatAt=v=>v&&!Number.isNaN(Date.parse(v))?new Intl.DateTimeFormat('th-TH',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Bangkok'}).format(new Date(v)):'ไม่ทราบ';
@@ -28,21 +31,30 @@ const api={
   const {community}=filter;
   const args=Object.freeze(dates(filter));
   const r=await rpc('admin_ops_summary_v234',{p_community:community});
-  let usage=null;
-  try{usage=await rpc('admin_ops_usage_v236',{...args,p_community:community});}
-  catch(e){if(e.status===401||e.status===403)throw e;}
-  return {...r,dateAvailable:true,activityRange:args,usage,login:{...r.login,active:usage?.active??null,success:usage?.success??null,workers:usage?.workers??null,failed:null},work:{...r.work,tasks:usage?.tasks??null},drilldowns:[...Object.keys(kinds),'work.due','work.partial','work.pending',...(usage?['login.active','login.success','login.workers']:[])]};
+  // Either may fail on its own; the rest of the page still shows.
+  const optional=p=>p.catch(e=>{if(e.status===401||e.status===403)throw e;return null;});
+  const [usage,attention]=await Promise.all([optional(rpc('admin_ops_usage_v236',{...args,p_community:community})),optional(rpc('admin_ops_attention_v238',{p_community:community}))]);
+  return {...r,dateAvailable:true,activityRange:args,usage,attention,login:{...r.login,active:usage?.active??null,success:usage?.success??null,workers:usage?.workers??null,failed:null},work:{...r.work,tasks:usage?.tasks??null},drilldowns:[...Object.keys(kinds),'work.due','work.partial','work.pending',...(attention?['requests.waiting','accounts.idle']:[]),...(usage?['login.active','login.success','login.workers']:[])]};
  },
  detail:async(filter)=>{
   const {kind,community,offset,limit,activityRange}=filter;
   if(kind.startsWith('login.')&&!activityRange)throw denied(400);
   if(kind==='login.active'||kind==='login.success'){
     const r=await rpc('admin_ops_login_accounts_v235',{...activityRange,p_community:community,p_offset:offset,p_limit:limit});
-    return {hasMore:r.hasMore,items:r.items.map(x=>({label:x.label,community:x.community,status:`${x.sessions} เซสชัน · เริ่มเซสชันล่าสุด ${formatAt(x.lastSeen)}`}))};
+    return {hasMore:r.hasMore,items:r.items.map(x=>({label:x.label,community:x.community,status:`เข้าระบบ ${x.sessions} ครั้ง · ล่าสุด ${formatAt(x.lastSeen)}`}))};
   }
   if(kind==='login.workers'){
     const r=await rpc('admin_ops_work_accounts_v236',{...activityRange,p_community:community,p_offset:offset,p_limit:limit});
-    return {hasMore:r.hasMore,items:r.items.map(x=>({label:x.label,community:x.community,status:`${x.events} เหตุการณ์งาน · บันทึกงานล่าสุด ${formatAt(x.lastWorkAt)}`}))};
+    return {hasMore:r.hasMore,items:r.items.map(x=>({label:x.label,community:x.community,status:`บันทึก ${x.events} รายการ · ล่าสุด ${formatAt(x.lastWorkAt)}`}))};
+  }
+  if(kind==='accounts.idle'){
+    const r=await rpc('admin_ops_review_accounts_v238',{p_community:community,p_offset:offset,p_limit:limit});
+    return {hasMore:r.hasMore,items:r.items.map(x=>({label:x.label,community:x.community,owner:roles[x.role]??x.role,status:x.lastSeen?'ใช้งานล่าสุด '+formatAt(x.lastSeen):'ไม่เคยเข้าระบบ'}))};
+  }
+  if(kind==='requests.waiting'){
+    if(offset===0||!waiting)waiting=waitingRows(await rpc('admin_waiting_member_requests_v2262',{}));
+    const rows=waiting.filter(x=>!community||x.community===filter.communityLabel);
+    return {hasMore:offset+limit<rows.length,items:rows.slice(offset,offset+limit).map(x=>({label:[x.name,x.house].filter(Boolean).join(' · '),community:x.community,owner:'ผู้แจ้ง '+x.requester,status:x.reason.label+(x.days==null?'':' · ส่งมาแล้ว '+x.days+' วัน')}))};
   }
   if(Object.hasOwn(kinds,kind)){
     const r=await rpc('admin_ops_houses_v234',{p_community:community,p_kind:kinds[kind],p_offset:offset,p_limit:limit});

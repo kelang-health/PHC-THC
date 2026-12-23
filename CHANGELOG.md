@@ -1,3 +1,8 @@
+## Cloud v2.0.264 - 2026-12-23
+
+- Admin operations page: a "needs attention today" list on top, results of the hourly security checks, accounts with no use for 30 days, and communities sorted by share completed. Work comes before sign-in statistics.
+- The 00:05 and 07:30 report rounds no longer show "no result" after later runs prune them. New read-only functions `admin_ops_attention_v238` and `admin_ops_review_accounts_v238`, admins only.
+
 ## Cloud v2.0.263 - 2026-12-23
 
 - Unfinished member requests whose birth date differs from JHCIS now say so. They were labelled "ready to link", but linking refuses them until the date is corrected.
