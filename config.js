@@ -8,11 +8,11 @@ if (typeof window !== 'undefined') {
       await initCommunityGIS1822(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
       const { initHouseRegistration } = await import('./community-house-registration-v1819.mjs?v=2.0.138-gps-permission&p=2178');
       await initHouseRegistration(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
-      const { initMyHousesMobile } = await import('./my-houses-mobile-v1820.mjs?v=2.0.265');
+      const { initMyHousesMobile } = await import('./my-houses-mobile-v1820.mjs?v=2.0.266');
       await initMyHousesMobile(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
       const { initMobileSpatialCards } = await import('./mobile-community-volunteer-cards-v1821.mjs?v=2.0.227');
       await initMobileSpatialCards(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
-      const { initCommunityWorkflow1822 } = await import('./community-workflow-v1822.mjs?v=2.0.265');
+      const { initCommunityWorkflow1822 } = await import('./community-workflow-v1822.mjs?v=2.0.266');
       await initCommunityWorkflow1822(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
       const { initMobileUIPolish1824 } = await import('./mobile-ui-polish-v1824.mjs?v=2.0.133-mobile-map-focus&p=2171');
       await initMobileUIPolish1824(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
@@ -22,7 +22,7 @@ if (typeof window !== 'undefined') {
       await initTrainingDashboardV2077(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
       const { initInteractionFeedback1827 } = await import('./interaction-feedback-v1827.mjs?v=1.8.28');
       await initInteractionFeedback1827();
-      const { initCareDashboard1860 } = await import('./care-dashboard-v1860.mjs?v=2.0.265');
+      const { initCareDashboard1860 } = await import('./care-dashboard-v1860.mjs?v=2.0.266');
       await initCareDashboard1860(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
       const { initSystemAboutNote1829 } = await import('./system-about-note-v1829.mjs?v=2.0.124&p=2124');
       initSystemAboutNote1829();
@@ -30,7 +30,7 @@ if (typeof window !== 'undefined') {
       await initCommunityHouseholdQuality1831(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
       const { initPHCFiveFeatures190 } = await import('./phc-five-features-v190.mjs?v=2.0.243');
       await initPHCFiveFeatures190(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
-      const { initFieldWorkReportingV200 } = await import('./field-work-reporting-v200.mjs?v=2.0.265');
+      const { initFieldWorkReportingV200 } = await import('./field-work-reporting-v200.mjs?v=2.0.266');
       await initFieldWorkReportingV200(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
       const { initCoordinateAuditV2132 } = await import('./coordinate-audit-v2132.mjs?v=2.0.133-mobile-map-focus&p=2171');
       await initCoordinateAuditV2132(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
@@ -45,4 +45,4 @@ if(typeof window!=="undefined") import("./house-registration-review-v2202.mjs?v=
 if(typeof window!=="undefined") import("./ncd-field-followup-v2203.mjs?v=2.0.227").then(m=>m.initNcdFieldFollowup2203(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY)).catch(()=>{});
 
 // House groups are isolated from health target calculations.
-if(typeof window!=="undefined") import("./house-groups-v2225.mjs?v=2.0.265").then(m=>m.initHouseGroupsV2225(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY)).catch(error=>{document.querySelector('[data-portal-panel="houses"]')?.removeAttribute('data-house-groups-mode');document.dispatchEvent(new CustomEvent('phc:portal-view-changed',{detail:{view:'houses'}}));console.error("House groups unavailable",error);});
+if(typeof window!=="undefined") import("./house-groups-v2225.mjs?v=2.0.266").then(m=>m.initHouseGroupsV2225(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY)).catch(error=>{document.querySelector('[data-portal-panel="houses"]')?.removeAttribute('data-house-groups-mode');document.dispatchEvent(new CustomEvent('phc:portal-view-changed',{detail:{view:'houses'}}));console.error("House groups unavailable",error);});

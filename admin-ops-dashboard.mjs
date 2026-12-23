@@ -94,17 +94,22 @@ export function attentionItems(m,now=new Date()){
 const signed=n=>n===0?"เท่าเดิม":(n>0?"+":"−")+num(Math.abs(n));
 // Compares the latest morning total with exact earlier days; a day without a record shows a dash.
 export function trendRows(rows){
- return [["ncd35","คัดกรอง NCD"],["elderly9","ผู้สูงอายุ 9 ด้าน"]].flatMap(([metric,label])=>{
+ return [["ncd35","คัดกรอง NCD"],["ncd","คัดกรอง NCD"],["elderly9","ผู้สูงอายุ 9 ด้าน"],["growth","น้ำหนัก/ส่วนสูง"],["child_development","พัฒนาการเด็ก"]].flatMap(([metric,label])=>{
   const of=back=>rows.find(x=>x.metric===metric&&x.back===back),now=of(0);if(!now)return [];
   const gap=back=>{const old=of(back);return old?signed(now.complete-old.complete):"–";},s=share(now);
   return [[label,num(now.complete),gap(1),gap(7),s==null?"–":percent.format(s)]];
  });
 }
-function renderWorkTrend(panel,extra,community){
- if(community){panel.append(el("p","แนวโน้มเทียบวันก่อนมีเฉพาะเมื่อเลือกทุกชุมชน","data-note"));return;}
- const rows=trendRows(extra?.trend??[]);if(!rows.length)return;
+// Community totals are kept since a known day; say when a full seven-day comparison starts.
+export function trendStart(progress){
+ const since=Date.parse(progress?.since??""),day=Date.parse(progress?.day??"");
+ return day-since<7*864e5?"เริ่มเก็บยอดแยกชุมชน "+localDay(progress.since)+" · เทียบครบ 7 วันได้ตั้งแต่ "+localDay(new Date(since+7*864e5).toISOString().slice(0,10)):"";
+}
+function renderWorkTrend(panel,extra){
+ const rows=trendRows(extra?.trend??[]),start=trendStart(extra?.progress);if(!rows.length)return;
  panel.append(dataTable("แนวโน้มงานที่เสร็จ",["ประเภทงาน","เสร็จ","เทียบเมื่อวาน","เทียบ 7 วันก่อน","% เสร็จ"],rows),
-  el("p","ยอดเช้าวันที่ "+localDay(extra.trend.find(x=>x.back===0).day)+" · ยอดลดลงได้เมื่อมีคนย้ายหรือพ้นเกณฑ์","data-note"));
+  el("p","ยอดประจำวันที่ "+localDay(extra.trend.find(x=>x.back===0).day)+" · ยอดลดลงได้เมื่อมีคนย้ายหรือพ้นเกณฑ์","data-note"));
+ if(start)panel.append(el("p",start,"data-note"));
 }
 function actionBox(title,note,onOpen){
  const box=el(onOpen?"button":"div",null,"todo mid"),text=el("span",null,"todo-text");text.append(el("strong",title));if(note)text.append(el("small",note));box.append(text);
@@ -193,8 +198,9 @@ export async function mountAdminDashboard(api,{demo=false,returnURL=null}={}){
    const allowed=k=>detailAllowed(m,k);$("attention").replaceChildren(renderAttention(m,allowed,open,renderedFilter));
    const groups=metricGroups.map(([name,color,base,metrics])=>{const panel=el("section",null,"panel"), cards=el("div",null,"cards");panel.append(el("h2",name),cards);
     for(const [key,label,icon] of metrics){const id=base+"."+key, active=detailAllowed(m,id);const card=el(active?"button":"div",null,"card");if(active){card.type="button";card.onclick=()=>open(id,label,renderedFilter);}card.style.setProperty("--card",color);const sym=el("span",icon,"icon");sym.setAttribute("aria-hidden","true");card.append(sym,el("span",label),el("strong",num(m[base]?.[key]),"value"));if(id==="work.complete"&&Number.isFinite(m.work?.complete)&&Number.isFinite(m.work?.target)&&m.work.target>0&&m.work.complete<=m.work.target){card.append(el("small",percent.format(m.work.complete/m.work.target)+" ของเป้าหมาย"));}cards.append(card);}
-    if(base==="login")renderUsage(panel,m.usage,renderedFilter.activityRange);if(base==="work"){renderTasks(panel,m.work?.tasks);renderWorkTrend(panel,m.extra,flt.community);}if(base==="houses")renderGps(panel,m.extra?.gps,allowed,open,renderedFilter);return panel;});$("sections").replaceChildren(groups[1],groups[2]);$("safety").replaceChildren(renderSafety(m,allowed,open,renderedFilter),groups[0]);
-   $("rows").replaceChildren(...byShare((m.rows??[]).map(r=>({...r,no_gps:m.extra?.gps?.rows?.[r.id]}))).map(r=>{const tr=el("tr"),s=share(r),rate=el("td",null,"rate"+(s!=null&&s<.8?" low":""));tr.append(el("th",r.label));tr.firstChild.scope="row";rate.append(el("strong",s==null?"–":percent.format(s)));if(s!=null){const bar=el("span",null,"rate-bar");bar.setAttribute("aria-hidden","true");bar.style.setProperty("--pct",s*100+"%");rate.append(bar);}tr.append(rate);for(const [key,k,label] of [["target","work.target","เป้าหมาย"],["complete","work.complete","เสร็จแล้ว"],["partial","work.partial","งานบางส่วน"],["due","work.due","ยังไม่เริ่ม"],["total","houses.total","บ้านทั้งหมด"],["linked","houses.linked","ผูก อสม."],["unlinked","houses.unlinked","ยังไม่ผูก อสม."],["check_registry","houses.check_registry","บ้านรอตรวจทะเบียน"],["no_gps","houses.no_gps","บ้านไม่มีพิกัด"]]){const td=el("td");if(detailAllowed(m,k)&&Number.isFinite(r[key])){const btn=el("button",num(r[key]));btn.type="button";btn.setAttribute("aria-label",r.label+" · "+label+" · "+num(r[key]));btn.onclick=()=>open(k,r.label+" · "+label,{...renderedFilter,community:r.id});td.append(btn);}else td.textContent=num(r[key]);tr.append(td);}return tr;}));
+    if(base==="login")renderUsage(panel,m.usage,renderedFilter.activityRange);if(base==="work"){renderTasks(panel,m.work?.tasks);renderWorkTrend(panel,m.extra);}if(base==="houses")renderGps(panel,m.extra?.gps,allowed,open,renderedFilter);return panel;});$("sections").replaceChildren(groups[1],groups[2]);$("safety").replaceChildren(renderSafety(m,allowed,open,renderedFilter),groups[0]);
+   const gains=m.extra?.progress?.rows??{},showGain=Object.keys(gains).length>0;$("gainHead").hidden=!showGain;
+   $("rows").replaceChildren(...byShare((m.rows??[]).map(r=>({...r,no_gps:m.extra?.gps?.rows?.[r.id]}))).map(r=>{const tr=el("tr"),s=share(r),rate=el("td",null,"rate"+(s!=null&&s<.8?" low":""));tr.append(el("th",r.label));tr.firstChild.scope="row";rate.append(el("strong",s==null?"–":percent.format(s)));if(s!=null){const bar=el("span",null,"rate-bar");bar.setAttribute("aria-hidden","true");bar.style.setProperty("--pct",s*100+"%");rate.append(bar);}tr.append(rate);if(showGain)tr.append(el("td",Number.isFinite(gains[r.id])?signed(gains[r.id]):"–"));for(const [key,k,label] of [["target","work.target","เป้าหมาย"],["complete","work.complete","เสร็จแล้ว"],["partial","work.partial","งานบางส่วน"],["due","work.due","ยังไม่เริ่ม"],["total","houses.total","บ้านทั้งหมด"],["linked","houses.linked","ผูก อสม."],["unlinked","houses.unlinked","ยังไม่ผูก อสม."],["check_registry","houses.check_registry","บ้านรอตรวจทะเบียน"],["no_gps","houses.no_gps","บ้านไม่มีพิกัด"]]){const td=el("td");if(detailAllowed(m,k)&&Number.isFinite(r[key])){const btn=el("button",num(r[key]));btn.type="button";btn.setAttribute("aria-label",r.label+" · "+label+" · "+num(r[key]));btn.onclick=()=>open(k,r.label+" · "+label,{...renderedFilter,community:r.id});td.append(btn);}else td.textContent=num(r[key]);tr.append(td);}return tr;}));
    const rounds=m.attention?.rounds??[];$("jobs").replaceChildren(...rounds.map(j=>el("li",j.label+" · "+roundState(j).text+(j.at?" · "+time(j.at):""))));if(!rounds.length)$("jobs").append(el("li","อ่านผลรอบรายงานไม่ได้"));
    const system=systemLines(m.extra?.system);$("jobs").append(...(system.length?system.map(x=>el("li",x.text,x.warn?"warn":null)):[el("li","อ่านขนาดฐานข้อมูลและการแจ้งเตือนไม่ได้")]));
    for(const ctl of [form.elements.days,form.elements.start,form.elements.end])ctl.disabled=m.dateAvailable!==true&&!demo;dash.hidden=false;notice.textContent=demo?"ต้นแบบ · ข้อมูลสมมติเท่านั้น":"ดูอย่างเดียว · เฉพาะ Admin";

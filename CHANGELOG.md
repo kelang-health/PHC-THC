@@ -1,3 +1,7 @@
+## Cloud v2.0.266 - 2026-12-23
+
+- Work totals are now kept every day at 07:45 for each community, so the admin operations page shows a trend for the chosen community and for all four kinds of work. The community table gains a seven-day change column once seven days are recorded.
+
 ## Cloud v2.0.265 - 2026-12-23
 
 - Admin operations page: completed work compared with yesterday and seven days ago, houses without coordinates with their list, and a system health section with database size and notification results. New read-only functions `admin_ops_extra_v239` and `admin_ops_houses_no_gps_v239`, admins only.
