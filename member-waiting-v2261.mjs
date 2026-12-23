@@ -1,16 +1,21 @@
 // Read-only list of member requests an admin has already handled but that are not finished:
 // sent back for correction, or approved and waiting for JHCIS. Loaded only when opened.
 const states={pending_jhcis_update:'รอยืนยันข้อมูลเดิมใน JHCIS',review_required:'ต้องตรวจเพิ่มเติม',pending_jhcis_create:'รอบันทึก/ยืนยันใน JHCIS'};
-// Reasons come from the last JHCIS check. 'ready' only needs the request linked to that person.
+// Reasons come from the last JHCIS check. For a person found there, the check keeps
+// 'review_required' when the birth date differs, so such a request cannot be linked yet even
+// though its note says ready.
 const reasons=[
+ ['birth','คนและบ้านตรง แต่วันเกิดไม่ตรงกับ JHCIS',/(?!)/],
  ['ready','มีแล้วใน JHCIS · พร้อมเชื่อม',/พร้อมเชื่อม/],
  ['other_house','พบคนเดิม แต่ทะเบียนอยู่คนละบ้าน',/คนละบ้าน/],
  ['house_check','พบคนเดิม แต่บ้านยังต้องตรวจ',/บ้านยังต้องตรวจ/],
  ['not_found','ยังไม่พบคนนี้ใน JHCIS',/ยังไม่พบ/]
 ];
-export function reasonOf(text){
+export function reasonOf(text,state){
  const note=String(text||'').trim(),hit=reasons.find(r=>r[2].test(note));
- return hit?{key:hit[0],label:hit[1]}:{key:'other',label:note||'ยังไม่มีผลตรวจกับ JHCIS'};
+ const birth=state==='review_required'&&['ready','other_house','house_check'].includes(hit?.[0]);
+ if(birth&&hit[0]==='ready')return {key:'birth',label:reasons[0][1]};
+ return hit?{key:hit[0],label:hit[1]+(birth?' และวันเกิดไม่ตรง':'')}:{key:'other',label:note||'ยังไม่มีผลตรวจกับ JHCIS'};
 }
 const reasonNames=[...reasons.map(r=>[r[0],r[1]]),['other','เหตุผลอื่น']];
 export function waitingRows(rows,now=Date.now()){
@@ -18,7 +23,7 @@ export function waitingRows(rows,now=Date.now()){
   const sent=Date.parse(r.created_at||'');
   return {name:r.full_name||'ไม่ระบุชื่อ',house:[r.house_no&&'บ้าน '+r.house_no,r.moo&&'หมู่ '+r.moo].filter(Boolean).join(' '),community:r.community||'ไม่ระบุชุมชน',
    requester:r.requester_name||'ไม่ระบุ',state:(r.status==='needs_correction'?'ส่งกลับแก้ไข':'อนุมัติแล้ว')+' · '+(states[r.jhcis_verification_status]||'ยังไม่จบ'),
-   reason:reasonOf(r.reason),checked:Date.parse(r.checked_at||''),
+   reason:reasonOf(r.reason,r.jhcis_verification_status),checked:Date.parse(r.checked_at||''),
    sent,days:Number.isFinite(sent)?Math.max(0,Math.floor((now-sent)/86400000)):null};
  }).sort((a,b)=>(a.sent||Infinity)-(b.sent||Infinity)); // oldest first
 }

@@ -1,3 +1,7 @@
+## Cloud v2.0.263 - 2026-12-23
+
+- Unfinished member requests whose birth date differs from JHCIS now say so. They were labelled "ready to link", but linking refuses them until the date is corrected.
+
 ## Cloud v2.0.262 - 2026-12-23
 
 - The list of unfinished member requests shows why each one is waiting, from the last JHCIS check, and can be filtered by reason. New read-only function `admin_waiting_member_requests_v2262`, admins only.
