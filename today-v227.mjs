@@ -1,4 +1,4 @@
-import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from './config.js?v=2.0.256';
+import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from './config.js?v=2.0.257';
 import {getSharedSupabase,getSharedProfile,sharedCall,invalidateShared,isPortalViewActive,bindPortalActivation} from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 import {queuePanel} from './field-queue-v227.mjs?v=2.0.242';
 // Aggregate sizes only. Never retain URLs, query strings, names or payloads.
@@ -151,16 +151,18 @@ async function render(){
  $('h2').textContent=admin?'ศูนย์ติดตามงาน':'งานที่ต้องทำ';
  if(simple)$('section').classList.add('simple');
  const key=admin?'today:admin:'+owner+':'+today():'report-snapshot:field:'+at.scope+':'+(at.pid??'');
- $('.reload').onclick=()=>{invalidateShared(key);render()};
+ const childKey='today:child:'+at.scope+':'+(at.pid??'');
+ $('.reload').onclick=()=>{invalidateShared(key);invalidateShared(childKey);render()};
  if(simple)$('.shortcuts').remove(); // same places as the bottom menu
  else for(const [name,view] of [['บ้านของฉัน','houses'],['งานสุขภาพ','health'],['ผลงาน','work']]){
   const b=document.createElement('button');b.textContent=name;b.type='button';b.onclick=()=>nav(view);$('.shortcuts').append(b);
  }
  $('.updated').textContent='กำลังอ่านยอดสรุป…';
  try{
-  const {data,error}=await sharedCall(key,()=>admin?client.rpc('admin_today_v227'):client.rpc('report_snapshot_v2033',{p_report_key:'field',p_scope:at.scope,p_owner_pid:at.pid}),admin?300000:60000);
+  const {data:shared,error}=await sharedCall(key,()=>admin?client.rpc('admin_today_v227'):client.rpc('report_snapshot_v2033',{p_report_key:'field',p_scope:at.scope,p_owner_pid:at.pid}),admin?300000:60000);
   if(id!==epoch||owner!==p.user_id)return;
-  if(error||!data)throw Error();
+  if(error||!shared)throw Error();
+  const data={...shared};
   if(admin){
    $('.scope').textContent='คำขอรอตรวจ · บ้าน '+data.pending_houses+' / สมาชิก '+data.pending_members+' · งานยังไม่ปิดรวมทุกรอบ ส่วนผลที่เคยพบเป็นไตรมาสปัจจุบัน · ผล NCD รวมระดับเสี่ยง เตือน และเร่งด่วน ไม่ใช่คนที่ยังไม่คัดกรอง';
    for(const [key,label,n] of [['houses','ตรวจคำขอบ้าน',data.pending_houses],['members','ตรวจคำขอสมาชิก',data.pending_members]]){
@@ -171,18 +173,24 @@ async function render(){
   }else{
    $('.scope').textContent=viewText[at.scope];
    const done=[];
+   // The dated snapshot misses child results saved since, and counts work done outside the
+   // quarter as open. Use the live count behind the child list, only when children are pending.
+   if((data.tasks||[]).some(x=>['growth','child_development'].includes(x.task_type)&&Number(x.due)+Number(x.partial)>0)){
+    const live=await sharedCall(childKey,()=>client.rpc('child_report_summary_v243',{p_scope:at.scope,p_owner_pid:at.pid}),60000).catch(()=>null);
+    if(id!==epoch||owner!==p.user_id)return;
+    if(!live?.error&&Array.isArray(live?.data))data.tasks=data.tasks.map(x=>({...x,...live.data.find(r=>r.task_type===x.task_type)}));
+   }
    for(const x of data.tasks||[]){
     if(!(Number(x.due)+Number(x.partial)>0)){if(Number(x.target)>0)done.push(x.task_label);continue;}
     const v=tile($('.tiles'),x.task_label,0,()=>{
      if(['ncd','elderly9'].includes(x.task_type)){
       window.PHCSetHealthIntentV2058?.({filter:x.task_type==='ncd'?'due':'elderly_due'});
       nav('health');
-     }else if(p.role==='staff'){
+     }else{
       // The dashboard's own list follows the chosen scope.
       const list=document.querySelector('#stats [data-child-task="'+CSS.escape(x.task_type)+'"]');
-      if(list)list.click();else nav('work');
+      if(list)list.click();else if(p.role==='staff')nav('work');else go(x.task_type,false);
      }
-     else go(x.task_type,false);
     });
     const left=Number(x.due)+Number(x.partial);
     v.textContent=left+' งาน ›';

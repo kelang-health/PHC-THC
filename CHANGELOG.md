@@ -1,3 +1,7 @@
+## Cloud v2.0.257 - 2026-12-23
+
+- Child work cards on the volunteer and staff overview use the live child summary, so they agree with the list they open. The hourly snapshot counted finished work as open.
+
 ## Cloud v2.0.256 - 2026-12-23
 
 - Staff overview uses the same single page as volunteers. The scope buttons sit at the top and now change the work cards as well as the follow-up counts; before, the cards always showed the staff member's own work.
