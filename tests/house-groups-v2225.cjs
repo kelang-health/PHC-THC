@@ -18,6 +18,7 @@ const css=fs.readFileSync(path.join(__dirname,'..','style.css'),'utf8');
     {id:'z',house_no:'251',moo:'3',community:'ชุมชนทดสอบ',house_group:'empty',target_count:0,type2_count:0,reason:'ไม่พบรายชื่อใน Cloud · ยังไม่ยืนยันการพักอาศัย'},
     {id:'s',house_no:'84',moo:'6',community:'จิตต์อารีย์',house_group:'special',target_count:0,type2_count:0,reason:'โรงเรียน · เก็บเฉพาะทะเบียนบ้าน'}];
    const mock={auth:{onAuthStateChange:f=>authCallback=f},async rpc(name,args){calls.push({name,args});
+    if(name==='assignment_summary_fast_v2058')return {data:{assigned_houses:16}};
     if(name==='house_groups_v2225')return fail?{error:{message:'network'}}:{data:fixture};
     if(name==='house_type2_notice_v2225')return {data:{house_no:args.p_house_id==='e'?'250':args.p_house_id==='z'?'251':'84',moo:'3',community:'ชุมชนทดสอบ',type2_count:args.p_house_id==='e'?4:0,can_view_names:testProfile.role!=='user'&&args.p_house_id==='e',school_house_only:args.p_house_id==='s'}};
     if(name==='house_type2_names_v2225'){if(delayNames)return new Promise(r=>resolveNames=()=>r({data:[{display_name:'LATE PRIVATE NAME'}]}));return {data:[{display_name:'ชื่อสมมติ <script>bad()</script>',jhcis_typelive:2,counted_as_target:false}]};}
@@ -50,6 +51,7 @@ const css=fs.readFileSync(path.join(__dirname,'..','style.css'),'utf8');
   }
   assert.equal(await page.locator('[data-hg-scope-note]').isVisible(),role==='staff');
   if(role==='staff')assert.ok((await page.locator('[data-hg-scope-note]').textContent()).includes('บ้านที่ผูกกับคุณโดยตรง'));
+  if(role==='staff')await page.waitForSelector('[data-hg-scope-note]:has-text("บ้านของคุณทั้งหมด 16 หลัง")');
   assert.equal(await page.locator('[data-hg-open]:visible').count(),30);
   assert.equal(await page.locator('.myh-search').isVisible(),false);
   assert.equal(await page.locator('[data-house-review-section]').isVisible(),false);
@@ -60,7 +62,8 @@ const css=fs.readFileSync(path.join(__dirname,'..','style.css'),'utf8');
   await page.click('[data-group="review"]');assert.equal(await page.locator('[data-hg-list] [data-hg-open]').count(),1);assert.equal(await page.locator('[data-myh-pending]').isVisible(),true);
   await page.click('[data-hg-open="r"]');assert.equal((await page.evaluate(()=>test.events.at(-1))).name,'phc:open-house-registration-review');
   await page.click('[data-group="empty"]');assert.equal(await page.locator('[data-myh-pending]').isVisible(),false);
-  assert.equal(await page.locator('[data-hg-scope-note]').isVisible(),false);
+  assert.equal(await page.locator('[data-hg-scope-note]').isVisible(),role==='staff');
+  if(role==='staff')assert.ok((await page.locator('[data-hg-scope-note]').textContent()).includes('นับทั้งชุมชน'));
   await page.fill('[data-hg-search]','250');assert.equal(await page.locator('[data-hg-list] [data-hg-open]').count(),1);
   await page.click('[data-hg-open="e"]');await page.waitForSelector('[data-hg-notice]:has-text("4 คน")');
   assert.equal(await page.evaluate(()=>test.calls.filter(c=>c.name.includes('names')).length),0,'no prefetch names');

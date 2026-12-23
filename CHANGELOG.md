@@ -1,3 +1,8 @@
+## Cloud v2.0.248 - 2026-12-23
+
+- Staff house menu: each tab says whether it counts own houses or the whole community, and shows the total own houses.
+- Staff community page: the coordinate progress title now says it counts field-verified coordinates.
+
 ## Cloud v2.0.247 - 2026-12-23
 
 - On phones, show each screening worklist row as a card so the action button is no longer hidden behind the sticky name column.
