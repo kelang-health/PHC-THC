@@ -1,3 +1,7 @@
+## Cloud v2.0.249 - 2026-12-23
+
+- Fix unreadable scope label on the selected house menu tab.
+
 ## Cloud v2.0.248 - 2026-12-23
 
 - Staff house menu: each tab says whether it counts own houses or the whole community, and shows the total own houses.
