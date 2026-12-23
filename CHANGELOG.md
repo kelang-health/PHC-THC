@@ -1,3 +1,7 @@
+## Cloud v2.0.250 - 2026-12-23
+
+- Make the selected house tab scope label white; the 2.0.249 rule was overridden by the portal muted-text colour.
+
 ## Cloud v2.0.249 - 2026-12-23
 
 - Fix unreadable scope label on the selected house menu tab.
