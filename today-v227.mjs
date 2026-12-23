@@ -1,4 +1,4 @@
-import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from './config.js?v=2.0.259';
+import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from './config.js?v=2.0.260';
 import {getSharedSupabase,getSharedProfile,sharedCall,invalidateShared,isPortalViewActive,bindPortalActivation} from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 import {queuePanel} from './field-queue-v227.mjs?v=2.0.242';
 // Aggregate sizes only. Never retain URLs, query strings, names or payloads.
@@ -181,7 +181,7 @@ async function render(){
  if(simple)$('section').classList.add('simple');else $('section').classList.add('grouped');
  const key=admin?'today:admin:'+owner+':'+today():'report-snapshot:field:'+at.scope+':'+(at.pid??'');
  const childKey='today:child:'+at.scope+':'+(at.pid??'');
- $('.reload').onclick=()=>{invalidateShared(key);invalidateShared(childKey);render()};
+ $('.reload').onclick=()=>{invalidateShared(key);invalidateShared(childKey);if(admin)invalidateShared('admin-work-member-v2109');render()};
  $('.updated').textContent='กำลังอ่านยอดสรุป…';
  try{
   const {data:shared,error}=await sharedCall(key,()=>admin?client.rpc('admin_today_v227'):client.rpc('report_snapshot_v2033',{p_report_key:'field',p_scope:at.scope,p_owner_pid:at.pid}),admin?300000:60000);
@@ -189,6 +189,13 @@ async function render(){
   if(error||!shared)throw Error();
   const data={...shared};
   if(admin){
+   // pending_members also counts requests sent back for correction. Only the list the card
+   // opens needs a decision, so count that list (same cache key as the work page).
+   const queue=await sharedCall('admin-work-member-v2109',()=>client.rpc('admin_pending_member_requests_v2109'),120000).catch(()=>null);
+   if(id!==epoch||owner!==p.user_id)return;
+   const open=Number(data.pending_members)||0,known=!queue?.error&&Array.isArray(queue?.data);
+   if(known)data.pending_members=queue.data.length;
+   const waiting=known?Math.max(0,open-queue.data.length):0;
    $('.scope').remove();
    const ask=group('ask','รออนุมัติ'),todo=group('todo','ยังไม่ได้ทำ'),follow=group('follow','ผลที่ต้องติดตาม','งานที่ยังไม่ปิดนับทุกช่วงเวลา · ผลอื่นนับเฉพาะไตรมาสนี้');
    todo.hidden=true;$('.tiles').replaceWith(ask,todo,follow);
@@ -199,6 +206,7 @@ async function render(){
     decorate(v.parentElement,key,n);v.parentElement.classList.add('lead');
    }
    if(none.length)doneLine(ask,'✓ ไม่มีคำขอ'+none.join('และ')+'ค้าง');
+   if(waiting){const e=document.createElement('p');e.className='waiting';e.textContent='คำขอสมาชิกที่ส่งกลับแก้ไขหรือรอลง JHCIS '+waiting.toLocaleString('en')+' คำขอ';ask.append(e);}
    for(const [k,label] of Object.entries(labels)){
     const n=data.stats?.[k]||0;if(!n){clear.push(label);continue;}
     decorate(tile(follow.querySelector('.tiles'),label,n,()=>go(k,true)).parentElement,k,n);

@@ -1,3 +1,7 @@
+## Cloud v2.0.260 - 2026-12-23
+
+- The admin member-request card counts only requests waiting for a decision, the same list it opens. Requests sent back for correction or waiting for JHCIS are shown on a separate line.
+
 ## Cloud v2.0.259 - 2026-12-23
 
 - Admin "งานวันนี้" tab is in three groups: waiting for approval, not done yet, and results to follow up. Zero counts shrink to one line, and the shortcuts, colour legend and long notes are gone. No extra requests.
