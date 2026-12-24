@@ -1,3 +1,9 @@
+## Cloud v2.0.273 - 2026-12-24
+
+- PM2.5 card at the top of the overview for ต.พระบาท: level by word, face and colour, one line of advice, and the five Thai levels on tap.
+- The phone reads the Pollution Control Department station in พระบาท directly, with the GISTDA estimate as fallback. Data older than 3 hours is not shown. No Supabase traffic and no database change.
+- The content security policy now allows those two addresses.
+
 ## Cloud v2.0.272 - 2026-12-23
 
 - Appointments sent from Local appear to the volunteer with date, time, place and a call button; the answer (coming, wants another day, not reached) is recorded.

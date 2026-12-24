@@ -39,11 +39,11 @@
  #portal:has(>#overview-tabs:not([hidden]))>#prb-today{grid-row:3}
  #portal:has(>#overview-tabs:not([hidden]))>#stats[data-portal-panel="overview"]{grid-row:4}
  #portal>.privacy-note{grid-column:2}
- #portal>#service-booking{grid-column:2;grid-row:3}
- #portal:has(>#service-booking:not([hidden])>#svc-entry){grid-template-rows:auto auto auto auto 1fr}
- #portal:has(>#service-booking:not([hidden])>#svc-entry)>.portal-nav{grid-row:2 / span 4}
- #portal:has(>#service-booking:not([hidden])>#svc-entry)>#prb-today{grid-row:4}
- #portal:has(>#service-booking:not([hidden])>#svc-entry)>#stats[data-portal-panel="overview"]{grid-row:5}
+ #portal>#overview-top{grid-column:2;grid-row:3}
+ #portal:has(>#overview-top:not([hidden])>#service-booking>*){grid-template-rows:auto auto auto auto 1fr}
+ #portal:has(>#overview-top:not([hidden])>#service-booking>*)>.portal-nav{grid-row:2 / span 4}
+ #portal:has(>#overview-top:not([hidden])>#service-booking>*)>#prb-today{grid-row:4}
+ #portal:has(>#overview-top:not([hidden])>#service-booking>*)>#stats[data-portal-panel="overview"]{grid-row:5}
  #service-booking>#svc-entry{margin:0 0 12px}
  #portal>#prb-today{margin-top:0;grid-template-columns:minmax(0,1fr)}
 }
