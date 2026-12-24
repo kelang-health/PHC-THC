@@ -1,3 +1,9 @@
+## Cloud v2.0.276 - 2026-12-24
+
+- Fixed: opening a person who was already screened said they still needed screening, or offered the elderly 9-domain check again. The form now reads the real status and shows the date and the measured values; screening again is a separate button that asks first.
+- Health page: the at-risk buttons show how many follow-ups are open. The elderly number comes from the summary already loaded; the blood pressure and sugar number asks for the total only, without names.
+- Volunteers and community leaders see plain Thai words, Thai dates and quarters in the screening and follow-up windows. Admins keep the clinical short forms. No database change.
+
 ## Cloud v2.0.275 - 2026-12-24
 
 - Health page for volunteers and community leaders: choose one of four jobs with the number of people left, then see its list (not done, done, all) with plain Thai words. An empty list says why and offers the whole community or a search of everyone. Admins keep the previous page.

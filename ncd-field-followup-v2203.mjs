@@ -1,3 +1,4 @@
+import {plain,plainDom,simpleRole} from './plain-words-v276.mjs?v=2.0.276';
 import {saveField} from './field-queue-v227.mjs?v=2.0.227';
 import {getSharedSupabase,getSharedProfile,sharedCall,invalidateShared,bindPortalActivation} from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -27,6 +28,7 @@ async function loadPage(client,kind,search,offset){
 }
 function render(root,items){
   root.querySelector('[data-nf-list]').innerHTML=items.map(r=>`<article class="nf-card ${complete(r)?'done':''}"><strong>${esc(r.display_name)} · ${r.kind==='bp'?'Home BP':'DTX ซ้ำ'}</strong><small>บ้าน ${esc(r.house_no)} · ${esc(r.community)} · คัดกรอง ${esc(r.screened_on)}${r.due_on?` · ครบกำหนด ${esc(r.due_on)}`:''}</small><small>ค่าเดิม ${r.kind==='bp'?esc(r.sbp)+'/'+esc(r.dbp):esc(r.glucose_mg_dl)+' mg/dL · '+(r.glucose_type==='fasting'?'อดอาหาร':'ไม่อดอาหาร')}</small><p>${esc(caseState(r))}</p><button data-nf-open="${esc(r.source_screen_id)}:${r.kind}">บันทึก / ดูประวัติ</button></article>`).join('')||'<p>ไม่มีรายการตามตัวกรองนี้</p>';
+  plainDom(root);
 }
 const historyByClient=new WeakMap();
 function dailyHistory(client){
@@ -50,6 +52,8 @@ async function mount(parent,client){
   root.className='nf-wrap';
   root.dataset.nfRoot='';
   root.innerHTML=`<h3>ติดตามกลุ่มเสี่ยง</h3><p>รายชื่อ «ยังอยู่ในกำหนด» จาก J-Report (NCDSCREEN บนฐานสำรอง JHCIS): ยังไม่พบผลตรวจติดตามที่เข้าเกณฑ์ และยังไม่พ้นกำหนด</p><div class="nf-row"><button data-nf-filter="all" aria-pressed="true">ทั้งหมด</button><button data-nf-filter="bp" aria-pressed="false">ความดัน (Home BP)</button><button data-nf-filter="dtx" aria-pressed="false">เบาหวาน (DTX ซ้ำหลังอดอาหาร)</button><button data-nf-staff>ส่วนเจ้าหน้าที่/FPG</button><button data-nf-refresh>↻ อัปเดต</button></div><p data-nf-staff-note hidden>คิวเบาหวานใช้ DTX ปลายนิ้วหลังอดอาหารจาก J-Report ตั้งแต่ 126 mg/dL เมื่อชุมชนบันทึกผลซ้ำ เจ้าหน้าที่ตรวจทานและพิจารณาตรวจ FPG ที่หน่วยบริการ · ผลติดตามภาคสนามใช้ประกอบการตรวจยืนยันของเจ้าหน้าที่</p><label>ค้นชื่อ / บ้าน / ชุมชน<input type="search" data-nf-search maxlength="160"></label><p data-nf-count role="status">กำลังอ่านข้อมูล…</p><p data-nf-detail-error role="alert" class="nf-error"></p><div data-nf-list></div><div class="nf-row" data-nf-pages hidden><button data-nf-prev>หน้าก่อน</button><button data-nf-next>หน้าถัดไป</button></div>`;
+  if(simpleRole()&&window.__PHC_SHARED_RUNTIME_V2035__.profile.role==='user')root.querySelector('[data-nf-staff]').hidden=true;
+  plainDom(root);
   parent.append(root);
   const get=selector=>root.querySelector(selector);
   const count=get('[data-nf-count]'),list=get('[data-nf-list]'),pages=get('[data-nf-pages]');
@@ -144,7 +148,7 @@ async function mount(parent,client){
         row.bp_days_consecutive=bpProgress(measurements).consecutive;
         const card=button.closest('.nf-card');
         card.classList.toggle('done',complete(row));
-        card.querySelector('p').textContent=caseState(row);
+        card.querySelector('p').textContent=plain(caseState(row));
         let receipt=card.querySelector('.field-save-receipt');
         if(!receipt){
           receipt=document.createElement('div');
@@ -166,6 +170,7 @@ async function mount(parent,client){
 }
 function open(r,client,onSaved){if(!r)return;document.querySelector('.nf-entry-overlay')?.remove();const overlay=document.createElement('div');overlay.className='nf-overlay nf-entry-overlay';const bp=r.kind==='bp';let requestId=crypto.randomUUID(),saving=false,warningKey='';
  overlay.innerHTML=`<section class="nf-dialog" role="dialog" aria-modal="true" aria-label="บันทึกติดตาม NCD"><button type="button" data-nf-close style="float:right">ปิด</button><h3>${esc(r.display_name)} · ${bp?'Home BP':'DTX ซ้ำ'}</h3><p>${esc(caseState(r))}</p><small>ค่าเดิม ${bp?esc(r.sbp)+'/'+esc(r.dbp):esc(r.glucose_mg_dl)+' mg/dL'} · ${esc(r.screened_on)} · ช่องใหม่ไม่เติมผลเดิม</small><form><label>วันที่วัดจริง<input name="day" type="date" value="${today()}" min="${new Date(Date.parse(r.screened_on+'T00:00:00Z')+86400000).toISOString().slice(0,10)}" max="${today()}" required></label>${bp?`<div class="nf-row"><label><input type="radio" name="period" value="morning" required> เช้า</label><label><input type="radio" name="period" value="evening"> เย็น</label></div><p data-nf-slot>เลือกช่วงวัด · ครั้งที่ 1 และ 2 กรอกทีละครั้ง</p><div class="nf-grid"><label>ความดันบน<input name="sbp" type="number" min="70" max="260" required inputmode="numeric"></label><label>ความดันล่าง<input name="dbp" type="number" min="40" max="180" required inputmode="numeric"></label></div><label>ชีพจร ครั้ง/นาที<input name="pulse" type="number" min="20" max="250" required inputmode="numeric"></label>`:`<label>DTX mg/dL<input name="dtx" type="number" min="20" max="700" required inputmode="numeric"></label><div class="nf-row"><label><input type="checkbox" name="fasting" value="yes" required> ยืนยันว่าอดอาหารมากกว่า 8 ชั่วโมง</label></div><small>บันทึกค่า DTX ที่วัดจริงเพื่อให้เจ้าหน้าที่พิจารณา FPG</small>`}<p class="nf-warn" data-nf-warning hidden></p><p class="nf-error" data-nf-error role="alert"></p><div class="nf-actions"><div class="nf-entry-buttons"><button type="submit" class="nf-primary">ตรวจทานผล</button><button type="button" class="nf-diagnosis-button" data-nf-diagnosis-toggle aria-expanded="false" aria-controls="nf-diagnosis-form">แจ้งป่วยแล้ว</button></div></div></form><section data-nf-review hidden><h4>ตรวจทานก่อนยืนยัน</h4><p data-nf-review-values></p><label><input type="checkbox" data-nf-confirm> ตรวจเทียบกับผลที่วัดจริงแล้ว</label><p class="nf-error" data-nf-review-error role="alert"></p><div class="nf-row"><button type="button" data-nf-edit>กลับไปแก้ไข</button><button type="button" class="nf-primary" data-nf-save disabled>ยืนยันและบันทึก</button></div></section><form id="nf-diagnosis-form" data-nf-diagnosis hidden><label>รักษาที่ไหน<input name="site" maxlength="200" required></label><button type="submit">บันทึกว่าป่วยแล้วและปิดงาน</button><p class="nf-error" role="alert"></p></form><details class="nf-history"><summary>ประวัติภาคสนาม (${r.measurements.length} ครั้ง)</summary>${r.measurements.map(m=>`<p>${esc(m.measured_on)} · ${bp?(m.period==='morning'?'เช้า':'เย็น')+' ครั้งที่ '+esc(m.sequence)+' · '+esc(m.sbp)+'/'+esc(m.dbp)+' · ชีพจร '+esc(m.pulse):'DTX '+esc(m.dtx)+' · '+(m.fasting?'งดอาหาร':'ไม่งดอาหาร')}</p>`).join('')||'<p>ยังไม่มีผลติดตาม</p>'}</details></section>`;document.body.append(overlay);
+ plainDom(overlay);
  const diagnosis=overlay.querySelector('[data-nf-diagnosis]');
  const diagnosisToggle=overlay.querySelector('[data-nf-diagnosis-toggle]');
  diagnosisToggle.onclick=()=>{

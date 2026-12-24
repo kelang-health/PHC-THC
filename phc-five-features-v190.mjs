@@ -1,4 +1,5 @@
-import {needsDevelopment} from './child-list-v239.mjs?v=2.0.242';
+import {plain,plainDom,simpleRole} from './plain-words-v276.mjs?v=2.0.276';
+import {needsDevelopment} from './child-list-v239.mjs?v=2.0.276';
 import {saveField} from './field-queue-v227.mjs?v=2.0.242';
 import { getSharedSupabase, getSharedProfile, sharedCall, invalidateShared, bindPortalActivation, isPortalViewActive } from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 const VERSION=document.querySelector('meta[name="phc-release"]')?.content||'2.0.59';
@@ -106,7 +107,7 @@ async function copyTextV202(value){
 
 function openModal(title,subtitle=''){closeModal();const o=document.createElement('div');o.className='phc190-overlay';o.innerHTML=`<section class="phc190-modal" role="dialog" aria-modal="true"><div class="phc190-head"><div><small>PRB-PHC · v${VERSION}</small><h2>${esc(title)}</h2>${subtitle?`<div class="phc190-note">${esc(subtitle)}</div>`:''}</div><button class="phc190-close" type="button" aria-label="ปิด">×</button></div><div data-phc190-body></div></section>`;document.body.appendChild(o);document.body.style.overflow='hidden';o.querySelector('.phc190-close').onclick=closeModal;o.addEventListener('click',e=>{if(e.target===o)closeModal()});activeOverlay=o;return $('[data-phc190-body]',o)}
 function closeModal(){if(activeOverlay){const back=activeOverlay.childBack;activeOverlay.remove();activeOverlay=null;back?.()}document.body.style.overflow=''}
-function showPhcToast(message,tone='success',duration=1800){document.querySelector('.phc190-toast')?.remove();if(toastTimer){clearTimeout(toastTimer);toastTimer=null}const t=document.createElement('div');t.className=`phc190-toast ${tone==='warn'?'warn':''}`;t.setAttribute('role','status');t.setAttribute('aria-live','polite');t.innerHTML=`<span>${esc(message)}</span><button type="button">ปิด</button>`;document.body.appendChild(t);const close=()=>{if(t.isConnected)t.remove();if(toastTimer){clearTimeout(toastTimer);toastTimer=null}};t.querySelector('button').onclick=close;toastTimer=setTimeout(close,duration)}
+function showPhcToast(message,tone='success',duration=1800){document.querySelector('.phc190-toast')?.remove();if(toastTimer){clearTimeout(toastTimer);toastTimer=null}const t=document.createElement('div');t.className=`phc190-toast ${tone==='warn'?'warn':''}`;t.setAttribute('role','status');t.setAttribute('aria-live','polite');t.innerHTML=`<span>${esc(plain(message))}</span><button type="button">ปิด</button>`;document.body.appendChild(t);const close=()=>{if(t.isConnected)t.remove();if(toastTimer){clearTimeout(toastTimer);toastTimer=null}};t.querySelector('button').onclick=close;toastTimer=setTimeout(close,duration)}
 
 async function loadProfile(){return getSharedProfile(supabase);}
 
@@ -369,7 +370,7 @@ async function reviewRequest(id,decision,note='',linkPcucode=null,linkPid=null){
     await renderAdminMemberQueue();
   }catch(e){alert(friendlyError(e))}
 }
-function openExistingNcd(personName,pcucode,pid){closeModal();window.PHCSetHealthIntentV2058?.({filter:'all',stage:'',assignment:'all',search:personName||''});document.querySelector('[data-portal-view="health"]')?.click();setTimeout(()=>{if(window.PHCOpenLegacyNcd190?.(pcucode,pid)){document.querySelector('#ncd-screen-card')?.scrollIntoView({behavior:'smooth',block:'start'});return}const names=[...document.querySelectorAll('.health-person-name')];const b=names.find(x=>x.textContent.trim()===(personName||'').trim());if(b)window.PHCOpenLegacyNcd190?.(pcucode,pid)},900)}
+function openExistingNcd(personName,pcucode,pid){closeModal();if(isPortalViewActive('health')&&window.PHCOpenLegacyNcd190?.(pcucode,pid))return;window.PHCSetHealthIntentV2058?.({filter:'all',stage:'',assignment:'all',search:personName||''});document.querySelector('[data-portal-view="health"]')?.click();setTimeout(()=>{if(window.PHCOpenLegacyNcd190?.(pcucode,pid)){document.querySelector('#ncd-screen-card')?.scrollIntoView({behavior:'smooth',block:'start'});return}const names=[...document.querySelectorAll('.health-person-name')];const b=names.find(x=>x.textContent.trim()===(personName||'').trim());if(b)window.PHCOpenLegacyNcd190?.(pcucode,pid)},900)}
 
 const SCREENING_ROUTES_V2023=new Set(['child_0_5','school_6_14','youth_15_34','ncd_35_59','elderly_60_plus']);
 function normalizeScreeningSeedV2023(seed,pcucode,pid,personName=''){
@@ -433,7 +434,7 @@ async function ensureScreeningSessionV2023(s){
   return s._sessionPromise;
 }
 async function openAgeScreening(pcucode,pid,personName='',seed=null,flow=null,back=null){
-  const body=openModal('คัดกรองตามช่วงวัย','ระบบเตรียมกลุ่มอายุและแบบคัดกรองไว้ล่วงหน้า เพื่อเปิดใช้งานภาคสนามได้เร็วขึ้น');
+  const body=openModal('คัดกรองตามช่วงวัย',simpleRole()?'':'ระบบเตรียมกลุ่มอายุและแบบคัดกรองไว้ล่วงหน้า เพื่อเปิดใช้งานภาคสนามได้เร็วขึ้น');
   if(back)body.closest('.phc190-overlay').childBack=back;
   const prepared=normalizeScreeningSeedV2023(seed,pcucode,pid,personName);
   if(prepared){await renderScreenRoute(body,prepared,personName||prepared.display_name);return}
@@ -459,8 +460,29 @@ async function childRouteEnabledV2137(){
   if(error)throw error;
   return Boolean(data?.enabled);
 }
+// What was measured, for people already screened this fiscal year.
+async function ncdDoneHtml(s){
+  const head=n=>`<p>🟢 ตรวจแล้วปีงบนี้${n?.screened_on?' · วันที่ '+esc(fmt(n.screened_on)):''}</p>`;
+  try{
+    const {data:n,error}=await supabase.from('health_ncd_history').select('screened_on,sbp,dbp,glucose_mg_dl,weight_kg,waist_cm').eq('source_pcucode',s.source_pcucode).eq('source_pid',Number(s.source_pid)).order('screened_on',{ascending:false}).order('recorded_at',{ascending:false}).limit(1).maybeSingle();
+    if(error||!n)return head();
+    const rows=[['ความดัน',n.sbp&&n.dbp?`${n.sbp}/${n.dbp}`:''],['น้ำตาล',n.glucose_mg_dl?`${n.glucose_mg_dl} mg/dL`:''],['น้ำหนัก',n.weight_kg?`${n.weight_kg} กก.`:''],['รอบเอว',n.waist_cm?`${n.waist_cm} ซม.`:'']].filter(x=>x[1]);
+    return head(n)+(rows.length?`<div class="phc190-note" data-ncd-values>${rows.map(([k,v])=>`${k} <strong>${esc(v)}</strong>`).join('<br>')}</div>`:'');
+  }catch{return head()}
+}
+const repeatNcdHtml='<button type="button" class="phc190-secondary" data-repeat-ncd>ตรวจเบาหวาน ความดันซ้ำ</button>';
+const bindRepeatNcd=(root,s,personName)=>root.querySelector('[data-repeat-ncd]')?.addEventListener('click',()=>openExistingNcd(personName,s.source_pcucode,s.source_pid));
+function ageTextV276(s){
+  if(!simpleRole())return `${s.age_years} ปี (${s.age_months} เดือน)`;
+  const m=Number(s.age_months);
+  return m<72?`${Math.floor(m/12)} ปี ${m%12} เดือน`:`${s.age_years} ปี`;
+}
 async function renderScreenRoute(body,s,personName,flow){
-  body.innerHTML=`<div class="phc190-progress">${esc(personName)} · อายุ ${s.age_years} ปี (${s.age_months} เดือน)<br>${esc(s.route_label)}</div>${testResetBannerV208(s)}<div class="phc190-route" data-route></div>`;
+  await renderScreenRouteV276(body,s,personName,flow);
+  plainDom(body);
+}
+async function renderScreenRouteV276(body,s,personName,flow){
+  body.innerHTML=`<div class="phc190-progress">${esc(personName)} · อายุ ${ageTextV276(s)}<br>${esc(plain(s.route_label))}</div>${testResetBannerV208(s)}<div class="phc190-route" data-route></div>`;
   await bindTestResetV208(body,s,personName);
   const root=$('[data-route]',body);
   if(s.route==='child_0_5'){
@@ -488,8 +510,9 @@ async function renderScreenRoute(body,s,personName,flow){
     const noTarget=s.ncd_status==='not_required'||(!s.dm_target&&!s.ht_target);
     root.innerHTML=noTarget
       ? `<div class="phc190-step"><h3>NCD Screening</h3><p>🟢 ${esc(ncdRequirementTextV2117(s))}</p><div class="phc190-note">ยังคงอยู่ในฐานประชากร type 1+3 แต่ไม่สร้างงานคัดกรองโรคที่ได้รับการวินิจฉัยแล้ว</div></div>`
-      : `<div class="phc190-step"><h3>NCD Screening</h3><p>${s.ncd_status==='complete'?'🟢 บันทึก NCD วันนี้แล้ว':'🟡 '+esc(ncdRequirementTextV2117(s))}</p>${s.ncd_status==='complete'?'':`<button class="phc190-primary" data-open-ncd>${esc(ncdActionLabelV2117(s))}</button>`}</div>`;
+      : `<div class="phc190-step"><h3>NCD Screening</h3>${s.ncd_status==='complete'?await ncdDoneHtml(s)+repeatNcdHtml:`<p>🟡 ${esc(ncdRequirementTextV2117(s))}</p>`}${s.ncd_status==='complete'?'':`<button class="phc190-primary" data-open-ncd>${esc(ncdActionLabelV2117(s))}</button>`}</div>`;
     root.querySelector('[data-open-ncd]')?.addEventListener('click',()=>openExistingNcd(personName,s.source_pcucode,s.source_pid));
+    bindRepeatNcd(root,s,personName);
   }else{await renderElderlyRoute(root,s,personName)}
 }
 
@@ -756,6 +779,10 @@ async function loadElderlyBasicHealthV2140(root,s){
   form.querySelectorAll('input[type="number"]').forEach(input=>input.addEventListener('input',()=>{delete form.dataset.warningConfirmed;warning.hidden=true}));
 }
 async function renderElderlyRoute(root,s,personName){
+  await renderElderlyRouteV276(root,s,personName);
+  plainDom(root);
+}
+async function renderElderlyRouteV276(root,s,personName){
   const {data:reference,error:referenceError}=await supabase.rpc('elderly_ncd_reference_v2206',{p_source_pcucode:s.source_pcucode,p_source_pid:Number(s.source_pid),p_day:thaiDayV208()});
   if(referenceError)throw referenceError;
   if(reference?.ncd_screening_id){Object.assign(s,reference);s.ncd_status='complete';s.elderly_prior_ncd=true;}
@@ -779,7 +806,8 @@ async function renderElderlyRoute(root,s,personName){
   const elderlyDate=String(s.latest_elderly9_screened_on||'').slice(0,10);
 
   if(alreadyComplete){
-    root.innerHTML=`<section class="phc190-step"><h3>ขั้นที่ 1 · NCD Screening</h3><p data-ncd-state>${esc(state)}</p>${ready?'':`<button class="phc190-primary" data-open-ncd>${esc(ncdActionLabelV2117(s))}</button>`}</section>
+    const ncdDone=!noNcdTarget&&s.ncd_status==='complete';
+    root.innerHTML=`<section class="phc190-step"><h3>ขั้นที่ 1 · NCD Screening</h3>${ncdDone?await ncdDoneHtml(s)+repeatNcdHtml:`<p data-ncd-state>${esc(noNcdTarget?'🟢 '+ncdRequirementTextV2117({}):state)}</p>`}${ready?'':`<button class="phc190-primary" data-open-ncd>${esc(ncdActionLabelV2117(s))}</button>`}</section>
     <section class="phc190-step" data-elderly-complete>
       <h3>✅ คัดกรองผู้สูงอายุ 9 ด้านครบแล้ว</h3>
       <div class="phc190-note"><strong>สถานะปีงบประมาณนี้: ครบ 9/9 ด้าน</strong>${elderlyDate?`<br>วันที่ล่าสุด ${esc(fmt(elderlyDate))}`:''}<br>ระบบจะใช้ผลเดิมและไม่สร้างแบบประเมินใหม่ซ้ำโดยอัตโนมัติ</div>
@@ -793,6 +821,7 @@ async function renderElderlyRoute(root,s,personName){
       <div data-elderly-wizard></div>
     </section>`;
     root.querySelector('[data-open-ncd]')?.addEventListener('click',()=>openExistingNcd(personName,s.source_pcucode,s.source_pid));
+    bindRepeatNcd(root,s,personName);
     root.querySelector('[data-elderly-close]')?.addEventListener('click',closeModal);
     root.querySelector('[data-elderly-review]')?.addEventListener('click',async e=>{
       const btn=e.currentTarget;btn.disabled=true;

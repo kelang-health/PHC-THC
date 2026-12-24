@@ -12,7 +12,15 @@ function fake(role){
  const rpc=async(name,a={})=>{
   window.calls.push([name,a]);
   if(name==='svc_booking_home_v272')return {data:{level:0}};
-  if(name==='report_snapshot_v2033')return {data:{tasks:a.p_scope==='community'?[{task_type:'ncd',due:3,partial:0,target:130},{task_type:'elderly9',due:4,partial:1,target:65}]:[{task_type:'ncd',due:0,partial:0,target:2},{task_type:'elderly9',due:0,partial:0,target:0}]}};
+  if(name==='report_snapshot_v2033')return {data:{followup_open:a.p_scope==='community'?7:1,tasks:a.p_scope==='community'?[{task_type:'ncd',due:3,partial:0,target:130},{task_type:'elderly9',due:4,partial:1,target:65}]:[{task_type:'ncd',due:0,partial:0,target:2},{task_type:'elderly9',due:0,partial:0,target:0}]}};
+  if(name==='ncd_field_worklist_page_v2196')return {data:{total:2,items:a.p_offset?[]:[{source_screen_id:'s1',kind:'bp',display_name:'ตัวอย่าง 5',house_no:'5',community:'ทดสอบ',screened_on:'2026-12-01',due_on:'2026-12-30',sbp:150,dbp:95,bp_days_consecutive:2},{source_screen_id:'s2',kind:'dtx',display_name:'ตัวอย่าง 6',house_no:'6',community:'ทดสอบ',screened_on:'2026-12-01',due_on:'2026-12-30',glucose_mg_dl:140,glucose_type:'fasting',fasting_dtx_count:0}]}};
+  if(name==='screening_followup_worklist_v2195')return {data:[{id:'f1',source_pcucode:'T',source_pid:2,display_name:'ตัวอย่าง 2',house_no:'2',community:'ทดสอบ',domain_code:'mobility',priority:'orange',status:'open'}]};
+  if(name==='elderly_ncd_reference_v2206')return {data:{}};
+  if(name==='screening_plan_for_person_v2023'){
+   const p=people.find(x=>x.source_pid===a.p_source_pid),old=p.screening_route==='elderly_60_plus',both=window.bothKnown;
+   return {data:{source_pcucode:'T',source_pid:p.source_pid,display_name:p.display_name,age_years:p.age_years,age_months:p.age_years*12+2,route:p.screening_route,route_label:old?'NCD Screening ก่อน แล้วทำผู้สูงอายุ 9 ด้าน':'NCD Screening',record_mode:'production',dm_target:!both,ht_target:!both,
+    ncd_status:both?'not_required':p.screened_current_fy?'complete':'required',elderly9_completed_current_fy:old&&p.elderly9_completed_current_fy,elderly9_status:old&&p.elderly9_completed_current_fy?'complete':'in_progress',latest_elderly9_screened_on:today,completed_domains:[]}};
+  }
   if(name==='health_worklist_assignment_json_v2054'){
    if(window.failList)return {error:{message:'ทดสอบเครือข่ายล้มเหลว'}};
    let r=people.filter(p=>role==='admin'||a.p_scope==='community'||p.volunteer_pid===9);
@@ -22,7 +30,7 @@ function fake(role){
   }
   return {data:null,error:null};
  };
- const query=table=>{const result={data:table==='profiles'?profile:[],error:null,count:0};const q=new Proxy(function(){},{get:(_,k)=>k==='then'?(ok,no)=>Promise.resolve(result).then(ok,no):['single','maybeSingle'].includes(k)?()=>Promise.resolve(result):()=>q,apply:()=>q});return q;};
+ const query=table=>{const result={data:table==='profiles'?profile:table==='health_ncd_history'?{screened_on:today,sbp:128,dbp:76,glucose_mg_dl:98,weight_kg:60,waist_cm:80}:[],error:null,count:0};const q=new Proxy(function(){},{get:(_,k)=>k==='then'?(ok,no)=>Promise.resolve(result).then(ok,no):['single','maybeSingle'].includes(k)?()=>Promise.resolve(result):()=>q,apply:()=>q});return q;};
  const session={user:{id:'u1',email:'t'},access_token:'x',refresh_token:'y',expires_at:Date.now()/1000+9999};
  const channel={on:()=>channel,subscribe:()=>channel,unsubscribe(){}};
  const client={rpc,from:query,channel:()=>channel,removeChannel(){},storage:{from:()=>({})},functions:{invoke:async()=>({data:null})},auth:{getSession:async()=>({data:{session}}),getUser:async()=>({data:{user:session.user}}),refreshSession:async()=>({data:{session}}),onAuthStateChange:f=>{setTimeout(()=>f('INITIAL_SESSION',session),0);return {data:{subscription:{unsubscribe(){}}}};}}};
@@ -59,16 +67,30 @@ function fake(role){
    assert(await p.evaluate(()=>document.querySelector('#health-person-list').getBoundingClientRect().top+scrollY<620),'list is on the first screen');
    // Closing a form keeps the volunteer on the same list.
    await p.evaluate(()=>document.querySelector('#ncd-close').onclick());await ready(p,'ตัวอย่าง 128');assert.equal(await p.innerText('#health-list-title'),'คัดกรองเบาหวาน ความดัน');
+   // The real status opens, not the incomplete row: finished people are shown as finished.
+   const modal=t=>p.waitForFunction(x=>document.querySelector('.phc190-overlay')?.innerText.includes(x),t).then(()=>p.innerText('.phc190-overlay')),closeModal=()=>p.click('.phc190-close');
+   const openRow=async n=>{await p.locator('#health-person-body tr',{hasText:n}).locator('.row-open').first().click();};
+   await openRow('ตัวอย่าง 129');let form=await modal('เปิดคัดกรองเบาหวาน');assert.doesNotMatch(form,/DM|HT|NCD|เดือน\)/);await closeModal();
    // Done list: pages through the targets, every screened person once.
    await p.click('[data-health-tab=targets_done]');await ready(p,'ตัวอย่าง 1');assert.equal(await rows(p),100);
    await p.click('#health-load-more');await p.waitForFunction(()=>document.querySelector('#health-load-more').hidden);
    assert.equal(await rows(p),127);assert.equal(await p.evaluate(()=>new Set([...document.querySelectorAll('.health-person-name')].map(x=>x.textContent)).size),127);
+   for(const [i,name] of [[0,'ปุ่ม'],[1,'ชื่อ']]){
+    const row=p.locator('#health-person-body tr').first();await row.locator(i?'.health-person-name':'.row-open').click();
+    form=await modal('ตรวจแล้วปีงบนี้');assert.match(form,/128\/76/);assert.match(form,/98 mg/);assert.doesNotMatch(form,/NCD|DM|HT|ต้องคัดกรอง/,name);
+    if(!i){if(process.env.SHOT)await p.screenshot({path:process.env.SHOT+'-done.png'});
+     await p.click('[data-repeat-ncd]');await p.waitForSelector('[data-repeat-cancel]');assert.equal(await p.locator('.phc190-overlay').count(),0);await p.click('[data-repeat-cancel]');assert.equal(await p.locator('#ncd-screen-card').isVisible(),false);}
+    else await closeModal();
+   }
+   await p.locator('#health-person-body tr').nth(1).locator('.row-open').click();form=await modal('9 ด้านครบแล้ว');assert.match(form,/128\/76/);assert.doesNotMatch(form,/ทำ 9 ด้านต่อ/);await closeModal();
+   await p.evaluate(()=>{bothKnown=true;});await p.locator('#health-person-body tr').nth(1).locator('.row-open').click();form=await modal('9 ด้านครบแล้ว');assert.match(form,/ไม่ต้องคัดกรองซ้ำ/);assert.doesNotMatch(form,/ต้องตรวจสุขภาพเบื้องต้น|NCD|DM/);await closeModal();await p.evaluate(()=>{bothKnown=false;});
    await p.click('[data-health-tab=targets]');await p.waitForFunction(()=>document.querySelectorAll('.health-person-name').length===50);
    // A finished person is not in the to-do list: offer everyone.
    await p.click('[data-health-tab=due]');await ready(p,'ตัวอย่าง 128');
    await p.fill('#health-search','ตัวอย่าง 77');await ready(p,'ไม่พบชื่อ');await p.click('[data-health-empty=all]');await p.waitForFunction(()=>document.querySelectorAll('.health-person-name').length===1);
    // Phone back button returns to the jobs, now with the community numbers.
    await p.goBack();await p.waitForSelector('#health-jobs:not([hidden])');
+   await p.waitForFunction(()=>document.querySelector('[data-health-job-count=followup]').textContent==='7 เรื่อง');await p.click('[data-health-followup]');await p.waitForSelector('.fc2213 [data-scope=community][aria-pressed=true]');await p.click('.fc2213 [data-close]');
    await p.waitForFunction(()=>/ยังไม่ตรวจ 3 คน/.test(document.querySelector('[data-health-job-count=ncd]').textContent));
    await p.click('[data-health-open=elderly_due]');await ready(p,'ตัวอย่าง 122');await p.click('[data-health-tab=elderly_done]');await p.waitForFunction(()=>document.querySelectorAll('.health-person-name').length===60);
    await p.click('#health-back');await p.waitForSelector('#health-jobs:not([hidden])');
@@ -84,12 +106,19 @@ function fake(role){
   })(),(async()=>{
    const p=await open('user','overview');await p.waitForSelector('#portal-nav [data-portal-view=health]:not([hidden])');await p.click('[data-portal-view=health]');
    await p.waitForSelector('[data-health-job-count=ncd].done');assert.equal(await p.locator('#health-staff-scope').isVisible(),false);
+   await p.waitForFunction(()=>document.querySelector('[data-health-job-count=risk]').textContent==='2 งาน');assert.equal(await p.innerText('[data-health-job-count=followup]'),'1 เรื่อง');
+   assert.deepEqual(await p.evaluate(()=>calls.filter(c=>c[0]==='ncd_field_worklist_page_v2196').map(c=>c[1].p_offset)),[1000000],'count reads no names');
+   if(process.env.SHOT){await p.locator('[data-health-followup]').scrollIntoViewIfNeeded();await p.screenshot({path:process.env.SHOT+'-counts.png'});}
+   await p.click('[data-health-proxy="#health-view-risk-followup"]');await p.waitForFunction(()=>document.querySelector('[data-nf-root]')?.innerText.includes('ตัวอย่าง 6'));
+   const risk=await p.innerText('[data-nf-root]');assert.doesNotMatch(risk,/Home BP|DTX|FPG|NCD|JHCIS|2026-/);assert.match(risk,/วัดความดันที่บ้านครบ 2\/7/);if(process.env.SHOT)await p.screenshot({path:process.env.SHOT+'-risk.png'});
+   await p.click('[data-nf-list-close]');
+   await p.click('[data-health-followup]');await p.waitForFunction(()=>document.querySelector('.fc2213')?.innerText.includes('ตัวอย่าง 2'));assert.match(await p.innerText('.fc2213'),/1 คน · 1 เรื่อง/);await p.click('.fc2213 [data-close]');
    await p.click('[data-health-open=due]');await ready(p,'ตรวจครบแล้ว');assert.equal(await p.locator('[data-health-empty=community]').count(),0);
    console.log('PASS volunteer');
   })(),(async()=>{
    const p=await open('admin','health');await ready(p,'ตัวอย่าง 128');
    assert.equal(await p.locator('#health-jobs').isVisible(),false);assert(await p.locator('#health-worklist-start').isVisible());assert(await p.locator('#health-filter').isVisible());
-   assert.match(await p.innerText('#health-person-body'),/DM/);console.log('PASS admin page unchanged');
+   assert.match(await p.innerText('#health-person-body'),/DM/);await p.waitForFunction(()=>window.PHCFiveFeatures190);await p.locator('#health-person-body .row-open').first().click();await p.waitForFunction(()=>/NCD Screening/.test(document.querySelector('.phc190-overlay')?.innerText)&&/เดือน\)/.test(document.querySelector('.phc190-overlay').innerText));console.log('PASS admin page unchanged');
   })()]);
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1);});

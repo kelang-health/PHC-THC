@@ -10,6 +10,7 @@ const code=source.slice(source.indexOf('function elderlyBothDmHtV2140'),source.i
  try{
   await page.setContent('<div id="root"></div>');
   await page.addScriptTag({content:`
+   const simpleRole=()=>false,plain=x=>x,plainDom=()=>{},repeatNcdHtml='',bindRepeatNcd=()=>{},ncdDoneHtml=async()=>'';
    const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
    const fmt=v=>v,thaiDayV208=()=> '2026-10-06';
    let saved=[],wizard=0,mode='normal',existing=null,reference=null;

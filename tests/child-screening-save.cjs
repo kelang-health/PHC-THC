@@ -13,6 +13,7 @@ const moduleSource = fs.readFileSync(path.join(__dirname, '..', 'phc-five-featur
     await page.setContent('<meta name="phc-release" content="2.0.199">');
     await page.addScriptTag({ content: `
       (() => {
+        const simpleRole=()=>false,plain=x=>x,plainDom=()=>{};
         const needsDevelopment = async () => true;
         const invalidateShared = () => {};
         const saveField = (client, name, args) => client.rpc(name, args);
