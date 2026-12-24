@@ -1,3 +1,9 @@
+## Cloud v2.0.277 - 2026-12-24
+
+- Elderly 9-domain list (volunteers and community leaders): each person shows what comes first, such as the diabetes and blood pressure check, the basic health check, or that the 9 domains can start.
+- A person with no finished domain reads "not started" instead of "screened 0/9".
+- Follow-up window: says how many of the total are loaded, for example 200 of 320, from the summary the page already reads. No database change.
+
 ## Cloud v2.0.276 - 2026-12-24
 
 - Fixed: opening a person who was already screened said they still needed screening, or offered the elderly 9-domain check again. The form now reads the real status and shows the date and the measured values; screening again is a separate button that asks first.

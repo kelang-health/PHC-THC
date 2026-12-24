@@ -437,5 +437,6 @@ tr.staff-assignment-row--direct>td:first-child{box-shadow:inset 4px 0 #5b9c72}
 #health-list-head #health-list-tabs button{padding:8px 4px}#health-list-head #health-list-tabs button[aria-pressed=true]{background:#0b6f60;color:#fff;border-color:#0b6f60}
 .health-job-pair button b{display:block;font-size:1rem;color:#4c6b61}.health-job-pair button b:empty{display:none}.health-job-pair button b.waiting{color:#9a4a00}
 #health-list-head #health-back{flex:none;white-space:nowrap}#health-list-head #health-list-title{font-size:1.12rem;line-height:1.35}
+.health-table .health-next{display:block;margin-top:4px;color:#9a4a00}
 .health-empty{text-align:center;padding:18px 8px!important}.health-empty strong{display:block;font-size:1.1rem}.health-empty button{margin-top:12px;width:100%}
 #health-jobs button:focus-visible,#health-list-head button:focus-visible{outline:3px solid #e49a27;outline-offset:2px}

@@ -5,16 +5,16 @@ function fake(role){
  const today=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Bangkok'});
  // 130 targets in the community, 3 not screened; the leader's own houses hold two screened people.
  const people=Array.from({length:130},(_,i)=>({source_pcucode:'T',source_pid:i+1,display_name:'ตัวอย่าง '+(i+1),age_years:i%2?70:42,life_stage:i%2?'ผู้สูงอายุ':'วัยทำงาน',screening_route:i%2?'elderly_60_plus':'ncd_35_59',
-  house_no:String(i+1),moo:'3',community:'ทดสอบ',volunteer_pid:i<2?9:8,screened_current_fy:i<127,latest_screened_on:i<127?today:null,has_dm:false,has_ht:i===129,ncd_target:i!==128,
-  elderly9_completed_current_fy:i%2===1&&i<121,elderly9_status_current_fy:i%2===1&&i<121?'complete':'not_started',latest_elderly9_screened_on:today,assignment_status:'assigned'}));
+  house_no:String(i+1),moo:'3',community:'ทดสอบ',volunteer_pid:i<2?9:8,screened_current_fy:i<127,latest_screened_on:i<127&&i!==121?today:null,has_dm:i===121,has_ht:i===129||i===121,ncd_target:i!==128,
+  elderly9_completed_current_fy:i%2===1&&i<121,elderly9_status_current_fy:i%2===1&&i<121?'complete':i===123||i===125?'in_progress':'not_started',elderly9_completed_domains_current_fy:i===125?4:0,latest_elderly9_screened_on:today,assignment_status:'assigned'}));
  window.calls=[];window.failList=false;
  const profile={user_id:'u1',role,active:true,community:'ทดสอบ',volunteer_pid:9,display_name:'ผู้ทดสอบ',must_change_password:false};
  const rpc=async(name,a={})=>{
   window.calls.push([name,a]);
   if(name==='svc_booking_home_v272')return {data:{level:0}};
-  if(name==='report_snapshot_v2033')return {data:{followup_open:a.p_scope==='community'?7:1,tasks:a.p_scope==='community'?[{task_type:'ncd',due:3,partial:0,target:130},{task_type:'elderly9',due:4,partial:1,target:65}]:[{task_type:'ncd',due:0,partial:0,target:2},{task_type:'elderly9',due:0,partial:0,target:0}]}};
+  if(name==='report_snapshot_v2033')return {data:{followup_open:a.p_scope==='community'?320:1,tasks:a.p_scope==='community'?[{task_type:'ncd',due:3,partial:0,target:130},{task_type:'elderly9',due:4,partial:1,target:65}]:[{task_type:'ncd',due:0,partial:0,target:2},{task_type:'elderly9',due:0,partial:0,target:0}]}};
   if(name==='ncd_field_worklist_page_v2196')return {data:{total:2,items:a.p_offset?[]:[{source_screen_id:'s1',kind:'bp',display_name:'ตัวอย่าง 5',house_no:'5',community:'ทดสอบ',screened_on:'2026-12-01',due_on:'2026-12-30',sbp:150,dbp:95,bp_days_consecutive:2},{source_screen_id:'s2',kind:'dtx',display_name:'ตัวอย่าง 6',house_no:'6',community:'ทดสอบ',screened_on:'2026-12-01',due_on:'2026-12-30',glucose_mg_dl:140,glucose_type:'fasting',fasting_dtx_count:0}]}};
-  if(name==='screening_followup_worklist_v2195')return {data:[{id:'f1',source_pcucode:'T',source_pid:2,display_name:'ตัวอย่าง 2',house_no:'2',community:'ทดสอบ',domain_code:'mobility',priority:'orange',status:'open'}]};
+  if(name==='screening_followup_worklist_v2195')return {data:Array.from({length:a.p_scope==='community'?a.p_offset?120:200:1},(_,i)=>({id:'f'+a.p_offset+i,source_pcucode:'T',source_pid:2+a.p_offset+i,display_name:'ตัวอย่าง '+(2+a.p_offset+i),house_no:'2',community:'ทดสอบ',domain_code:'mobility',priority:'orange',status:'open'}))};
   if(name==='elderly_ncd_reference_v2206')return {data:{}};
   if(name==='screening_plan_for_person_v2023'){
    const p=people.find(x=>x.source_pid===a.p_source_pid),old=p.screening_route==='elderly_60_plus',both=window.bothKnown;
@@ -90,9 +90,16 @@ function fake(role){
    await p.fill('#health-search','ตัวอย่าง 77');await ready(p,'ไม่พบชื่อ');await p.click('[data-health-empty=all]');await p.waitForFunction(()=>document.querySelectorAll('.health-person-name').length===1);
    // Phone back button returns to the jobs, now with the community numbers.
    await p.goBack();await p.waitForSelector('#health-jobs:not([hidden])');
-   await p.waitForFunction(()=>document.querySelector('[data-health-job-count=followup]').textContent==='7 เรื่อง');await p.click('[data-health-followup]');await p.waitForSelector('.fc2213 [data-scope=community][aria-pressed=true]');await p.click('.fc2213 [data-close]');
+   await p.waitForFunction(()=>document.querySelector('[data-health-job-count=followup]').textContent==='320 เรื่อง');await p.click('[data-health-followup]');await p.waitForSelector('.fc2213 [data-scope=community][aria-pressed=true]');
+   await p.waitForFunction(()=>document.querySelector('.fc2213 [data-loaded]')?.textContent==='200 คน · แสดง 200 จาก 320 เรื่อง');await p.click('.fc2213 [data-more]');await p.waitForFunction(()=>document.querySelector('.fc2213 [data-loaded]')?.textContent==='320 คน · 320 เรื่อง');await p.click('.fc2213 [data-close]');
    await p.waitForFunction(()=>/ยังไม่ตรวจ 3 คน/.test(document.querySelector('[data-health-job-count=ncd]').textContent));
-   await p.click('[data-health-open=elderly_due]');await ready(p,'ตัวอย่าง 122');await p.click('[data-health-tab=elderly_done]');await p.waitForFunction(()=>document.querySelectorAll('.health-person-name').length===60);
+   await p.click('[data-health-open=elderly_due]');await ready(p,'ตัวอย่าง 122');
+   const step=n=>p.locator('#health-person-body tr',{hasText:n}).innerText();
+   assert.match(await step('ตัวอย่าง 122'),/ตรวจสุขภาพเบื้องต้นก่อน/);assert.match(await step('ตัวอย่าง 124'),/ยังไม่เริ่ม 9 ด้าน[^]*เริ่ม 9 ด้านได้เลย[^]*ประเมิน 9 ด้าน/);
+   const half=await step('ตัวอย่าง 126');assert.match(half,/4\/9[^]*ทำ 9 ด้านต่อ \(4\/9\)/);assert.doesNotMatch(half,/ก่อน|ได้เลย/);
+   assert.match(await step('ตัวอย่าง 128'),/ตรวจเบาหวาน ความดันก่อน/);assert.match(await step('ตัวอย่าง 130'),/ตรวจเบาหวานก่อน/);assert.doesNotMatch(await p.innerText('#health-person-body'),/0\/9/);
+   if(process.env.SHOT){await p.locator('#health-person-body tr').first().scrollIntoViewIfNeeded();await p.screenshot({path:process.env.SHOT+'-step.png'});}
+   await p.click('[data-health-tab=elderly_done]');await p.waitForFunction(()=>document.querySelectorAll('.health-person-name').length===60);
    await p.click('#health-back');await p.waitForSelector('#health-jobs:not([hidden])');
    await p.fill('#health-search','ตัวอย่าง 99');await ready(p,'ตัวอย่าง 99');assert.equal(await rows(p),1);
    // From the overview card straight to the list; the menu button goes back to the jobs.

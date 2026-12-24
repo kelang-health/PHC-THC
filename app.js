@@ -1,8 +1,8 @@
-import {markVisit} from './daily-presence-v245.mjs?v=2.0.276';
-import {plainDom} from './plain-words-v276.mjs?v=2.0.276';
-import {openChildList} from './child-list-v239.mjs?v=2.0.276';
+import {markVisit} from './daily-presence-v245.mjs?v=2.0.277';
+import {plainDom} from './plain-words-v276.mjs?v=2.0.277';
+import {openChildList} from './child-list-v239.mjs?v=2.0.277';
 import {saveField} from './field-queue-v227.mjs?v=2.0.243';
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=2.0.276';
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=2.0.277';
 import { evaluateMental2Q, mental2QLabel } from './health-2q.mjs?v=1.8.28';
 import { getSharedSupabase, setSharedSession, setSharedProfile, clearSharedAuth, sharedCall, invalidateShared, ensureSharedSession, refreshSharedSession, isSharedAuthError } from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 
@@ -582,8 +582,16 @@ const healthSeedPlanDate=(row,open)=>!['ncd_35_59','elderly_60_plus'].includes(r
 function healthElderlyLabelV2204(row){
   const e=healthElderlyStateV2194(row),current=healthCurrentFiscalDateV2204(e.date);
   if(e.complete&&current)return 'คัดกรอง 9 ด้านครบแล้ว';
+  if(e.inProgress&&!e.count)return 'ยังไม่เริ่ม 9 ด้าน';
   if(e.inProgress&&current)return `คัดกรอง 9 ด้านแล้ว ${e.count}/9 · ยังไม่ครบ`;
   return row?.elderly9_status_current_fy==null?'ยังไม่มีข้อมูลสถานะ 9 ด้านปีงบนี้':'ยังไม่คัดกรอง 9 ด้านปีงบนี้';
+}
+// What has to be done before the 9 domains, by the same rule as the form. Production records start on 1 Oct 2026.
+function healthElderlyNextStep(row){
+  const e=healthElderlyStateV2194(row);if(!healthSimple()||e.route!=='elderly_60_plus'||e.complete||e.count)return '';
+  if(String(row.latest_screened_on||'').slice(0,10)>='2026-10-01')return 'เริ่ม 9 ด้านได้เลย';
+  const {dmTarget,htTarget}=healthNcdTargetStateV2117(row);
+  return dmTarget&&htTarget?'ตรวจเบาหวาน ความดันก่อน':dmTarget?'ตรวจเบาหวานก่อน':htTarget?'ตรวจความดันก่อน':'ตรวจสุขภาพเบื้องต้นก่อน';
 }
 function healthNcdActionLabelV2117(row){
   const x=healthNcdTargetStateV2117(row),e=healthElderlyStateV2194(row),route=e.route;
@@ -732,13 +740,13 @@ async function loadHealthPeople(options={}){
     const child=p.life_stage==='เด็กปฐมวัย',elderlyView=['elderly_all','elderly_due','elderly_done'].includes(filter),elder=healthElderlyStateV2194(p),elderCurrent=healthCurrentFiscalDateV2204(elder.date),ncdRecorded=healthNcdRecordedV2204(p),ncdFlagsKnown=healthNcdFlagsKnownV2204(p);
     const ncd=healthNcdTargetStateV2117(p),ncdDone=ncdFlagsKnown&&((ncd.dmTarget&&p.dm_screened_current_fy)||(ncd.htTarget&&p.ht_screened_current_fy)),ncdDue=ncd.dmDue||ncd.htDue;
     const status=child?'ข้อมูลการเจริญเติบโต':elderlyView?healthElderlyLabelV2204(p):ncdRecorded&&!ncdFlagsKnown?'มีผลคัดกรอง NCD ปีงบนี้ · ตรวจรายละเอียด DM/HT':ncdDone&&!ncdDue?'คัดกรอง NCD ครบแล้วปีงบนี้':ncdDone?`คัดกรองแล้วบางส่วน · ${healthNcdStatusLabelV2117(p)}`:ncdRecorded?`มีผล NCD ปีงบนี้ · ${healthNcdStatusLabelV2117(p)}`:healthNcdStatusLabelV2117(p);
-    const action=elderlyView?(elder.complete&&elderCurrent?'ดูผล 9 ด้าน':elder.inProgress&&elderCurrent?`ทำ 9 ด้านต่อ (${elder.count}/9)`:'ประเมิน 9 ด้าน'):(ncdRecorded&&!ncdFlagsKnown)||(ncdDone&&!ncdDue)?'ดูผล / คัดกรองซ้ำ':healthNcdActionLabelV2117(p);
+    const action=elderlyView?(elder.complete&&elderCurrent?'ดูผล 9 ด้าน':elder.inProgress&&elder.count&&elderCurrent?`ทำ 9 ด้านต่อ (${elder.count}/9)`:'ประเมิน 9 ด้าน'):(ncdRecorded&&!ncdFlagsKnown)||(ncdDone&&!ncdDue)?'ดูผล / คัดกรองซ้ำ':healthNcdActionLabelV2117(p);
     const completed=elderlyView?elder.complete&&elderCurrent:ncdFlagsKnown?ncdDone&&!ncdDue:false;
     const recordedOnly=!elderlyView&&ncdRecorded&&!ncdFlagsKnown;
-    const statusDate=elderlyView?elder.date:String(p.latest_screened_on||'').slice(0,10);
+    const nextStep=elderlyView?healthElderlyNextStep(p):'',statusDate=elderlyView?(elder.complete||elder.count?elder.date:''):String(p.latest_screened_on||'').slice(0,10);
     const fallback=p.assignment_status==='staff_fallback';
     const assignment=fallback?`<small class="assignment-fallback">${esc(p.assignment_label||'ยังไม่มีผู้รับผิดชอบ · Staff ดูแลชั่วคราว')}</small>`:(currentProfile?.role==='staff'&&careScopeMode==='community'&&p.assignment_status==='assigned'?'<small class="assignment-ok">มีผู้รับผิดชอบ</small>':'');
-    return `${filter==='due'?healthPlain(healthDueHeading(healthPeople,i,healthHasMore)):''}<tr><td><button type="button" class="health-person-name" data-health-person="${i}">${esc(p.display_name)}</button><small>${child?'เด็ก 0–5 ปี':healthPlain(p.known_ncd?`โรคเดิม: ${p.has_ht?'HT ':''}${p.has_dm?'DM':''}`:'ยังไม่พบ DM/HT ใน personchronic')}</small></td><td>${esc(p.age_years??'—')} ปี<small>${esc(p.life_stage||'—')}</small></td><td>บ้าน ${esc(p.house_no||p.hcode)}<small>หมู่ ${esc(p.moo||'—')} · ${esc(p.community||'—')}</small>${assignment}</td><td class="${completed?'health-screened-fy':recordedOnly?'health-recorded-fy':healthClass(p.latest_severity)}">${esc(healthPlain(status))}<small>${!child&&statusDate?esc(healthDateLabel(statusDate)):''}</small></td><td><button type="button" class="row-open" data-phc190-screen data-pcucode="${esc(p.source_pcucode)}" data-pid="${esc(p.source_pid)}" data-name="${esc(p.display_name)}" data-plan-date="${esc(healthSeedPlanDate(p,p.screening_route!=='elderly_60_plus'&&!p.screened_current_fy&&!p.dm_screened_current_fy&&!p.ht_screened_current_fy))}" data-age-years="${esc(p.age_years??'')}" data-age-months="${esc(p.screening_age_months??'')}" data-screen-route="${esc(p.screening_route||'')}" data-route-label="${esc(p.screening_route_label||'')}" data-dspm-target="${esc(p.screening_dspm_target_months??'')}" data-latest-screened="${esc(p.latest_screened_on||'')}" data-has-dm="${Boolean(p.has_dm)}" data-has-ht="${Boolean(p.has_ht)}" data-dm-target="${Boolean(healthNcdTargetStateV2117(p).dmTarget)}" data-ht-target="${Boolean(healthNcdTargetStateV2117(p).htTarget)}">${esc(healthPlain(action))}</button></td></tr>`;
+    return `${filter==='due'?healthPlain(healthDueHeading(healthPeople,i,healthHasMore)):''}<tr><td><button type="button" class="health-person-name" data-health-person="${i}">${esc(p.display_name)}</button><small>${child?'เด็ก 0–5 ปี':healthPlain(p.known_ncd?`โรคเดิม: ${p.has_ht?'HT ':''}${p.has_dm?'DM':''}`:'ยังไม่พบ DM/HT ใน personchronic')}</small></td><td>${esc(p.age_years??'—')} ปี<small>${esc(p.life_stage||'—')}</small></td><td>บ้าน ${esc(p.house_no||p.hcode)}<small>หมู่ ${esc(p.moo||'—')} · ${esc(p.community||'—')}</small>${assignment}</td><td class="${completed?'health-screened-fy':recordedOnly?'health-recorded-fy':healthClass(p.latest_severity)}">${esc(healthPlain(status))}<small>${!child&&statusDate?esc(healthDateLabel(statusDate)):''}</small>${nextStep?`<strong class="health-next">${esc(nextStep)}</strong>`:''}</td><td><button type="button" class="row-open" data-phc190-screen data-pcucode="${esc(p.source_pcucode)}" data-pid="${esc(p.source_pid)}" data-name="${esc(p.display_name)}" data-plan-date="${esc(healthSeedPlanDate(p,p.screening_route!=='elderly_60_plus'&&!p.screened_current_fy&&!p.dm_screened_current_fy&&!p.ht_screened_current_fy))}" data-age-years="${esc(p.age_years??'')}" data-age-months="${esc(p.screening_age_months??'')}" data-screen-route="${esc(p.screening_route||'')}" data-route-label="${esc(p.screening_route_label||'')}" data-dspm-target="${esc(p.screening_dspm_target_months??'')}" data-latest-screened="${esc(p.latest_screened_on||'')}" data-has-dm="${Boolean(p.has_dm)}" data-has-ht="${Boolean(p.has_ht)}" data-dm-target="${Boolean(healthNcdTargetStateV2117(p).dmTarget)}" data-ht-target="${Boolean(healthNcdTargetStateV2117(p).htTarget)}">${esc(healthPlain(action))}</button></td></tr>`;
   }).join('')||healthEmptyRow(filter,raw);
   const fallbackNote=healthAssignmentFilter==='fallback'?' · แสดงเฉพาะประชาชนที่ Staff ต้องดูแลแทน':healthAssignmentFilter==='unresolved'?' · คิวไม่ทราบชุมชนสำหรับ Admin ตรวจสอบ':'';
   const queueNote=filter==='elderly_all'?' · แสดงผู้สูงอายุทั้งหมด พร้อมสถานะคัดกรอง 9 ด้านปีงบฯ นี้':filter==='all'?' · รายชื่อทั้งหมดในขอบเขตสิทธิ์ รวมผู้ที่คัดกรองแล้ว':filter==='elderly_due'?' · ผู้สูงอายุที่ยังคัดกรอง 9 ด้านไม่ครบปีงบฯ นี้ รวมผู้มี DM/HT เดิม':filter==='field_targets'?' · แสดงผู้ที่ยังไม่ได้คัดกรองในรอบงานก่อน':'';
@@ -1309,7 +1317,7 @@ async function loadHealthModule(keepFilter=false){
   const loadMore=$('#health-load-more');if(loadMore)loadMore.onclick=async()=>{loadMore.disabled=true;loadMore.textContent='กำลังโหลด…';try{await loadHealthPeople({append:true,trigger:'pagination'});}catch(e){$('#health-list-note').textContent=e.message;loadMore.disabled=false;}};
   $('#health-search').oninput=()=>{clearTimeout(healthSearchTimer);healthSearchTimer=setTimeout(()=>{if(healthSimple()&&healthHome){if($('#health-search').value.trim().length>=2)openHealthJob('all',{keepSearch:true});return;}loadHealthPeople({trigger:'search'}).catch(e=>$('#health-list-note').textContent=e.message);},300);};
   document.querySelectorAll('[data-health-open]').forEach(b=>b.onclick=()=>openHealthJob(b.dataset.healthOpen));
-  document.querySelectorAll('[data-health-followup]').forEach(b=>b.onclick=async()=>{const scope=effectivePerformanceScope();try{const m=await import('./screening-followup-center-v2213.mjs?v=2.0.276');await m.openFollowupCenter(supabase,{scope,ownerPid:scope==='volunteer'?careScopeVolunteerPid:null,exact:true});}catch{alert('เปิดรายชื่อไม่สำเร็จ กรุณาลองอีกครั้ง');}});
+  document.querySelectorAll('[data-health-followup]').forEach(b=>b.onclick=async()=>{const scope=effectivePerformanceScope();try{const m=await import('./screening-followup-center-v2213.mjs?v=2.0.277');await m.openFollowupCenter(supabase,{scope,ownerPid:scope==='volunteer'?careScopeVolunteerPid:null,exact:true});}catch{alert('เปิดรายชื่อไม่สำเร็จ กรุณาลองอีกครั้ง');}});
   document.querySelectorAll('[data-health-proxy]').forEach(b=>b.onclick=()=>document.querySelector(b.dataset.healthProxy)?.click());
   $('#health-back').onclick=()=>{if(history.state?.phcHealthList)history.back();else goHealthHome();};
   // Buttons work from here on, even if the first list fails to load.
