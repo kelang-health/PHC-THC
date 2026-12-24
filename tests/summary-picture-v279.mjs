@@ -1,0 +1,25 @@
+// Synthetic numbers only.
+import assert from 'node:assert/strict';
+import {pictureModel,describe,level,canPicture} from '../summary-picture-v279.mjs';
+const row=(key,community,target,complete,partial=0,extra={})=>({key,community,field_available:true,people:99,volunteers:[{display_name:'SECRET'}],tasks:[{task_type:'ncd',target,complete,partial,due:target-complete-partial}],...extra});
+const data={period_start:'2026-10-01',period_end:'2026-12-25',targets_counted_at:'2026-12-25T02:00:00Z',communities:[row('a','ชุมชนหนึ่ง',10,2),row('b','ชุมชนสอง',90,81,3),row('c','ชุมชนสาม',0,0),row('d','ชุมชนสี่',20,18),row('e','ชุมชนห้า',5,1,0,{field_available:false})]};
+const m=pictureModel(data,{type:'ncd'});
+assert.deepEqual(m.rows.map(r=>[r.name,r.rank]),[['สอง',1],['สี่',1],['หนึ่ง',3],['สาม',null],['ห้า',null]],'equal share gives equal rank; no target or no data goes last without a rank');
+assert.equal(m.rows[0].left,9,'left = partial + not started');
+assert.equal(m.job.percent,null,'a community without data means no invented total');
+const ok=pictureModel({...data,communities:data.communities.slice(0,4)},{type:'ncd'});
+assert.equal(ok.job.percent,84.2,'weighted total');
+assert(describe(ok).includes('ทำแล้ว 101 จาก 120 คน'));
+assert(!JSON.stringify(ok).includes('SECRET'));
+assert.equal(ok.period,'1 ต.ค. 2569 - 25 ธ.ค. 2569');
+const one=pictureModel(data,{type:'ncd',community:'a',style:'rank'});
+assert.equal(one.style,'overview');assert.equal(one.jobs.length,4);assert.equal(one.jobs[0].left,8);assert.equal(one.jobs[1].percent,null);
+assert.equal(pictureModel(data,{type:'ncd',style:'overview'}).scope,'ทุกชุมชน');
+const old={...data,period_start:'2025-10-01'};
+assert.equal(pictureModel(old,{type:'ncd'}).limited,false);assert.equal(pictureModel(old,{type:'elderly9'}).limited,true);assert.equal(m.limited,false);
+const f={...data,communities:[{key:'a',community:'ชุมชนหนึ่ง',field_available:true,tasks:[{task_type:'followup_bp',target:4,complete:4,partial:0,due:0}]}]};
+assert.equal(pictureModel(f,{type:'followup_bp',style:'overview'}).style,'rank');
+assert.equal(pictureModel(f,{type:'followup_bp',community:'a'}).jobs.length,1);
+assert.deepEqual([80,79.9,50,49.9,null].map(p=>level(p).key),['good','mid','mid','low','none']);
+assert(!canPicture('houses'));assert.throws(()=>pictureModel(data,{type:'houses'}));assert.throws(()=>pictureModel(data,{type:'ncd',community:'x'}));
+console.log('PASS summary picture');
