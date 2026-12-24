@@ -1,8 +1,8 @@
 {
   "schema": 2,
   "hash_mode": "sha256_lf_normalized",
-  "latest_version": "20261224092053",
-  "migration_count": 334,
+  "latest_version": "20261224230834",
+  "migration_count": 335,
   "migrations": [
     {
       "version": "20260908121831",
@@ -2007,6 +2007,12 @@
       "name": "followup_list_registered_people_v278",
       "filename": "20261224092053_followup_list_registered_people_v278.sql",
       "sha256": "d208566f7efb2f6413bf0f22c9877e60d3d2e62ea0cfcdfffe0068cb1d3b93ac"
+    },
+    {
+      "version": "20261224230834",
+      "name": "future_public_table_default_grants",
+      "filename": "20261224230834_future_public_table_default_grants.sql",
+      "sha256": "895551304e3e01f9450e8f38632253c61073b3f33254d274eacc29e6f493f86f"
     }
   ]
 }
