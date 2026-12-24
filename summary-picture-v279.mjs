@@ -24,7 +24,56 @@ export function level(p){
  return {key:'low',color:'#ef4a5f',label:'ต่ำกว่า 50%'};
 }
 const thaiDay=v=>new Date(v+'T00:00:00Z').toLocaleDateString('th-TH',{timeZone:'UTC',day:'numeric',month:'short',year:'numeric'});
+const thaiTime=v=>new Date(v).toLocaleString('th-TH',{timeZone:'Asia/Bangkok',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
 const short=v=>String(v).replace(/^ชุมชน/,'').trim()||String(v);
+
+const GOOD='#12a150',WATCH='#f59e0b',BAD='#ef4a5f',LOW='#1476d6',GREY='#9aa6ba',KNOWN='#7a4fe0';
+const SCREEN=[['normal','ปกติ',GOOD],['risk','กลุ่มเสี่ยง',WATCH],['suspect','สงสัยป่วย ต้องตรวจยืนยัน',BAD],['low','ค่าต่ำ ควรประเมิน',LOW,1],['unread','ยังไม่มีผล',GREY,1]];
+const UNREAD=['unread','นอกช่วงกราฟอ้างอิง',GREY,1];
+// Groups of each job: [group in the data, words, colour, hide when zero]. Names match the saved results.
+const RESULTS={
+ ncd:[{item:'bp',title:'ความดันโลหิต',icon:3,groups:SCREEN},
+  {item:'dm',title:'น้ำตาลในเลือด',icon:'drop',groups:SCREEN.map(g=>g[0]==='risk'?['risk','เสี่ยง หรือควรตรวจซ้ำ',WATCH]:g)},
+  {item:'known',title:'ป่วยอยู่แล้ว (มีในทะเบียนโรค)',icon:2,note:'อายุ 35 ปีขึ้นไป ดูแลตามนัด ไม่นับรวมในยอดคัดกรอง',groups:[['ht','ความดันสูงอย่างเดียว',KNOWN],['dm','เบาหวานอย่างเดียว',KNOWN],['both','เบาหวานและความดันสูง',KNOWN]]}],
+ growth:[{item:'overall',title:'สรุปการเจริญเติบโต',icon:7,groups:[['good_growth','สูงดีสมส่วน',GOOD],['monitor','ควรเฝ้าระวัง',WATCH],['needs_followup','ควรติดตามโภชนาการ',BAD],['reference_unavailable','อ่านผลได้ไม่ครบ',GREY,1],['unread','ยังไม่มีผล',GREY,1]]},
+  {item:'weight_for_height',title:'น้ำหนักเทียบส่วนสูง',icon:6,groups:[['ผอม','ผอม',BAD],['ค่อนข้างผอม','ค่อนข้างผอม',WATCH],['สมส่วน','สมส่วน',GOOD],['ท้วม','ท้วม',WATCH],['เริ่มอ้วน','เริ่มอ้วน',BAD],['อ้วน','อ้วน',BAD],UNREAD]},
+  {item:'height_for_age',title:'ส่วนสูงตามอายุ',icon:7,groups:[['เตี้ย','เตี้ย',BAD],['ค่อนข้างเตี้ย','ค่อนข้างเตี้ย',WATCH],['ส่วนสูงตามเกณฑ์','ตามเกณฑ์',GOOD],['ค่อนข้างสูง','ค่อนข้างสูง',GOOD],['สูง','สูง',GOOD],UNREAD]},
+  {item:'weight_for_age',title:'น้ำหนักตามอายุ',icon:2,groups:[['น้ำหนักน้อยกว่าเกณฑ์','น้อยกว่าเกณฑ์',BAD],['น้ำหนักค่อนข้างน้อย','ค่อนข้างน้อย',WATCH],['น้ำหนักตามเกณฑ์','ตามเกณฑ์',GOOD],['น้ำหนักค่อนข้างมาก','ค่อนข้างมาก',WATCH],['น้ำหนักมากเกินเกณฑ์','มากเกินเกณฑ์',BAD],UNREAD]}],
+ child_development:[{item:'overall',title:'ผลประเมินพัฒนาการ',icon:5,groups:[['preliminary_normal','สมวัย (เบื้องต้น)',GOOD],['needs_further_assessment','ควรประเมินเพิ่ม',BAD],['incomplete','ประเมินยังไม่ครบ',GREY,1],['unread','ยังไม่มีผล',GREY,1]]}],
+ elderly9:[{item:'people',title:'ภาพรวมรายคน',icon:4,groups:[['clear','ไม่พบความเสี่ยงทั้ง 9 ด้าน',GOOD],['found','พบความเสี่ยง 1 ด้านขึ้นไป',BAD],['partial','ยังตรวจไม่ครบ',GREY,1]]}]
+};
+const DOMAINS=[['mobility','การเคลื่อนไหว','🚶'],['vision','การมองเห็น','👁️'],['oral','สุขภาพช่องปาก','🦷'],['cognition','ความคิดความจำ','🧠'],['adl','กิจวัตรประจำวัน','🛁'],['urinary','กลั้นปัสสาวะ','🚻'],['hearing','การได้ยิน','👂'],['nutrition','ขาดสารอาหาร','🍚'],['depression','ซึมเศร้า','💬']];
+export const hasResult=type=>Object.hasOwn(RESULTS,type);
+// results.rows = [community_key, job, item, group, people]
+export function resultModel(results,{type,community='',scope='ทุกชุมชน'}){
+ if(!hasResult(type))throw new Error('งานนี้ยังไม่มีภาพผลคัดกรอง');
+ const counts=new Map();
+ for(const [key,job,item,group,n] of results.rows){
+  if(job!==type||(community&&key!==community))continue;
+  const at=counts.get(item)||{};at[group]=(at[group]||0)+Number(n);counts.set(item,at);
+ }
+ const get=(item,group='all')=>counts.get(item)?.[group]||0,target=get('target'),screened=get('screened');
+ const sections=RESULTS[type].map(({item,title,icon,groups,note})=>{
+  const all=counts.get(item)||{},total=Object.values(all).reduce((a,b)=>a+b,0),known=new Set(groups.map(g=>g[0]));
+  const rows=groups.filter(g=>!g[3]||all[g[0]]).map(([key,label,color])=>({label,color,n:all[key]||0,percent:total?Math.round((all[key]||0)*1000/total)/10:null}));
+  // A result wording added later still shows, so the groups always add up to the total.
+  const other=Object.entries(all).reduce((sum,[key,n])=>sum+(known.has(key)?0:n),0);
+  if(other)rows.push({label:'ผลอื่น',color:GREY,n:other,percent:Math.round(other*1000/total)/10});
+  return {item,title,icon,note,total,rows};
+ });
+ if(type==='elderly9'){
+  const rows=DOMAINS.map(([code,label,emoji])=>{
+   const n=get(code,'observation'),checked=n+get(code,'normal');
+   // One community and very few people: the group could guess who. Depression stays unnumbered.
+   if(code==='depression'&&community&&n<5)return {label,emoji,color:KNOWN,n:null,percent:null};
+   return {label,emoji,color:KNOWN,n,percent:checked?Math.round(n*1000/checked)/10:null};
+  }).sort((a,b)=>(b.percent??-1)-(a.percent??-1));
+  sections.push({item:'domains',title:'พบความเสี่ยงรายด้าน',icon:2,note:'1 คนพบได้มากกว่า 1 ด้าน · ร้อยละของผู้ที่ตรวจด้านนั้น',rows});
+ }
+ const when=results.counted_at;
+ return {style:'result',scope,title:JOBS[type].name.replace(/^คัดกรอง/,'ผลคัดกรอง'),about:JOBS[type].about,head:JOBS[type].head,icon:JOBS[type].icon,color:JOBS[type].color,soft:JOBS[type].soft,
+  period:`${thaiDay(results.period_start)} - ${thaiDay(results.period_end)}`,asOf:thaiTime(when),limited:results.period_start<'2026-10-01'&&type!=='ncd',target,screened,sections};
+}
 
 export function pictureModel(data,{type,community='',style='rank'}){
  if(!canPicture(type))throw new Error('รายงานนี้ยังทำเป็นภาพไม่ได้');
@@ -33,7 +82,7 @@ export function pictureModel(data,{type,community='',style='rank'}){
  const partial=data.period_start<'2026-10-01';
  const base={scope:selected?selected.community:'ทุกชุมชน',followup,
   period:`${thaiDay(data.period_start)} - ${thaiDay(data.period_end)}`,
-  asOf:new Date(data.targets_counted_at).toLocaleString('th-TH',{timeZone:'Asia/Bangkok',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})};
+  asOf:thaiTime(data.targets_counted_at)};
  // Same limit the page states: Cloud holds no child or elderly results before 1 Oct 2026.
  const limited=keys=>partial&&keys.some(key=>['elderly9','child_development','growth'].includes(key));
  const job=key=>{const t=reportTable(data,key,community).total;return {key,...JOBS[key],target:t[1],done:t[2],partial:t[3],left:t[5],percent:t[6]};};
@@ -68,7 +117,8 @@ function kit(c,sprite){
   c.lineWidth=line;c.lineCap='round';c.strokeStyle=track;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.stroke();
   if(p>0){c.strokeStyle=color;c.beginPath();c.arc(x,y,r,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(p,100)/100);c.stroke();}
  };
- const bar=(x,y,w,h,p,color,track)=>{box(x,y,w,h,h/2,track);if(p>0)box(x,y,Math.max(h,w*Math.min(p,100)/100),h,h/2,color);};
+ // Cut to the track's shape, so 1% and 10% do not end up as the same round dot.
+ const bar=(x,y,w,h,p,color,track)=>{box(x,y,w,h,h/2,track);if(p>0){const v=Math.max(5,w*Math.min(p,100)/100);c.save();c.beginPath();c.roundRect(x,y,w,h,h/2);c.clip();box(x,y,v,h,[0,h/2,h/2,0].map(r=>Math.min(r,v/2)),color);c.restore();}};
  return {box,card,text,icon,ring,bar};
 }
 function header(c,k,m){
@@ -84,7 +134,7 @@ function header(c,k,m){
 function footer(k,m,y){
  k.text(`ข้อมูล ณ ${m.asOf} น.`,W/2,y,26,{color:MUTED,weight:700,align:'center'});
  if(m.limited)k.text('ผลงานเด็กและผู้สูงอายุก่อน 1 ต.ค. 2569 ไม่มีในระบบ ยอดนี้จึงยังไม่ครบช่วง',W/2,y-36,25,{color:'#b4232f',weight:700,align:'center',max:960});
- k.text(m.followup?'นับเฉพาะผู้ที่ยังอยู่ในรายการติดตามของระบบ':'ผลงานในช่วงวันที่เลือก เทียบเป้าหมายปัจจุบัน ไม่ใช่ KPI HDC ทางการ',W/2,y+38,24,{color:MUTED,weight:500,align:'center',max:960});
+ k.text(m.style==='result'?'ผลคัดกรองเบื้องต้น ใช้ผลครั้งล่าสุดของแต่ละคน ไม่ใช่การวินิจฉัยโรค':m.followup?'นับเฉพาะผู้ที่ยังอยู่ในรายการติดตามของระบบ':'ผลงานในช่วงวันที่เลือก เทียบเป้าหมายปัจจุบัน ไม่ใช่ KPI HDC ทางการ',W/2,y+38,24,{color:MUTED,weight:500,align:'center',max:960});
 }
 function drawOverview(c,k,m){
  const one=m.jobs.length===1;
@@ -122,20 +172,45 @@ function drawRank(c,k,m){
  });
  const y=top+m.rows.length*h+80;[90,60,20].map(level).forEach((l,i)=>{const x=150+i*285;k.box(x,y-24,30,30,15,l.color);k.text(l.label,x+42,y+2,27,{color:MUTED});});
 }
+const ROW=70,sectionHeight=s=>118+s.rows.length*ROW+(s.note?44:0)+16;
+function drawResult(c,k,m){
+ k.card(60,290,960,150,40);k.box(84,309,112,112,56,m.soft);k.icon(m.icon,96,321,88);
+ k.text('มีผลคัดกรองแล้ว',226,350,28,{color:MUTED});
+ const w=k.text(num(m.screened),226,408,54,{weight:800,color:m.color});k.text(`คน จากเป้าหมาย ${num(m.target)} คน`,244+w,406,30,{max:740-w});
+ let y=470;
+ for(const s of m.sections){
+  const h=sectionHeight(s);k.card(60,y,960,h,36);
+  k.icon(s.icon,84,y+20,70);k.text(s.title,172,y+68,38,{weight:800,color:m.color,max:s.total==null?820:560});
+  if(s.total!=null)k.text(`${num(s.total)} คน`,990,y+68,32,{align:'right',weight:800});
+  if(s.total===0)k.text('ยังไม่มีข้อมูลในช่วงนี้',540,y+118+s.rows.length*ROW/2+8,30,{color:MUTED,align:'center'});
+  else s.rows.forEach((r,i)=>{
+   const mid=y+106+i*ROW+ROW/2;
+   if(i%2===0)k.box(76,mid-ROW/2,928,ROW,18,'#f5f8ff');
+   if(r.emoji)k.text(r.emoji,92,mid+13,36,{weight:400});else k.box(98,mid-14,28,28,14,r.color);
+   k.text(r.label,150,mid+11,31,{max:350});
+   if(r.n==null){k.text('น้อยกว่า 5 คน',986,mid+11,28,{align:'right',color:MUTED});return;}
+   k.bar(516,mid-13,200,26,r.percent??0,r.color,'#e6ecf6');
+   k.text(pct(r.percent),842,mid+11,31,{align:'right',weight:800,max:118});
+   k.text(`${num(r.n)} คน`,986,mid+11,30,{align:'right',weight:700,color:r.n?INK:MUTED,max:134});
+  });
+  if(s.note)k.text(s.note,96,y+118+s.rows.length*ROW+22,25,{color:MUTED,weight:500,max:890});
+  y+=h+26;
+ }
+}
 export function drawPicture(model,sprite=null){
  const rows=Math.ceil((model.jobs?.length||0)/2);
- const height=model.jobs?290+rows*560+130:600+model.rows.length*88+250;
+ const height=model.style==='result'?470+model.sections.reduce((n,s)=>n+sectionHeight(s)+26,0)+150:model.jobs?290+rows*560+130:600+model.rows.length*88+250;
  const canvas=document.createElement('canvas');canvas.width=W;canvas.height=height;
  const c=canvas.getContext('2d'),k=kit(c,sprite);
  c.fillStyle='#eaf3ff';c.fillRect(0,0,W,height);header(c,k,model);
- (model.jobs?drawOverview:drawRank)(c,k,model);footer(k,model,height-72);
+ (model.style==='result'?drawResult:model.jobs?drawOverview:drawRank)(c,k,model);footer(k,model,height-72);
  return canvas;
 }
 function loadSprite(){
  return new Promise(resolve=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=()=>resolve(null);i.src=new URL('./today-icons-3d.webp',import.meta.url).href;});
 }
 export async function makePicture(data,options){
- const model=pictureModel(data,options);
+ const model=options.results?resultModel(options.results,options):pictureModel(data,options);
  const canvas=drawPicture(model,await loadSprite());
  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
  if(!blob)throw new Error('สร้างภาพไม่สำเร็จ');
@@ -144,6 +219,7 @@ export async function makePicture(data,options){
  return {model,blob,url,alt:describe(model)};
 }
 export function describe(m){
+ if(m.style==='result')return `${m.title} ${m.scope} ${m.period} · มีผลแล้ว ${num(m.screened)} จาก ${num(m.target)} คน · `+m.sections.map(s=>`${s.title}: ${s.rows.map(r=>`${r.label} ${r.n==null?'น้อยกว่า 5':num(r.n)} คน`).join(', ')}`).join(' · ');
  const line=j=>`${j.name} ${j.target==null?'ยังไม่มีข้อมูล':`ทำแล้ว ${num(j.done)} จาก ${num(j.target)} คน (${pct(j.percent)}) เหลือ ${num(j.left)} คน`}`;
  return `${m.title} ${m.scope} ${m.period} · ${(m.jobs||[m.job]).map(line).join(' · ')}`;
 }

@@ -1,3 +1,9 @@
+## Cloud v2.0.281 - 2026-12-25
+
+- LINE summary picture (admin only): a second kind of picture, "results", next to the progress picture, for all communities or one. Blood pressure and sugar by normal, at risk and suspected, with people already diagnosed shown apart; elderly 9 domains; child nutrition by type; child development.
+- Groups are the results already saved with each screening. No new clinical threshold. In a single community, fewer than 5 people with a depression finding are not numbered.
+- Migration 20261224234525: one read-only, admin-only function that returns counts only. The progress picture is unchanged.
+
 ## Cloud v2.0.280 - 2026-12-25
 
 - Fixed: on iPhone, centred and right-aligned Thai text in the LINE summary picture ran past the edge. Large numbers no longer touch each other. No database change.
