@@ -50,11 +50,12 @@ export function pictureModel(data,{type,community='',style='rank'}){
 function kit(c,sprite){
  const box=(x,y,w,h,r,fill)=>{c.beginPath();c.roundRect(x,y,w,h,r);c.fillStyle=fill;c.fill();};
  const card=(x,y,w,h,r,fill='#fff')=>{c.save();c.shadowColor='rgba(28,43,74,.14)';c.shadowBlur=26;c.shadowOffsetY=8;box(x,y,w,h,r,fill);c.restore();};
- // Shrinks long Thai text instead of cutting it.
+ // Shrinks long Thai text instead of cutting it. The start point is worked out here because
+ // iPhone ignores textAlign center and right for Thai text on a canvas.
  const text=(s,x,y,size,{color=INK,weight=700,align='left',max=0}={})=>{
-  s=String(s);c.textAlign=align;c.textBaseline='alphabetic';c.fillStyle=color;
+  s=String(s);c.textAlign='left';c.textBaseline='alphabetic';c.fillStyle=color;
   do c.font=`${weight} ${size}px ${FONT}`;while(max&&c.measureText(s).width>max&&--size>16);
-  c.fillText(s,x,y);return c.measureText(s).width;
+  const w=c.measureText(s).width;c.fillText(s,align==='center'?x-w/2:align==='right'?x-w:x,y);return w;
  };
  const drop=(x,y,size)=>{
   const cx=x+size/2,g=c.createLinearGradient(x,y,x+size,y+size);g.addColorStop(0,'#ff7a85');g.addColorStop(1,'#d3123a');
@@ -92,7 +93,7 @@ function drawOverview(c,k,m){
   k.card(x,y,w,530,40);k.box(x,y,w,122,[40,40,0,0],j.soft);
   k.icon(j.icon,x+22,y+14,94);k.text(j.name,x+130,y+76,34,{color:j.color,weight:800,max:w-150});
   const cx=x+w/2;k.ring(cx,y+262,98,28,j.percent??0,j.color,j.soft);
-  k.text(pct(j.percent),cx,y+278,46,{weight:800,align:'center',max:150});
+  k.text(pct(j.percent),cx,y+278,46,{weight:800,align:'center',max:136});
   if(j.target==null||j.target===0){k.text(j.target===0?'ไม่มีเป้าหมายในช่วงนี้':'ยังไม่มีข้อมูล',cx,y+440,30,{color:MUTED,align:'center'});return;}
   k.text(`ทำแล้ว ${num(j.done)} จาก ${num(j.target)} คน`,cx,y+424,31,{align:'center',max:w-40});
   k.box(cx-165,y+448,330,56,28,j.left?j.color:'#12a150');
@@ -102,9 +103,9 @@ function drawOverview(c,k,m){
 function drawRank(c,k,m){
  const j=m.job;
  k.card(60,290,960,270,40);
- k.ring(205,425,88,28,j.percent??0,j.color,j.soft);k.text(pct(j.percent),205,440,42,{weight:800,align:'center',max:138});
+ k.ring(205,425,88,28,j.percent??0,j.color,j.soft);k.text(pct(j.percent),205,440,42,{weight:800,align:'center',max:122});
  [['เป้าหมาย',j.target,INK],['ทำแล้ว',j.done,'#0b7a3c'],['เหลืออีก',j.left,'#c9283f']].forEach(([label,v,color],i)=>{
-  const x=345+i*158;k.text(label,x,385,28,{color:MUTED,weight:700});k.text(v==null?'—':num(v),x,446,50,{color,weight:800,max:146});k.text('คน',x,486,26,{color:MUTED,weight:600});
+  const x=345+i*158;k.text(label,x,385,28,{color:MUTED,weight:700});k.text(v==null?'—':num(v),x,446,50,{color,weight:800,max:132});k.text('คน',x,486,26,{color:MUTED,weight:600});
  });
  k.box(828,335,170,170,85,j.soft);k.icon(j.icon,848,355,130);
  const top=600,h=88;k.card(60,top,960,m.rows.length*h+32,36);

@@ -1,3 +1,7 @@
+## Cloud v2.0.280 - 2026-12-25
+
+- Fixed: on iPhone, centred and right-aligned Thai text in the LINE summary picture ran past the edge. Large numbers no longer touch each other. No database change.
+
 ## Cloud v2.0.279 - 2026-12-25
 
 - Community summary (admin only): a new button makes a colourful picture to send in LINE. Pick the job by icon: diabetes and blood pressure, child nutrition, child development, elderly 9 domains, home sugar or home blood pressure follow-up, or the four screenings together. Each job has its own name, icon and header colour.
