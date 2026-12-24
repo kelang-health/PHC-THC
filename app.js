@@ -1,8 +1,9 @@
-import {markVisit} from './daily-presence-v245.mjs?v=2.0.277';
-import {plainDom} from './plain-words-v276.mjs?v=2.0.277';
-import {openChildList} from './child-list-v239.mjs?v=2.0.277';
+import {markVisit} from './daily-presence-v245.mjs?v=2.0.278';
+import {thaiDateField,thaiDateText} from './thai-date-v278.mjs?v=2.0.278';
+import {plainDom} from './plain-words-v276.mjs?v=2.0.278';
+import {openChildList} from './child-list-v239.mjs?v=2.0.278';
 import {saveField} from './field-queue-v227.mjs?v=2.0.243';
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=2.0.277';
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=2.0.278';
 import { evaluateMental2Q, mental2QLabel } from './health-2q.mjs?v=1.8.28';
 import { getSharedSupabase, setSharedSession, setSharedProfile, clearSharedAuth, sharedCall, invalidateShared, ensureSharedSession, refreshSharedSession, isSharedAuthError } from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 
@@ -821,7 +822,7 @@ function ncdEntryGuardV2122(form,person){
   const prevW=Number(person?.previous_weight_kg),prevH=Number(person?.previous_height_cm);
   if(Number.isFinite(prevW)&&prevW>0&&Number.isFinite(w)&&(Math.abs(w-prevW)>10||Math.abs(w-prevW)/prevW>0.20))add(verify,`น้ำหนักต่างจากครั้งก่อนเกิน 10 กก. หรือ 20% (ครั้งก่อน ${prevW} กก.)`);
   if(Number.isFinite(prevH)&&prevH>0&&Number.isFinite(h)&&Math.abs(h-prevH)>5)add(verify,`ส่วนสูงต่างจากครั้งก่อนเกิน 5 ซม. (ครั้งก่อน ${prevH} ซม.)`);
-  const previousDate=person?.previous_screened_on?' วันที่ '+person.previous_screened_on:'';
+  const previousDate=person?.previous_screened_on?' วันที่ '+(thaiDateText(String(person.previous_screened_on).slice(0,10))||person.previous_screened_on):'';
   const compare=(value,previous,delta,label,unit)=>{
     const old=Number(previous);
     if(previous!=null&&String(previous).trim()!==''&&Number.isFinite(old)&&old>0&&Number.isFinite(value)&&Math.abs(value-old)>delta)
@@ -1210,7 +1211,7 @@ async function selectHealthPerson(index,forceNcd=false){
   $('#ncd-person-summary').innerHTML=`<strong>${esc(p.display_name)}</strong><span>${esc(p.age_years??'—')} ปี · ${esc(p.gender)} · ${esc(p.community||'—')}</span>`;
   const conditions=[];if(p.has_ht)conditions.push('<span class="condition-badge disease">มีประวัติ HT</span>');if(p.has_dm)conditions.push('<span class="condition-badge disease">มีประวัติ DM</span>');if(!p.known_ncd)conditions.push('<span class="condition-badge clear">ยังไม่พบ DM/HT ใน JHCIS</span>');if(p.has_cvd)conditions.push('<span class="condition-badge disease">มีประวัติ CVD · ไม่ใช้ Thai CV Risk</span>');else if(p.cvd_population_eligible&&Number(p.age_years)>=35&&Number(p.age_years)<=70)conditions.push('<span class="condition-badge clear">Thai CV Risk คำนวณอัตโนมัติ</span>');$('#ncd-condition-badges').innerHTML=conditions.join('');
   const card=$('#ncd-screen-card'); card.hidden=!(Number(p.age_years)>=18); syncNcdTestResetV208(); if(card.hidden){return;}
-  const form=$('#ncd-form'); form.reset(); form.dataset.glucoseOptional=String(p.has_dm===true); syncNcdGlucoseRequirement(form); form.elements.screened_on.value=localDate(); form.dataset.requestId=requestId(); $('#ncd-result').hidden=true; healthFeedbackModel=null; closeHealthFeedbackCard(); closeNcdSaveConfirmation(false); $('#ncd-error').textContent=''; setActiveNcdSection('ncd-section-measure',false);
+  const form=$('#ncd-form'); form.reset(); thaiDateField(form.elements.screened_on); form.dataset.glucoseOptional=String(p.has_dm===true); syncNcdGlucoseRequirement(form); form.elements.screened_on.value=localDate(); form.dataset.requestId=requestId(); $('#ncd-result').hidden=true; healthFeedbackModel=null; closeHealthFeedbackCard(); closeNcdSaveConfirmation(false); $('#ncd-error').textContent=''; setActiveNcdSection('ncd-section-measure',false);
   renderPreviousPanel(p);
   form.elements.height_cm.value=p.previous_height_cm||'';
   setPreviousText('#hint-weight',previousHint(p.previous_weight_kg,'กก.'));setPreviousText('#hint-height',previousHint(p.previous_height_cm,'ซม.'));setPreviousText('#hint-waist',previousHint(p.previous_waist_cm,'ซม.'));setPreviousText('#hint-sbp',previousHint(p.previous_sbp));setPreviousText('#hint-dbp',previousHint(p.previous_dbp));setPreviousText('#hint-glucose',previousHint(p.previous_glucose_mg_dl,'mg/dL'));
@@ -1317,7 +1318,7 @@ async function loadHealthModule(keepFilter=false){
   const loadMore=$('#health-load-more');if(loadMore)loadMore.onclick=async()=>{loadMore.disabled=true;loadMore.textContent='กำลังโหลด…';try{await loadHealthPeople({append:true,trigger:'pagination'});}catch(e){$('#health-list-note').textContent=e.message;loadMore.disabled=false;}};
   $('#health-search').oninput=()=>{clearTimeout(healthSearchTimer);healthSearchTimer=setTimeout(()=>{if(healthSimple()&&healthHome){if($('#health-search').value.trim().length>=2)openHealthJob('all',{keepSearch:true});return;}loadHealthPeople({trigger:'search'}).catch(e=>$('#health-list-note').textContent=e.message);},300);};
   document.querySelectorAll('[data-health-open]').forEach(b=>b.onclick=()=>openHealthJob(b.dataset.healthOpen));
-  document.querySelectorAll('[data-health-followup]').forEach(b=>b.onclick=async()=>{const scope=effectivePerformanceScope();try{const m=await import('./screening-followup-center-v2213.mjs?v=2.0.277');await m.openFollowupCenter(supabase,{scope,ownerPid:scope==='volunteer'?careScopeVolunteerPid:null,exact:true});}catch{alert('เปิดรายชื่อไม่สำเร็จ กรุณาลองอีกครั้ง');}});
+  document.querySelectorAll('[data-health-followup]').forEach(b=>b.onclick=async()=>{const scope=effectivePerformanceScope();try{const m=await import('./screening-followup-center-v2213.mjs?v=2.0.278');await m.openFollowupCenter(supabase,{scope,ownerPid:scope==='volunteer'?careScopeVolunteerPid:null,exact:true});}catch{alert('เปิดรายชื่อไม่สำเร็จ กรุณาลองอีกครั้ง');}});
   document.querySelectorAll('[data-health-proxy]').forEach(b=>b.onclick=()=>document.querySelector(b.dataset.healthProxy)?.click());
   $('#health-back').onclick=()=>{if(history.state?.phcHealthList)history.back();else goHealthHome();};
   // Buttons work from here on, even if the first list fails to load.

@@ -1,5 +1,5 @@
 const fs=require('fs'),path=require('path'),assert=require('node:assert/strict');const {chromium}=require('C:/Users/acer/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
-const source=fs.readFileSync(path.join(__dirname,'..','ncd-field-followup-v2203.mjs'),'utf8').replace(/^import[^\n]*\n/gm,'').replace(/^/,'const simpleRole=()=>false,plain=x=>x,plainDom=()=>{};\n').replaceAll('saveField(client,','client.rpc(').replaceAll('export ','');
+const source=fs.readFileSync(path.join(__dirname,'..','ncd-field-followup-v2203.mjs'),'utf8').replace(/^import[^\n]*\n/gm,'').replace(/^/,'const thaiDateField=()=>{},thaiDateText=x=>x,simpleRole=()=>false,plain=x=>x,plainDom=()=>{};\n').replaceAll('saveField(client,','client.rpc(').replaceAll('export ','');
 (async()=>{const browser=await chromium.launch({channel:'msedge',headless:true});const page=await browser.newPage({viewport:{width:390,height:844}});try{
 await page.route('https://field.test/**',route=>route.fulfill({status:200,contentType:'text/html',body:'<html></html>'}));await page.goto('https://field.test/');
 page.on('pageerror',e=>console.log('BROWSER_ERROR',e.message));

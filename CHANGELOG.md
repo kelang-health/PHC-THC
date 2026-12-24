@@ -1,3 +1,7 @@
+## Cloud v2.0.278 - 2026-12-24
+
+- The check-up date in the diabetes and blood pressure form, and the measuring date in the follow-up form, read day, month, year in Thai on every device. The stored value and the calendar are unchanged. No database change.
+
 ## Cloud v2.0.277 - 2026-12-24
 
 - Elderly 9-domain list (volunteers and community leaders): each person shows what comes first, such as the diabetes and blood pressure check, the basic health check, or that the 9 domains can start.

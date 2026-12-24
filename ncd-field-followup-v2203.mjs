@@ -1,4 +1,5 @@
-import {plain,plainDom,simpleRole} from './plain-words-v276.mjs?v=2.0.277';
+import {thaiDateField,thaiDateText} from './thai-date-v278.mjs?v=2.0.278';
+import {plain,plainDom,simpleRole} from './plain-words-v276.mjs?v=2.0.278';
 import {saveField} from './field-queue-v227.mjs?v=2.0.227';
 import {getSharedSupabase,getSharedProfile,sharedCall,invalidateShared,bindPortalActivation} from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -170,7 +171,7 @@ async function mount(parent,client){
 }
 function open(r,client,onSaved){if(!r)return;document.querySelector('.nf-entry-overlay')?.remove();const overlay=document.createElement('div');overlay.className='nf-overlay nf-entry-overlay';const bp=r.kind==='bp';let requestId=crypto.randomUUID(),saving=false,warningKey='';
  overlay.innerHTML=`<section class="nf-dialog" role="dialog" aria-modal="true" aria-label="บันทึกติดตาม NCD"><button type="button" data-nf-close style="float:right">ปิด</button><h3>${esc(r.display_name)} · ${bp?'Home BP':'DTX ซ้ำ'}</h3><p>${esc(caseState(r))}</p><small>ค่าเดิม ${bp?esc(r.sbp)+'/'+esc(r.dbp):esc(r.glucose_mg_dl)+' mg/dL'} · ${esc(r.screened_on)} · ช่องใหม่ไม่เติมผลเดิม</small><form><label>วันที่วัดจริง<input name="day" type="date" value="${today()}" min="${new Date(Date.parse(r.screened_on+'T00:00:00Z')+86400000).toISOString().slice(0,10)}" max="${today()}" required></label>${bp?`<div class="nf-row"><label><input type="radio" name="period" value="morning" required> เช้า</label><label><input type="radio" name="period" value="evening"> เย็น</label></div><p data-nf-slot>เลือกช่วงวัด · ครั้งที่ 1 และ 2 กรอกทีละครั้ง</p><div class="nf-grid"><label>ความดันบน<input name="sbp" type="number" min="70" max="260" required inputmode="numeric"></label><label>ความดันล่าง<input name="dbp" type="number" min="40" max="180" required inputmode="numeric"></label></div><label>ชีพจร ครั้ง/นาที<input name="pulse" type="number" min="20" max="250" required inputmode="numeric"></label>`:`<label>DTX mg/dL<input name="dtx" type="number" min="20" max="700" required inputmode="numeric"></label><div class="nf-row"><label><input type="checkbox" name="fasting" value="yes" required> ยืนยันว่าอดอาหารมากกว่า 8 ชั่วโมง</label></div><small>บันทึกค่า DTX ที่วัดจริงเพื่อให้เจ้าหน้าที่พิจารณา FPG</small>`}<p class="nf-warn" data-nf-warning hidden></p><p class="nf-error" data-nf-error role="alert"></p><div class="nf-actions"><div class="nf-entry-buttons"><button type="submit" class="nf-primary">ตรวจทานผล</button><button type="button" class="nf-diagnosis-button" data-nf-diagnosis-toggle aria-expanded="false" aria-controls="nf-diagnosis-form">แจ้งป่วยแล้ว</button></div></div></form><section data-nf-review hidden><h4>ตรวจทานก่อนยืนยัน</h4><p data-nf-review-values></p><label><input type="checkbox" data-nf-confirm> ตรวจเทียบกับผลที่วัดจริงแล้ว</label><p class="nf-error" data-nf-review-error role="alert"></p><div class="nf-row"><button type="button" data-nf-edit>กลับไปแก้ไข</button><button type="button" class="nf-primary" data-nf-save disabled>ยืนยันและบันทึก</button></div></section><form id="nf-diagnosis-form" data-nf-diagnosis hidden><label>รักษาที่ไหน<input name="site" maxlength="200" required></label><button type="submit">บันทึกว่าป่วยแล้วและปิดงาน</button><p class="nf-error" role="alert"></p></form><details class="nf-history"><summary>ประวัติภาคสนาม (${r.measurements.length} ครั้ง)</summary>${r.measurements.map(m=>`<p>${esc(m.measured_on)} · ${bp?(m.period==='morning'?'เช้า':'เย็น')+' ครั้งที่ '+esc(m.sequence)+' · '+esc(m.sbp)+'/'+esc(m.dbp)+' · ชีพจร '+esc(m.pulse):'DTX '+esc(m.dtx)+' · '+(m.fasting?'งดอาหาร':'ไม่งดอาหาร')}</p>`).join('')||'<p>ยังไม่มีผลติดตาม</p>'}</details></section>`;document.body.append(overlay);
- plainDom(overlay);
+ plainDom(overlay);thaiDateField(overlay.querySelector('input[name=day]'));
  const diagnosis=overlay.querySelector('[data-nf-diagnosis]');
  const diagnosisToggle=overlay.querySelector('[data-nf-diagnosis-toggle]');
  diagnosisToggle.onclick=()=>{
@@ -207,7 +208,7 @@ function open(r,client,onSaved){if(!r)return;document.querySelector('.nf-entry-o
  const details=bp
    ? `${payload.p_period==='morning'?'เช้า':'เย็น'} ครั้งที่ ${seq} · ${payload.p_sbp}/${payload.p_dbp} mmHg · ชีพจร ${payload.p_pulse}`
    : `${payload.p_dtx} mg/dL · ${payload.p_fasting?'งดอาหาร':'ไม่ได้งดอาหาร'}`;
- review.querySelector('[data-nf-review-values]').textContent=`บ้าน ${r.house_no||'—'} · ${payload.p_measured_on} · ${details}`;
+ review.querySelector('[data-nf-review-values]').textContent=`บ้าน ${r.house_no||'—'} · ${thaiDateText(payload.p_measured_on)} · ${details}`;
  f.hidden=true;
  review.hidden=false;
  verified.checked=false;

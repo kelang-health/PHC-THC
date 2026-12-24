@@ -71,6 +71,12 @@ function fake(role){
    const modal=t=>p.waitForFunction(x=>document.querySelector('.phc190-overlay')?.innerText.includes(x),t).then(()=>p.innerText('.phc190-overlay')),closeModal=()=>p.click('.phc190-close');
    const openRow=async n=>{await p.locator('#health-person-body tr',{hasText:n}).locator('.row-open').first().click();};
    await openRow('ตัวอย่าง 129');let form=await modal('เปิดคัดกรองเบาหวาน');assert.doesNotMatch(form,/DM|HT|NCD|เดือน\)/);await closeModal();
+   await openRow('ตัวอย่าง 129');await modal('เปิดคัดกรองเบาหวาน');await p.click('[data-open-ncd]');await p.waitForSelector('#ncd-form .thai-date');
+   const shown=()=>p.innerText('#ncd-form .thai-date'),today=await p.inputValue('#ncd-form [name=screened_on]');assert.match(today,/^\d{4}-\d\d-\d\d$/);assert.match(await shown(),/^\d{1,2} [ก-๙]+ 25\d\d$/);
+   if(process.env.SHOT){await p.locator('#ncd-form .thai-date').scrollIntoViewIfNeeded();await p.screenshot({path:process.env.SHOT+'-date.png'});}
+   await p.fill('#ncd-form [name=screened_on]','2026-12-05');assert.equal(await shown(),'5 ธันวาคม 2569');assert.equal(await p.evaluate(()=>new FormData(document.querySelector('#ncd-form')).get('screened_on')),'2026-12-05');
+   await p.evaluate(()=>{document.querySelector('#ncd-form').elements.screened_on.value='2027-01-31';});assert.equal(await shown(),'31 มกราคม 2570');
+   assert.equal(await p.locator('#ncd-form .thai-date').count(),1);await p.evaluate(()=>document.querySelector('#ncd-close').onclick());await ready(p,'ตัวอย่าง 128');
    // Done list: pages through the targets, every screened person once.
    await p.click('[data-health-tab=targets_done]');await ready(p,'ตัวอย่าง 1');assert.equal(await rows(p),100);
    await p.click('#health-load-more');await p.waitForFunction(()=>document.querySelector('#health-load-more').hidden);
@@ -118,6 +124,11 @@ function fake(role){
    if(process.env.SHOT){await p.locator('[data-health-followup]').scrollIntoViewIfNeeded();await p.screenshot({path:process.env.SHOT+'-counts.png'});}
    await p.click('[data-health-proxy="#health-view-risk-followup"]');await p.waitForFunction(()=>document.querySelector('[data-nf-root]')?.innerText.includes('ตัวอย่าง 6'));
    const risk=await p.innerText('[data-nf-root]');assert.doesNotMatch(risk,/Home BP|DTX|FPG|NCD|JHCIS|2026-/);assert.match(risk,/วัดความดันที่บ้านครบ 2\/7/);if(process.env.SHOT)await p.screenshot({path:process.env.SHOT+'-risk.png'});
+   // Dates read day month year; the stored value stays yyyy-mm-dd.
+   const thai=()=>new Intl.DateTimeFormat('th-TH',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Bangkok'}).format(new Date());
+   await p.evaluate(()=>{const rpc=__PHC_SHARED_RUNTIME_V2035__.client.rpc;__PHC_SHARED_RUNTIME_V2035__.client.rpc=(n,a)=>n==='ncd_field_case_history_v2196'?Promise.resolve({data:[]}):rpc(n,a);});
+   await p.click('[data-nf-open="s1:bp"]');await p.waitForSelector('.nf-entry-overlay .thai-date');assert.equal(await p.innerText('.nf-entry-overlay .thai-date'),thai());assert.match(await p.inputValue('.nf-entry-overlay [name=day]'),/^\d{4}-\d\d-\d\d$/);
+   if(process.env.SHOT)await p.screenshot({path:process.env.SHOT+'-day.png'});await p.click('.nf-entry-overlay [data-nf-close]');
    await p.click('[data-nf-list-close]');
    await p.click('[data-health-followup]');await p.waitForFunction(()=>document.querySelector('.fc2213')?.innerText.includes('ตัวอย่าง 2'));assert.match(await p.innerText('.fc2213'),/1 คน · 1 เรื่อง/);await p.click('.fc2213 [data-close]');
    await p.click('[data-health-open=due]');await ready(p,'ตรวจครบแล้ว');assert.equal(await p.locator('[data-health-empty=community]').count(),0);
