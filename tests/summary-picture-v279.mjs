@@ -1,6 +1,6 @@
 // Synthetic numbers only.
 import assert from 'node:assert/strict';
-import {pictureModel,describe,level,canPicture} from '../summary-picture-v279.mjs';
+import {pictureModel,describe,level,canPicture,JOBS} from '../summary-picture-v279.mjs';
 const row=(key,community,target,complete,partial=0,extra={})=>({key,community,field_available:true,people:99,volunteers:[{display_name:'SECRET'}],tasks:[{task_type:'ncd',target,complete,partial,due:target-complete-partial}],...extra});
 const data={period_start:'2026-10-01',period_end:'2026-12-25',targets_counted_at:'2026-12-25T02:00:00Z',communities:[row('a','ชุมชนหนึ่ง',10,2),row('b','ชุมชนสอง',90,81,3),row('c','ชุมชนสาม',0,0),row('d','ชุมชนสี่',20,18),row('e','ชุมชนห้า',5,1,0,{field_available:false})]};
 const m=pictureModel(data,{type:'ncd'});
@@ -13,7 +13,10 @@ assert(describe(ok).includes('ทำแล้ว 101 จาก 120 คน'));
 assert(!JSON.stringify(ok).includes('SECRET'));
 assert.equal(ok.period,'1 ต.ค. 2569 - 25 ธ.ค. 2569');
 const one=pictureModel(data,{type:'ncd',community:'a',style:'rank'});
-assert.equal(one.style,'overview');assert.equal(one.jobs.length,4);assert.equal(one.jobs[0].left,8);assert.equal(one.jobs[1].percent,null);
+assert.equal(one.style,'one');assert.deepEqual(one.jobs.map(j=>j.key),['ncd']);assert.equal(one.jobs[0].left,8);
+const four=pictureModel(data,{type:'growth',community:'a',style:'overview'});assert.equal(four.jobs.length,4);assert.equal(four.jobs[1].percent,null);
+assert.notEqual(pictureModel(data,{type:'growth'}).title,m.title);
+for(const f of [j=>j.name,j=>j.icon,j=>j.head.join()])assert.equal(new Set(Object.values(JOBS).map(f)).size,6,'each job looks different');
 assert.equal(pictureModel(data,{type:'ncd',style:'overview'}).scope,'ทุกชุมชน');
 const old={...data,period_start:'2025-10-01'};
 assert.equal(pictureModel(old,{type:'ncd'}).limited,false);assert.equal(pictureModel(old,{type:'elderly9'}).limited,true);assert.equal(m.limited,false);

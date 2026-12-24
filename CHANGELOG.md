@@ -1,6 +1,7 @@
 ## Cloud v2.0.279 - 2026-12-25
 
-- Community summary (admin): a new button makes a colourful picture to send in LINE, with the 3D icons already used on the overview. Two layouts: communities side by side for one job, or all four jobs together; choosing a community gives that community's own picture.
+- Community summary (admin only): a new button makes a colourful picture to send in LINE. Pick the job by icon: diabetes and blood pressure, child nutrition, child development, elderly 9 domains, home sugar or home blood pressure follow-up, or the four screenings together. Each job has its own name, icon and header colour.
+- All communities side by side, or one chosen community.
 - The picture holds totals only, with the period and the time of the data. No names, no new download from Supabase and no database change.
 
 ## Cloud v2.0.278 - 2026-12-24

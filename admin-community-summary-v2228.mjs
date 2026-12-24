@@ -1,10 +1,10 @@
 import {getSharedProfile,sharedCall} from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 import {REPORTS,reportTable,tableHtml,isFollowupReport,escapeHtml as esc} from './community-summary-core-v2228.mjs?v=2.0.238';
-import {canPicture,makePicture} from './summary-picture-v279.mjs?v=2.0.279';
+import {canPicture,makePicture,JOBS} from './summary-picture-v279.mjs?v=2.0.279';
 
 const date=v=>v?new Date(v).toLocaleString('th-TH',{timeZone:'Asia/Bangkok',dateStyle:'medium',timeStyle:'short'}):'ยังไม่มีข้อมูล';
 const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok'}).format(new Date());
-const reportCss=`.community-summary-picture{display:grid;gap:12px;justify-items:center;padding:14px;border-radius:16px;background:#fff}.community-summary-picture img{width:min(100%,420px);height:auto;border-radius:14px;box-shadow:0 6px 20px #1c2b4a2e}.community-summary-picture>div{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}.community-summary-picture button{min-height:46px}.community-summary-picture button[aria-pressed=true]{outline:3px solid #126f61}.community-summary{padding:18px;border:2px solid #b8dbd1;border-radius:18px;background:#f5fbf8;display:grid;gap:12px}.community-summary h3,.community-summary p{margin:0}.community-summary-controls{display:flex;gap:12px;align-items:end;flex-wrap:wrap}.community-summary label{display:grid;gap:6px;font-weight:700}.community-summary select{padding:10px;min-height:46px;max-width:100%;border:1px solid #adcfc3;border-radius:10px;font:inherit;background:white}.community-summary-output{overflow:auto}.community-summary table{width:100%;border-collapse:collapse;background:white;font-size:.9rem;min-width:680px}.community-summary th,.community-summary td{padding:10px;border:1px solid #dae8e2;text-align:right;white-space:nowrap}.community-summary th:first-child,.community-summary td:first-child{text-align:left}.community-summary thead,.community-summary tfoot{background:#e7f3ed}.community-summary-note{font-size:.85rem;color:#526b63;line-height:1.6}.community-summary [role=status]{font-weight:700}.community-summary [hidden]{display:none!important}@media(max-width:700px){.community-summary{padding:12px}.community-summary-controls>label{width:100%}.community-summary-controls select{width:100%}}`;
+const reportCss=`.community-summary-picture{display:grid;gap:12px;justify-items:center;padding:14px;border-radius:16px;background:#fff}.community-summary-picture img{width:min(100%,420px);height:auto;border-radius:14px;box-shadow:0 6px 20px #1c2b4a2e}.community-summary-picture>div{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}.community-summary-picture button{min-height:46px}.community-summary-picture .summary-job{display:flex;align-items:center;gap:8px;padding:6px 14px 6px 8px;border:2px solid transparent;border-radius:14px;background:var(--soft);color:#1c2b4a;font:inherit;font-weight:700;cursor:pointer}.community-summary-picture .summary-job[aria-pressed=true]{border-color:var(--job);box-shadow:0 0 0 2px var(--job)}.summary-job i{flex:none;width:36px;height:36px;background:url(./today-icons-3d.webp) 0/800% 100% no-repeat}.summary-job i.drop{width:22px;height:22px;margin:7px;background:#d3123a;border-radius:0 50% 50% 50%;transform:rotate(45deg)}@media(max-width:700px){.community-summary-picture>div[role=group]{display:grid;grid-template-columns:1fr 1fr;width:100%}.community-summary-picture .summary-job{padding:6px 8px;font-size:.88rem;text-align:left}}.community-summary{padding:18px;border:2px solid #b8dbd1;border-radius:18px;background:#f5fbf8;display:grid;gap:12px}.community-summary h3,.community-summary p{margin:0}.community-summary-controls{display:flex;gap:12px;align-items:end;flex-wrap:wrap}.community-summary label{display:grid;gap:6px;font-weight:700}.community-summary select{padding:10px;min-height:46px;max-width:100%;border:1px solid #adcfc3;border-radius:10px;font:inherit;background:white}.community-summary-output{overflow:auto}.community-summary table{width:100%;border-collapse:collapse;background:white;font-size:.9rem;min-width:680px}.community-summary th,.community-summary td{padding:10px;border:1px solid #dae8e2;text-align:right;white-space:nowrap}.community-summary th:first-child,.community-summary td:first-child{text-align:left}.community-summary thead,.community-summary tfoot{background:#e7f3ed}.community-summary-note{font-size:.85rem;color:#526b63;line-height:1.6}.community-summary [role=status]{font-weight:700}.community-summary [hidden]{display:none!important}@media(max-width:700px){.community-summary{padding:12px}.community-summary-controls>label{width:100%}.community-summary-controls select{width:100%}}`;
 
 export function mountAdminCommunitySummary(host,client,profile,dashboard){
  if(profile?.role!=='admin'||!profile.active||host.querySelector('.community-summary'))return;
@@ -43,11 +43,15 @@ export function mountAdminCommunitySummary(host,client,profile,dashboard){
  const showPicture=async()=>{
   status.textContent='กำลังสร้างภาพ…';
   const made=await makePicture(data,{type:type.value,community:community.value,style:pictureStyle});await alive();
-  const file=new File([made.blob],`PRB_${type.value}_${today()}.png`,{type:'image/png'}),canShare=!!navigator.canShare?.({files:[file]});
+  const file=new File([made.blob],`PRB_${made.model.style==="overview"?"overview":type.value}_${today()}.png`,{type:'image/png'}),canShare=!!navigator.canShare?.({files:[file]});
   const button=(text,kind,fn)=>{const b=document.createElement('button');b.type='button';b.className=kind;b.textContent=text;b.onclick=fn;return b;};
   const styles=document.createElement('div'),actions=document.createElement('div'),img=new Image(),hint=document.createElement('p');
-  if(!community.value&&!isFollowupReport(type.value))for(const [key,text] of [['rank','เทียบรายชุมชน'],['overview','รวม 4 งาน']]){
-   const b=button(text,'secondary',()=>{pictureStyle=key;run(picture,showPicture,'สร้างภาพแล้ว');});b.setAttribute('aria-pressed',String(made.model.style===key));styles.append(b);
+  styles.setAttribute('role','group');styles.setAttribute('aria-label','เลือกงานที่จะทำภาพ');
+  for(const [key,job] of [...Object.entries(JOBS),['overview',{name:'รวม 4 งานคัดกรอง',icon:1,color:'#1b7fd6',soft:'#e4f0ff'}]]){
+   const b=button(job.name,'summary-job',()=>pickPicture(key)),i=document.createElement('i');i.setAttribute('aria-hidden','true');
+   if(job.icon==='drop')i.className='drop';else i.style.backgroundPositionX=job.icon/7*100+'%';
+   b.style.setProperty('--job',job.color);b.style.setProperty('--soft',job.soft);b.prepend(i);
+   b.setAttribute('aria-pressed',String(key===(made.model.style==='overview'?'overview':type.value)));styles.append(b);
   }
   // The file is ready before the tap: iPhone only opens the share sheet straight from a tap.
   if(canShare)actions.append(button('ส่งเข้า LINE','primary',()=>navigator.share({files:[file]}).catch(e=>{if(e?.name!=='AbortError')status.textContent='เปิดหน้าส่งภาพไม่ได้ กรุณาบันทึกภาพแล้วแนบใน LINE';})));
@@ -55,6 +59,14 @@ export function mountAdminCommunitySummary(host,client,profile,dashboard){
   img.src=made.url;img.alt=made.alt;hint.className='community-summary-note';
   hint.textContent=(canShare?'กดส่งเข้า LINE แล้วเลือก LINE และกลุ่มที่ต้องการ':'กดค้างที่ภาพเพื่อบันทึกหรือส่งต่อ หรือกดบันทึกภาพแล้วแนบใน LINE')+' · ภาพมีเฉพาะยอดรวม ไม่มีชื่อบุคคล';
   pictureBox.replaceChildren(styles,img,actions,hint);pictureBox.hidden=false;
+ };
+ // The four screenings come in one load; a follow-up report is a separate load.
+ const pickPicture=async key=>{
+  if(busy)return;
+  pictureStyle=key==='overview'?'overview':'rank';
+  const next=key==='overview'?(isFollowupReport(type.value)?'ncd':type.value):key;
+  if(next!==type.value){type.value=next;type.onchange();if(!data)await load.onclick();}
+  if(data&&!picture.disabled)await run(picture,showPicture,'สร้างภาพแล้ว');
  };
  picture.onclick=()=>run(picture,showPicture,'สร้างภาพแล้ว');
  excel.onclick=()=>run(excel,async t=>{

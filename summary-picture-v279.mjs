@@ -1,16 +1,17 @@
 // Colourful summary picture for LINE. Totals by community only: no names, no house, no contact.
 import {reportTable,isFollowupReport} from './community-summary-core-v2228.mjs?v=2.0.238';
 
-// icon = position in today-icons-3d.webp
-const JOBS={
- ncd:{name:'คัดกรองเบาหวาน ความดัน',icon:3,color:'#e8437a',soft:'#ffe8f0'},
- elderly9:{name:'ผู้สูงอายุ 9 ด้าน',icon:4,color:'#7a4fe0',soft:'#efe9ff'},
- child_development:{name:'พัฒนาการเด็ก',icon:5,color:'#0d9f6e',soft:'#def8ec'},
- growth:{name:'น้ำหนัก ส่วนสูงเด็ก',icon:6,color:'#e2720b',soft:'#fff0dc'},
- followup_dtx:{name:'ติดตามน้ำตาลปลายนิ้ว',icon:3,color:'#1476d6',soft:'#e2f1ff'},
- followup_bp:{name:'ติดตามความดันที่บ้าน',icon:3,color:'#d13f4b',soft:'#ffe7e6'}
+// icon = position in today-icons-3d.webp, or 'drop'. Every job has its own name, icon and header
+// colours, so two pictures sent to the same group are not mistaken for one another.
+export const JOBS={
+ ncd:{name:'คัดกรองเบาหวาน ความดัน',about:'อายุ 35 ปีขึ้นไป',icon:3,color:'#e8437a',soft:'#ffe8f0',head:['#c2185b','#e8437a','#ff8a65']},
+ growth:{name:'คัดกรองโภชนาการเด็ก',about:'เด็ก 0 - 5 ปี ชั่งน้ำหนัก วัดส่วนสูง',icon:6,color:'#d9620a',soft:'#fff0dc',head:['#a83f06','#d9620a','#f7a823']},
+ child_development:{name:'คัดกรองพัฒนาการเด็ก',about:'อายุ 9, 18, 30, 42, 60 เดือน',icon:5,color:'#0b8a5f',soft:'#def8ec',head:['#046b4b','#0b8a5f','#7cc832']},
+ elderly9:{name:'คัดกรองผู้สูงอายุ 9 ด้าน',about:'อายุ 60 ปีขึ้นไป',icon:4,color:'#7a4fe0',soft:'#efe9ff',head:['#5227b8','#7a4fe0','#c86ff0']},
+ followup_dtx:{name:'ติดตามน้ำตาลปลายนิ้ว',about:'กลุ่มเสี่ยงเบาหวาน',icon:'drop',color:'#1476d6',soft:'#e2f1ff',head:['#0d4a9c','#1476d6','#35bdea']},
+ followup_bp:{name:'ติดตามความดันที่บ้าน',about:'กลุ่มเสี่ยงความดัน',icon:0,color:'#0c7c86',soft:'#daf6f6',head:['#07535c','#0c7c86','#3ccfb4']}
 };
-const OVERVIEW=['ncd','elderly9','child_development','growth'];
+export const OVERVIEW=['ncd','growth','child_development','elderly9'];
 const FONT='"Noto Sans Thai","Sarabun","Leelawadee UI",Thonburi,Tahoma,system-ui,sans-serif';
 const W=1080,INK='#1c2b4a',MUTED='#5c6b88';
 const num=v=>Number(v||0).toLocaleString('th-TH');
@@ -36,14 +37,14 @@ export function pictureModel(data,{type,community='',style='rank'}){
  // Same limit the page states: Cloud holds no child or elderly results before 1 Oct 2026.
  const limited=keys=>partial&&keys.some(key=>['elderly9','child_development','growth'].includes(key));
  const job=key=>{const t=reportTable(data,key,community).total;return {key,...JOBS[key],target:t[1],done:t[2],partial:t[3],left:t[5],percent:t[6]};};
- // Follow-up data holds one job and one community leaves nothing to compare, so each has one layout.
- if(followup&&community)return {...base,style:'overview',title:JOBS[type].name,jobs:[job(type)]};
- if(!followup&&(style==='overview'||community))return {...base,style:'overview',title:'สรุปงานคัดกรอง',limited:limited(OVERVIEW),jobs:OVERVIEW.map(job)};
+ if(style==='overview'&&!followup)return {...base,style,title:'สรุปงานคัดกรอง',jobs:OVERVIEW.map(job),limited:limited(OVERVIEW)};
+ const own={title:JOBS[type].name,about:JOBS[type].about,head:JOBS[type].head,icon:JOBS[type].icon,limited:limited([type])};
+ if(community)return {...base,...own,style:'one',jobs:[job(type)]};
  const rows=reportTable(data,type).rows.map(r=>({name:short(r[0]),target:r[1],done:r[2],left:r[5],percent:r[6]}))
   .sort((a,b)=>(b.percent??-1)-(a.percent??-1)||(b.done??0)-(a.done??0)||a.name.localeCompare(b.name,'th'));
  let rank=0,last;
  rows.forEach((r,i)=>{if(r.percent==null){r.rank=null;return;}if(r.percent!==last){rank=i+1;last=r.percent;}r.rank=rank;});
- return {...base,style:'rank',title:JOBS[type].name,limited:limited([type]),job:job(type),rows};
+ return {...base,...own,style:'rank',job:job(type),rows};
 }
 
 function kit(c,sprite){
@@ -55,7 +56,13 @@ function kit(c,sprite){
   do c.font=`${weight} ${size}px ${FONT}`;while(max&&c.measureText(s).width>max&&--size>16);
   c.fillText(s,x,y);return c.measureText(s).width;
  };
- const icon=(i,x,y,size)=>{if(sprite)c.drawImage(sprite,i*sprite.width/8,0,sprite.width/8,sprite.height,x,y,size,size*sprite.height/(sprite.width/8));};
+ const drop=(x,y,size)=>{
+  const cx=x+size/2,g=c.createLinearGradient(x,y,x+size,y+size);g.addColorStop(0,'#ff7a85');g.addColorStop(1,'#d3123a');
+  c.beginPath();c.moveTo(cx,y+size*.06);c.bezierCurveTo(cx+size*.12,y+size*.3,cx+size*.33,y+size*.42,cx+size*.33,y+size*.63);
+  c.arc(cx,y+size*.63,size*.33,0,Math.PI);c.bezierCurveTo(cx-size*.33,y+size*.42,cx-size*.12,y+size*.3,cx,y+size*.06);c.fillStyle=g;c.fill();
+  c.beginPath();c.ellipse(cx-size*.13,y+size*.6,size*.06,size*.13,.35,0,Math.PI*2);c.fillStyle='rgba(255,255,255,.75)';c.fill();
+ };
+ const icon=(i,x,y,size)=>{if(i==='drop')return drop(x,y,size);if(sprite)c.drawImage(sprite,i*sprite.width/8,0,sprite.width/8,sprite.height,x,y,size,size*sprite.height/(sprite.width/8));};
  const ring=(x,y,r,line,p,color,track)=>{
   c.lineWidth=line;c.lineCap='round';c.strokeStyle=track;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.stroke();
   if(p>0){c.strokeStyle=color;c.beginPath();c.arc(x,y,r,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(p,100)/100);c.stroke();}
@@ -64,14 +71,14 @@ function kit(c,sprite){
  return {box,card,text,icon,ring,bar};
 }
 function header(c,k,m){
- const g=c.createLinearGradient(0,0,W,330);g.addColorStop(0,'#0aa8a0');g.addColorStop(.55,'#1b8be0');g.addColorStop(1,'#6a5cf0');
+ const g=c.createLinearGradient(0,0,W,330);(m.head||['#0a8f94','#1b7fd6','#6a5cf0']).forEach((v,i)=>g.addColorStop([0,.6,1][i],v));
  c.fillStyle=g;c.fillRect(0,0,W,330);
  c.fillStyle='rgba(255,255,255,.12)';for(const [x,y,r] of [[90,20,120],[700,330,90],[1010,40,170]]){c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill();}
- k.text('พระบาท พลัส',60,76,34,{color:'#fff',weight:700});
+ k.text('พระบาท พลัส'+(m.about?' · '+m.about:''),60,76,32,{color:'#fff',weight:700,max:730});
  k.text(m.title,60,154,64,{color:'#fff',weight:800,max:720});
  k.text(m.scope,60,212,40,{color:'#fff3b0',weight:800,max:720});
  k.text(m.period,60,262,30,{color:'#fff',weight:600,max:720});
- k.box(820,42,210,210,105,'#fff');k.icon(1,840,62,170);
+ k.box(820,42,210,210,105,'#fff');k.icon(m.icon??1,840,62,170);
 }
 function footer(k,m,y){
  k.text(`ข้อมูล ณ ${m.asOf} น.`,W/2,y,26,{color:MUTED,weight:700,align:'center'});
@@ -116,11 +123,11 @@ function drawRank(c,k,m){
 }
 export function drawPicture(model,sprite=null){
  const rows=Math.ceil((model.jobs?.length||0)/2);
- const height=model.style==='overview'?290+rows*560+130:600+model.rows.length*88+250;
+ const height=model.jobs?290+rows*560+130:600+model.rows.length*88+250;
  const canvas=document.createElement('canvas');canvas.width=W;canvas.height=height;
  const c=canvas.getContext('2d'),k=kit(c,sprite);
  c.fillStyle='#eaf3ff';c.fillRect(0,0,W,height);header(c,k,model);
- (model.style==='overview'?drawOverview:drawRank)(c,k,model);footer(k,model,height-72);
+ (model.jobs?drawOverview:drawRank)(c,k,model);footer(k,model,height-72);
  return canvas;
 }
 function loadSprite(){
