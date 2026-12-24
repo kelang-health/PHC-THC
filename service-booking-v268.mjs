@@ -1,7 +1,7 @@
 // Service booking: a survey of who wants which service. Staff check eligibility and give the date later in Local;
 // the volunteer then calls the person and records the answer. One small record is read per sign-in to draw the button;
 // everything else loads only after it is pressed. All rules are enforced by the database.
-import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from './config.js?v=2.0.273';
+import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from './config.js?v=2.0.274';
 import {getSharedSupabase} from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 const names={pending:'แจ้งแล้ว รอตรวจสอบสิทธิ',booked:'แจ้งแล้ว รอตรวจสอบสิทธิ',confirmed:'ผ่านการตรวจสอบ รอแจ้งวันนัด',attended:'มารับบริการแล้ว',no_show:'ไม่มารับบริการ',cancelled:'ยกเลิกแล้ว',rejected:'ไม่ผ่านการตรวจสอบ'};
 const levels=['ซ่อน','ดูอย่างเดียว','จองได้','จัดการได้'];
@@ -17,7 +17,7 @@ const label=x=>x.status==='confirmed'&&x.appt_date?(x.told?toldNames[x.told]:'�
 const house=p=>[p.house_no&&'บ้าน '+p.house_no,p.moo&&'หมู่ '+p.moo,p.community].filter(Boolean).join(' · ');
 const css=`#svc-entry{width:100%;min-height:104px;margin:12px 0 0;padding:12px 14px;display:grid;grid-template-columns:76px minmax(0,1fr) auto;align-items:center;gap:14px;border:0;border-radius:20px;background:linear-gradient(135deg,#0b6f60,#0a4f5c);color:#fff;font:inherit;text-align:left;cursor:pointer;box-shadow:0 8px 20px #0a4f5c4d}
 #svc-entry i{width:76px;height:76px;border-radius:18px;background:#fff url("./today-icons-3d.webp?v=2.0.253") calc(2/7*100%) 50%/800% 100% no-repeat;box-shadow:inset 0 -4px 8px #0b6f601f,0 4px 10px #0003}
-#svc-entry b{display:block;font-size:1.3rem;line-height:1.35}#svc-entry small{display:block;font-size:1rem;line-height:1.45;color:#e3f6f0}#svc-entry em{font-style:normal;font-weight:700;white-space:nowrap;padding:10px 14px;border-radius:99px;background:#ffd45c;color:#3d2f00}
+#svc-entry b{display:block;font-size:1.3rem;line-height:1.35}#svc-entry small,#portal #svc-entry small{display:block;font-size:1rem;line-height:1.45;color:#e3f6f0}#svc-entry em{font-style:normal;font-weight:700;white-space:nowrap;padding:10px 14px;border-radius:99px;background:#ffd45c;color:#3d2f00}
 #svc-entry:hover{filter:brightness(1.06)}#svc-entry:focus-visible{outline:3px solid #e0a100;outline-offset:3px}
 @media(max-width:400px){#svc-entry{grid-template-columns:68px minmax(0,1fr) auto;gap:10px;padding:12px 10px}#svc-entry i{width:68px;height:68px}#svc-entry b{font-size:1.2rem}#svc-entry em{padding:9px 11px}}
 #svc-dialog{width:min(760px,100%);max-width:100%;height:100dvh;max-height:100dvh;margin:0 auto;padding:0;border:0;background:#f3faf7;color:#123e37;font-size:1.02rem}

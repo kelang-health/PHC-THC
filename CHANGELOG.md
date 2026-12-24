@@ -1,3 +1,7 @@
+## Cloud v2.0.274 - 2026-12-24
+
+- The small text on the service booking button is light again on the green background; a general panel style was overriding it. No database change.
+
 ## Cloud v2.0.273 - 2026-12-24
 
 - PM2.5 card at the top of the overview for ต.พระบาท: level by word, face and colour, one line of advice, and the five Thai levels on tap.
