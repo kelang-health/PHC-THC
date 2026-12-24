@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: https://tgeezbwbrovfyjbeykrj.supabase.co https://unpkg.com https://lh3.googleusercontent.com https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://*.tile.opentopomap.org https://server.arcgisonline.com https://services.arcgisonline.com; connect-src 'self' https://tgeezbwbrovfyjbeykrj.supabase.co wss://tgeezbwbrovfyjbeykrj.supabase.co https://air4thai.pcd.go.th https://pm25.gistda.or.th; object-src 'none'; base-uri 'self'; form-action 'self'">
-  <meta name="phc-release" content="2.0.274">
+  <meta name="phc-release" content="2.0.275">
   <link rel="icon" type="image/svg+xml" href="./logo.svg?v=2.0.195">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#f4f7f5">
@@ -11,13 +11,13 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <title>พระบาท พลัส | PRB-PHC</title>
-  <link rel="stylesheet" href="./style.css?v=2.0.258">
+  <link rel="stylesheet" href="./style.css?v=2.0.275">
   <link rel="stylesheet" href="./field-export-v2190.css?v=2.0.195">
   <link rel="stylesheet" href="./cloud-announcements-v2083.css?v=2.0.96">
   <link rel="stylesheet" href="./login-theme-v2081.css?v=2.0.227">
 <style>#cloud-announcements-v2083{display:none!important}</style>  <script type="module" src="./leaflet-touch-layers-v2211.mjs?v=2211"></script>
   <link rel="stylesheet" href="./field-mobile.css?v=8">
-<link rel="stylesheet" href="./today-v227.css?v=2.0.274">
+<link rel="stylesheet" href="./today-v227.css?v=2.0.275">
 </head>
 <body>
   <main class="shell">
@@ -41,7 +41,7 @@
         <span>ระบบบริหารจัดการงานสุขภาพชุมชน</span>
         <small>พระบาท พลัส · เทศบาลเมืองเขลางค์นคร</small>
       </div>
-      <span class="login-version phc-login-version" aria-label="เวอร์ชันระบบ">Cloud v2.0.274</span>
+      <span class="login-version phc-login-version" aria-label="เวอร์ชันระบบ">Cloud v2.0.275</span>
     </header>
 
     <section id="login-card" class="card auth-card login-card">
@@ -179,9 +179,20 @@
 
       <section class="card health-center" data-portal-panel="health" hidden>
         <div id="health-community-focus" class="health-community-focus" hidden><span>กำลังกรองรายชื่อคัดกรองของ <strong></strong><small>แสดงเฉพาะรายชื่อในชุมชนนี้</small></span><button id="health-clear-community" type="button" class="secondary">ดูทุกพื้นที่ตามสิทธิ์</button></div>
+        <div id="health-staff-scope" class="health-staff-scope" role="group" aria-label="ขอบเขตรายชื่อ" hidden><span>ขอบเขตรายชื่อ</span><button type="button" data-health-scope="self">บ้านที่ฉันดูแล</button><button type="button" data-health-scope="community">ทั้งชุมชนของฉัน</button></div>
+        <div id="health-jobs" hidden>
+          <h2>วันนี้จะทำงานอะไร</h2>
+          <button type="button" class="health-job" data-health-open="due"><strong>คัดกรองเบาหวาน ความดัน</strong><small>อายุ 35 ปีขึ้นไป</small><b data-health-job-count="ncd"></b><span aria-hidden="true">›</span></button>
+          <button type="button" class="health-job" data-health-open="elderly_due"><strong>ผู้สูงอายุ 9 ด้าน</strong><small>อายุ 60 ปีขึ้นไป</small><b data-health-job-count="elderly"></b><span aria-hidden="true">›</span></button>
+          <div class="health-job-pair"><strong>เด็ก 0–5 ปี</strong><button type="button" data-health-proxy="#health-view-child-growth">น้ำหนัก ส่วนสูง</button><button type="button" data-health-proxy="#health-view-child-development">พัฒนาการ</button></div>
+          <div class="health-job-pair"><strong>ติดตามคนที่ผลเสี่ยง</strong><button type="button" data-health-proxy="#health-view-risk-followup">วัดความดัน น้ำตาลซ้ำ</button><button type="button" data-health-proxy="[data-followup-menus] button">ผู้สูงอายุ</button></div>
+        </div>
+        <div id="health-list-head" hidden>
+          <div><button type="button" id="health-back">‹ กลับ</button><h2 id="health-list-title"></h2></div>
+          <div id="health-list-tabs" role="group" aria-label="เลือกรายชื่อ"></div>
+        </div>
         <div id="health-worklist-start" class="health-target-shortcuts health-worklist-start" aria-label="ตัวเลือกประชากรเป้าหมาย">
           <div><strong>เลือกงานสุขภาพ</strong><small id="health-target-scope-note">แสดงรายชื่อตามสิทธิ์ของบัญชี</small></div>
-          <div id="health-staff-scope" class="health-staff-scope" role="group" aria-label="ขอบเขตรายชื่อ" hidden><span>ขอบเขตรายชื่อ</span><button type="button" data-health-scope="self">บ้านที่ฉันดูแล</button><button type="button" data-health-scope="community">ทั้งชุมชนของฉัน</button></div>
           <div class="health-target-actions"><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;grid-column:1/-1"><button type="button" id="health-view-child-growth" style="background:#11584f;color:white;min-height:80px;border:0;border-radius:14px;padding:8px;font:inherit;font-weight:700">ติดตาม<br>น้ำหนัก / ส่วนสูง</button><button type="button" id="health-view-child-development" style="background:#245482;color:white;min-height:80px;border:0;border-radius:14px;padding:8px;font:inherit;font-weight:700">ติดตาม<br>พัฒนาการเด็ก</button></div><button id="health-view-risk-followup" type="button" class="health-child-action health-risk-action"><span aria-hidden="true">♡</span><span><strong>ติดตามกลุ่มเสี่ยง</strong><small>ความดัน (Home BP) · เบาหวาน (DTX ซ้ำหลังอดอาหาร)</small></span><span aria-hidden="true">›</span></button><div class="health-secondary-actions"><button id="health-view-linked-targets" type="button" class="secondary active">เป้าหมายพร้อมคัดกรอง</button><button id="health-view-all-targets" type="button" class="secondary">NCD 35+</button><button id="health-view-elderly9-targets" type="button" class="secondary">สูงอายุ 9 ด้าน</button></div></div>
         </div>
         <section id="health-target-admin" class="health-target-admin" hidden aria-labelledby="health-target-admin-title">
@@ -196,7 +207,7 @@
         </section>
         <div class="health-toolbar">
           <button type="button" id="health-view-history" class="secondary">ค้นผู้คัดกรองแล้ว / ประเมินซ้ำ</button>
-          <label>งานที่ต้องดู<select id="health-filter"><option value="field_targets">เป้าหมายพร้อมคัดกรอง</option><option value="due">NCD ยังไม่คัดกรอง</option><option value="targets">เป้าหมาย NCD 35+</option><option value="elderly_all">เป้าหมายผู้สูงอายุ 9 ด้านทั้งหมด</option><option value="elderly_due">สูงอายุ 9 ด้านยังไม่ครบ</option><option value="known">ผู้มี DM/HT เดิม</option><option value="all">รายชื่อทั้งหมดในสิทธิ์ / ประเมินซ้ำ</option></select></label>
+          <label>งานที่ต้องดู<select id="health-filter"><option value="field_targets">เป้าหมายพร้อมคัดกรอง</option><option value="targets_done" hidden>NCD ตรวจแล้ว</option><option value="elderly_done" hidden>สูงอายุ 9 ด้านครบแล้ว</option><option value="due">NCD ยังไม่คัดกรอง</option><option value="targets">เป้าหมาย NCD 35+</option><option value="elderly_all">เป้าหมายผู้สูงอายุ 9 ด้านทั้งหมด</option><option value="elderly_due">สูงอายุ 9 ด้านยังไม่ครบ</option><option value="known">ผู้มี DM/HT เดิม</option><option value="all">รายชื่อทั้งหมดในสิทธิ์ / ประเมินซ้ำ</option></select></label>
           <label>กลุ่มวัย<select id="health-stage"><option value="">ทุกกลุ่มวัย</option><option>เด็กปฐมวัย</option><option>เด็กวัยเรียน</option><option>วัยรุ่นและเยาวชน</option><option>วัยทำงาน</option><option>ผู้สูงอายุ</option></select></label>
           <label id="health-assignment-wrap" hidden>ผู้รับผิดชอบ<select id="health-assignment"><option value="all">ทั้งหมดตามสิทธิ์</option><option value="assigned">มี อสม./บัญชีใช้งานดูแล</option><option value="fallback">Staff ดูแลแทน · ยังไม่มีผู้รับผิดชอบ</option><option value="unresolved">ไม่ทราบชุมชน · Admin ตรวจสอบ</option></select></label>
           <label class="health-search">ค้นหาชื่อ<input id="health-search" type="search" placeholder="พิมพ์ชื่อประชาชน"></label>
@@ -316,20 +327,20 @@
     </section>
   </main>
 
-  <script type="module" src="./config.js?v=2.0.274"></script>
+  <script type="module" src="./config.js?v=2.0.275"></script>
   <script type="module" src="./perf-diagnostics-v2034.mjs?v=2.0.227"></script>
   <script type="module" src="./login-keypad-v1837.mjs?v=2.0.227"></script>
-  <script type="module" src="./auth-security.mjs?v=2.0.274"></script>
-  <script type="module" src="./line-login-v201.mjs?v=2.0.274"></script>
-  <script type="module" src="./line-login-settings-v2013.mjs?v=2.0.274"></script>
-  <script type="module" src="./app.js?v=2.0.274"></script>
-  <script type="module" src="./my-houses-mobile-v1820.mjs?v=2.0.274"></script>
+  <script type="module" src="./auth-security.mjs?v=2.0.275"></script>
+  <script type="module" src="./line-login-v201.mjs?v=2.0.275"></script>
+  <script type="module" src="./line-login-settings-v2013.mjs?v=2.0.275"></script>
+  <script type="module" src="./app.js?v=2.0.275"></script>
+  <script type="module" src="./my-houses-mobile-v1820.mjs?v=2.0.275"></script>
   <script type="module" src="./field-request-corrections-v2122.mjs?v=2.0.138-gps-permission&p=2178"></script>
-  <script type="module" src="./member-work-bridge-v2215.mjs?v=2.0.274"></script>
-  <script type="module" src="./community-summary-entry-v2228.mjs?v=2.0.274"></script>
-<script type="module" src="./admin-ops-nav-v234.mjs?v=2.0.274"></script>
-<script type="module" src="./today-v227.mjs?v=2.0.274"></script>
-<script type="module" src="./service-booking-v268.mjs?v=2.0.274"></script>
-<script type="module" src="./pm25-card-v273.mjs?v=2.0.274"></script>
+  <script type="module" src="./member-work-bridge-v2215.mjs?v=2.0.275"></script>
+  <script type="module" src="./community-summary-entry-v2228.mjs?v=2.0.275"></script>
+<script type="module" src="./admin-ops-nav-v234.mjs?v=2.0.275"></script>
+<script type="module" src="./today-v227.mjs?v=2.0.275"></script>
+<script type="module" src="./service-booking-v268.mjs?v=2.0.275"></script>
+<script type="module" src="./pm25-card-v273.mjs?v=2.0.275"></script>
 </body>
 </html>

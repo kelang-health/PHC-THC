@@ -1,3 +1,9 @@
+## Cloud v2.0.275 - 2026-12-24
+
+- Health page for volunteers and community leaders: choose one of four jobs with the number of people left, then see its list (not done, done, all) with plain Thai words. An empty list says why and offers the whole community or a search of everyone. Admins keep the previous page.
+- Fixed: opening or refreshing directly on the health page left every button dead and the list empty.
+- The first view reads only the summary the overview already uses, no list. No database change.
+
 ## Cloud v2.0.274 - 2026-12-24
 
 - The small text on the service booking button is light again on the green background; a general panel style was overriding it. No database change.

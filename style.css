@@ -420,3 +420,21 @@ tr.staff-assignment-row--direct>td:first-child{box-shadow:inset 4px 0 #5b9c72}
 .health-table td.health-screened-fy{background:#e3f4eb;color:#126543;font-weight:700}
 .health-table td.health-recorded-fy{background:#e5f2f7;color:#164f69;font-weight:700}
 .health-table .health-group th{position:static;background:#e3f0ec;color:#0b4a3d;text-align:left;font-size:1.08rem;padding:12px}.health-table .health-group small{display:block;font-weight:500;font-size:.94rem;color:#466761}
+
+/* Health page for volunteers: jobs first, then one list. Admins keep the full controls. */
+.health-center[data-simple] :is(#health-worklist-start,#health-view-history,[data-followup-menus]),.health-center[data-simple] .health-toolbar>label:not(.health-search):not(#health-assignment-wrap){display:none!important}
+.health-center[data-simple]:not([data-assign]) #health-assignment-wrap{display:none!important}
+.health-center[data-simple=home] :is(#health-person-list,#health-load-more,#health-list-note){display:none!important}
+.health-center[data-simple] .health-toolbar{display:grid;grid-template-columns:1fr;margin:12px 0}
+.health-center[data-simple] #health-staff-scope:not([hidden]){display:grid;grid-template-columns:1fr 1fr}.health-center[data-simple] #health-staff-scope span{display:none}
+#health-jobs:not([hidden]){display:grid;gap:12px;margin-top:12px}#health-jobs h2,#health-list-head h2{margin:0;font-size:1.25rem}
+#health-jobs button,#health-list-head button,.health-empty button{font:inherit;font-weight:700;border-radius:14px;border:1px solid #a9cbbd;background:#fff;color:#0b4a3d;padding:10px 12px;cursor:pointer}
+#health-jobs .health-job{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;text-align:left;padding:14px 16px;border-width:2px}#health-jobs .health-job:first-of-type{background:#0b6f60;border-color:#0b6f60;color:#fff}
+#health-jobs .health-job>*{grid-column:1}#health-jobs .health-job>span{grid-column:2;grid-row:1/span 3;align-self:center;font-size:2rem;line-height:1}#health-jobs .health-job strong{font-size:1.15rem}#health-jobs .health-job small{font-weight:400}#portal #health-jobs .health-job:first-of-type small{color:#e3f6f0}
+#health-jobs .health-job b{font-size:1.35rem}#health-jobs .health-job b:empty{display:none}#health-jobs .health-job b.done{font-size:1.05rem}
+.health-job-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px;border:1px solid #cfe0da;border-radius:14px;background:#f4faf7}.health-job-pair strong{grid-column:1/-1}
+#health-list-head:not([hidden]){display:grid;gap:10px;margin-top:12px}#health-list-head>div:first-child{display:flex;align-items:center;gap:12px}#health-list-tabs:not([hidden]){display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#health-list-head #health-list-tabs button{padding:8px 4px}#health-list-head #health-list-tabs button[aria-pressed=true]{background:#0b6f60;color:#fff;border-color:#0b6f60}
+#health-list-head #health-back{flex:none;white-space:nowrap}#health-list-head #health-list-title{font-size:1.12rem;line-height:1.35}
+.health-empty{text-align:center;padding:18px 8px!important}.health-empty strong{display:block;font-size:1.1rem}.health-empty button{margin-top:12px;width:100%}
+#health-jobs button:focus-visible,#health-list-head button:focus-visible{outline:3px solid #e49a27;outline-offset:2px}

@@ -1,7 +1,7 @@
-import {markVisit} from './daily-presence-v245.mjs?v=2.0.274';
+import {markVisit} from './daily-presence-v245.mjs?v=2.0.275';
 import {openChildList} from './child-list-v239.mjs?v=2.0.243';
 import {saveField} from './field-queue-v227.mjs?v=2.0.243';
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=2.0.274';
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=2.0.275';
 import { evaluateMental2Q, mental2QLabel } from './health-2q.mjs?v=1.8.28';
 import { getSharedSupabase, setSharedSession, setSharedProfile, clearSharedAuth, sharedCall, invalidateShared, ensureSharedSession, refreshSharedSession, isSharedAuthError } from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 
@@ -130,7 +130,7 @@ function writePortalViewHistoryV2059(view,mode='replace'){
   if(mode!=='push'&&mode!=='replace')return;
   try{
     const url=new URL(window.location.href);url.searchParams.set(PORTAL_VIEW_QUERY_V2059,view);
-    const state={...(history.state||{}),phcPortalView:view};
+    const state={...(history.state||{}),phcPortalView:view,phcHealthList:false};
     if(mode==='push')history.pushState(state,'',url);else history.replaceState(state,'',url);
   }catch{}
 }
@@ -155,6 +155,7 @@ async function restorePortalViewFromHistoryV2059(){
   const resolved=setPortalView(requested,{historyMode:'none',scroll:false});
   if(resolved!==requested)writePortalViewHistoryV2059(resolved,'replace');
   if(resolved==='health'){
+    if(healthSimple()){if(history.state?.phcHealthList&&healthLastJob)healthHome=false;else{await goHealthHome();if(healthLoaded)return;}syncHealthTargetButtons();}
     try{if(!healthLoaded)await loadHealthModule();else await scheduleHealthPeopleLoad(120,'history-pop-v2059');}
     catch(e){const body=$('#health-person-body');if(body)body.innerHTML='<tr><td colspan="5">'+esc(e.message)+'</td></tr>';}
   }else if(resolved==='volunteers'&&currentProfile?.role==='admin'){
@@ -194,6 +195,7 @@ function configurePortalNav(role){
         const filter=$('#health-filter'),stage=$('#health-stage'),assignment=$('#health-assignment'),search=$('#health-search');
         const intent=pendingHealthIntentV2058;pendingHealthIntentV2058=null;
         if(intent){
+          healthHome=false;if(!wasActive)healthLastJob='';if(intent.filter!=='all')healthLastJob=intent.filter;
           if(filter)filter.value=intent.filter;
           if(stage)stage.value=intent.stage;
           if(assignment)assignment.value=intent.assignment;
@@ -201,11 +203,13 @@ function configurePortalNav(role){
           healthAssignmentFilter=intent.assignment||'all';
           traceHealthCoordV2040('intent-applied',healthWorklistArgsV2040(intent.filter,intent.stage,intent.search,0),'nav-intent-v2058');
         }else{
+          healthHome=true;healthLastJob='';
           if(filter)filter.value='field_targets';
           if(stage)stage.value='';
+          if(healthSimple()){if(search)search.value='';healthAssignmentFilter='all';if(assignment)assignment.value='all';}
         }
         syncHealthTargetButtons();
-        try{if(!healthLoaded)await loadHealthModule(!!intent);else if(!wasActive)await scheduleHealthPeopleLoad(260,intent?'nav-intent-v2058':'nav-settle-v2058');}catch(e){$('#health-person-body').innerHTML=`<tr><td colspan="5">${esc(e.messae)}</td></tr>`;}
+        try{if(!healthLoaded)await loadHealthModule(!!intent);else if(!wasActive)await scheduleHealthPeopleLoad(260,intent?'nav-intent-v2058':'nav-settle-v2058');}catch(e){$('#health-person-body').innerHTML=`<tr><td colspan="5">${esc(e.message)}</td></tr>`;}
         // มาจากการ์ดงาน: พาไปที่รายชื่อเลย
         if(intent&&portalView==='health'){const list=$('#health-person-body')?.closest('.table-wrap');if(list){list.style.scrollMarginTop='90px';requestAnimationFrame(()=>list.scrollIntoView({block:'start'}));}}
       }
@@ -397,19 +401,110 @@ async function loadHealthSummary(){
   $('#mental-2q-note').textContent=`พบคำตอบบวก ${num(x.mental_2q_positive)} ราย · ขอบเขต ${x.scope_label||'ตามสิทธิ์'}`;
   $('#life-stage-stats').innerHTML=[['เด็กปฐมวัย',x.early_child],['เด็กวัยเรียน',x.school_age],['วัยรุ่นและเยาวชน',x.youth],['วัยทำงาน',x.working_age],['ผู้สูงอายุ',x.older_people]].map(([l,v])=>`<div class="life-chip"><span>${esc(l)}</span><strong>${num(v)}</strong></div>`).join('');
 }
+// Volunteers and community leaders get a short page: pick a job, then see its list. Admins keep the full controls.
+let healthHome=true,healthLastJob='',healthJobTasks=null;
+const HEALTH_TABS={ncd:{title:'คัดกรองเบาหวาน ความดัน',tabs:[['due','ยังไม่ตรวจ'],['targets_done','ตรวจแล้ว'],['targets','ทั้งหมด']]},elderly:{title:'ผู้สูงอายุ 9 ด้าน',tabs:[['elderly_due','ยังไม่ครบ'],['elderly_done','ครบแล้ว'],['elderly_all','ทั้งหมด']]}};
+const healthSimple=()=>['user','staff'].includes(currentProfile?.role);
+const healthJobOf=filter=>Object.keys(HEALTH_TABS).find(k=>HEALTH_TABS[k].tabs.some(t=>t[0]===filter))||'';
+function syncHealthSimple(){
+  const panel=document.querySelector('.health-center'),jobs=$('#health-jobs'),head=$('#health-list-head');if(!panel||!jobs||!head)return;
+  if(!healthSimple()){delete panel.dataset.simple;jobs.hidden=head.hidden=true;return;}
+  panel.dataset.simple=healthHome?'home':'list';jobs.hidden=!healthHome;head.hidden=healthHome;
+  const filter=$('#health-filter').value,job=healthJobOf(filter),searchBox=$('#health-search');
+  if(searchBox)searchBox.placeholder=healthHome?'ค้นหาชื่อคน (ทุกคนที่ดูแล)':'พิมพ์ชื่อ';
+  if(healthHome)return;
+  $('#health-list-title').textContent=job?HEALTH_TABS[job].title:filter==='all'?'ค้นหาจากทุกคน':filter==='known'?'ผู้ป่วยเบาหวาน ความดันเดิม':'รายชื่อที่ต้องคัดกรอง'+($('#health-stage').value?' · '+$('#health-stage').value:'');
+  const tabs=$('#health-list-tabs');tabs.hidden=!job;
+  tabs.innerHTML=job?HEALTH_TABS[job].tabs.map(([value,label])=>`<button type="button" data-health-tab="${value}" aria-pressed="${value===filter}">${label}</button>`).join(''):'';
+  tabs.querySelectorAll('button').forEach(b=>b.onclick=()=>openHealthJob(b.dataset.healthTab,{keepSearch:true}));
+  panel.toggleAttribute('data-assign',healthAssignmentFilter!=='all');
+}
+function renderHealthJobCounts(){
+  for(const [job,type] of [['ncd','ncd'],['elderly','elderly9']]){
+    const box=document.querySelector(`[data-health-job-count="${job}"]`);if(!box)continue;
+    const t=healthJobTasks?.find(x=>x.task_type===type),left=Number(t?.due||0)+Number(t?.partial||0);
+    box.textContent=!t?'':left?`${job==='ncd'?'ยังไม่ตรวจ':'ยังไม่ครบ'} ${num(left)} คน`:Number(t.target)?'✓ ตรวจครบแล้ว':'ไม่มีคนในกลุ่มนี้';
+    box.classList.toggle('done',Boolean(t)&&!left);
+  }
+}
+// Same summary and cache key as the overview tiles, so this usually costs no extra request.
+async function loadHealthJobCounts(){
+  const scope=effectivePerformanceScope(),owner=scope==='volunteer'?(careScopeVolunteerPid??null):null,seq=++healthRequestSequence;
+  healthJobTasks=null;renderHealthJobCounts();
+  const {data,error}=await sharedCall(`report-snapshot:field:${scope}:${owner??''}`,()=>supabase.rpc('report_snapshot_v2033',{p_report_key:'field',p_scope:scope,p_owner_pid:owner}),60000).catch(e=>({error:e}));
+  if(seq!==healthRequestSequence||error)return;
+  healthJobTasks=data?.tasks||null;renderHealthJobCounts();
+}
+function openHealthJob(filter,{keepSearch=false}={}){
+  const elderly=healthJobOf(filter)==='elderly',search=$('#health-search');
+  $('#health-filter').value=filter;$('#health-stage').value=elderly?'ผู้สูงอายุ':'';if(search&&!keepSearch)search.value='';
+  if(healthHome){healthAssignmentFilter='all';const a=$('#health-assignment');if(a)a.value='all';try{history.pushState({...(history.state||{}),phcHealthList:true},'');}catch{}window.scrollTo({top:0});}
+  healthHome=false;healthLastJob=filter==='all'?healthLastJob:filter;healthLastCompletedSignature='';
+  $('#health-person-body').innerHTML='<tr><td colspan="5">กำลังโหลดรายชื่อ…</td></tr>';$('#health-list-note').textContent='';$('#health-load-more').hidden=true;
+  syncHealthTargetButtons();
+  return scheduleHealthPeopleLoad(110,'job').catch(e=>{$('#health-person-body').innerHTML=`<tr><td colspan="5">${esc(e.message||'โหลดรายชื่อไม่สำเร็จ')}</td></tr>`;});
+}
+function goHealthHome(){
+  healthHome=true;healthLastJob='';healthAssignmentFilter='all';const a=$('#health-assignment');if(a)a.value='all';
+  const search=$('#health-search');if(search)search.value='';$('#health-filter').value='field_targets';$('#health-stage').value='';
+  $('#ncd-screen-card').hidden=true;selectedHealthPerson=null;syncHealthTargetButtons();
+  return scheduleHealthPeopleLoad(0,'home').catch(()=>{});
+}
+// After a saved or closed form: back to the list the volunteer was working on.
+function resetHealthFilterAfterWork(){
+  const filter=$('#health-filter'),search=$('#health-search');if(search)search.value='';if(!filter)return;
+  if(!healthSimple()){filter.value='field_targets';return;}
+  healthHome=!healthLastJob;filter.value=healthLastJob||'field_targets';
+  $('#health-stage').value=healthJobOf(filter.value)==='elderly'?'ผู้สูงอายุ':'';healthLastCompletedSignature='';
+}
+function healthPlain(text){
+  if(!healthSimple())return text;
+  return String(text).replace('ยังไม่พบ DM/HT ใน personchronic','ไม่พบประวัติเบาหวาน ความดัน').replace('เป้าหมายคัดกรอง NCD','ยังไม่ตรวจ')
+    .replace(/มีผลคัดกรอง NCD ปีงบนี้ · ตรวจรายละเอียด DM\/HT|คัดกรอง NCD ครบแล้วปีงบนี้/,'ตรวจแล้วปีงบนี้').replace('มีผล NCD ปีงบนี้','ตรวจแล้วปีงบนี้')
+    .replace(/^คัดกรอง (DM\/HT|DM|HT)$/,'เริ่มคัดกรอง').replace('DM เดิม · ต้องคัดกรอง HT','เป็นเบาหวานอยู่แล้ว · ยังไม่ตรวจความดัน').replace('HT เดิม · ต้องคัดกรอง DM','เป็นความดันสูงอยู่แล้ว · ยังไม่ตรวจเบาหวาน')
+    .replace('ต้องคัดกรอง DM + HT','ยังไม่ตรวจเบาหวานและความดัน').replace('ต้องคัดกรอง DM','ยังไม่ตรวจเบาหวาน').replace('ต้องคัดกรอง HT','ยังไม่ตรวจความดัน')
+    .replace(/HT DM|DM \+ HT|DM\/HT/,'ความดันสูง เบาหวาน').replace(/\bDM\b/,'เบาหวาน').replace(/\bHT\b/,'ความดันสูง').replace(/\bNCD\b/,'เบาหวาน ความดัน');
+}
+function healthEmptyRow(filter,raw){
+  if(!healthSimple())return '<tr><td colspan="5">ไม่พบประชาชนตามตัวกรอง</td></tr>';
+  const job=healthJobOf(filter),todo=['due','elderly_due'].includes(filter),scope=effectivePerformanceScope();
+  const task=healthJobTasks?.find(x=>x.task_type===(job==='ncd'?'ncd':'elderly9')),who=scope==='community'?'ทั้งชุมชน':scope==='volunteer'?'บ้านที่ อสม. คนนี้ดูแล':'บ้านที่ฉันดูแล';
+  let text='ยังไม่มีคนในรายชื่อนี้',button='';
+  if(raw){text=`ไม่พบชื่อ “${raw}” ในรายชื่อนี้`;if(filter!=='all')button='<button type="button" class="secondary" data-health-empty="all">ค้นจากทุกคนที่ดูแล</button>';}
+  else if(filter==='all')text='พิมพ์ชื่อเพื่อค้นหา';
+  else{if(todo)text=Number(task?.target)>0?`✓ ${who} ตรวจครบแล้ว`:`${who} ไม่มีคนที่ต้องตรวจ`;
+    if(currentProfile?.role==='staff'&&scope!=='community')button='<button type="button" class="secondary" data-health-empty="community">ดูทั้งชุมชนของฉัน</button>';}
+  return `<tr><td colspan="5" class="health-empty"><strong>${esc(text)}</strong>${button}</td></tr>`;
+}
+function bindHealthEmptyRow(){
+  const b=document.querySelector('#health-person-body [data-health-empty]');if(!b)return;
+  b.onclick=()=>b.dataset.healthEmpty==='all'?openHealthJob('all',{keepSearch:true}):setPerformanceScope('community');
+}
+// "Done" lists have no filter of their own on the server: read the target pages and keep the finished people.
+async function loadHealthDonePage(filter,args,fetchPage){
+  const limit=Number(args.p_limit)||50,rows=[];let offset=Number(args.p_offset)||0;
+  for(let page=0;page<200;page++){
+    const response=await fetchPage({...args,p_limit:100,p_offset:offset});if(response?.error)throw response.error;
+    const data=response?.data,batch=Array.isArray(data)?data:(data?.rows||[]),more=Array.isArray(data)?batch.length===100:Boolean(data?.has_more);
+    rows.push(...batch.filter(row=>filter==='elderly_done'?healthElderlyStateV2194(row).complete:row.screened_current_fy===true));offset+=batch.length;
+    if(!more||!batch.length||rows.length>=limit)return {data:{rows,has_more:more&&batch.length>0,next_offset:offset}};
+  }
+  throw new Error('รายชื่อยาวเกินไป กรุณาค้นหาชื่อ');
+}
 function syncHealthTargetButtons(){
+  syncHealthSimple();
   const filter=$('#health-filter').value, stage=$('#health-stage').value;
-  $('#health-stage').disabled=['elderly_due','elderly_all'].includes(filter);
+  $('#health-stage').disabled=['elderly_due','elderly_all','elderly_done'].includes(filter);
   $('#health-view-linked-targets').classList.toggle('active',filter==='field_targets');
   $('#health-view-all-targets').classList.toggle('active',filter==='targets');
-  $('#health-view-elderly9-targets')?.classList.toggle('active',['elderly_due','elderly_all'].includes(filter));
+  $('#health-view-elderly9-targets')?.classList.toggle('active',['elderly_due','elderly_all','elderly_done'].includes(filter));
 }
 async function setHealthTargetFilter(filter){
   const select=$('#health-filter');
   if(!select)return;
-  if(select.value===filter&&!healthCommunityFocus&&!['elderly_due','elderly_all'].includes(filter)&&!$('#health-stage').value)return;
-  if(!['elderly_due','elderly_all'].includes(filter))$('#health-stage').value='';
-  if(['elderly_due','elderly_all'].includes(filter)){$('#health-stage').value='ผู้สูงอายุ';$('#health-search').value='';healthAssignmentFilter='all';const assignment=$('#health-assignment');if(assignment)assignment.value='all';}
+  if(select.value===filter&&!healthCommunityFocus&&!['elderly_due','elderly_all','elderly_done'].includes(filter)&&!$('#health-stage').value)return;
+  if(!['elderly_due','elderly_all','elderly_done'].includes(filter))$('#health-stage').value='';
+  if(['elderly_due','elderly_all','elderly_done'].includes(filter)){$('#health-stage').value='ผู้สูงอายุ';$('#health-search').value='';healthAssignmentFilter='all';const assignment=$('#health-assignment');if(assignment)assignment.value='all';}
   healthCommunityFocus='';
   const focus=$('#health-community-focus');if(focus)focus.hidden=true;
   select.value=filter;syncHealthTargetButtons();
@@ -444,7 +539,7 @@ function healthWorklistArgsV2040(filter,stage,raw,offset=0){
   const scope=effectivePerformanceScope(),term=String(raw||'').replace(/[%_,()]/g,'').slice(0,60).trim(),community=String(healthCommunityFocus||'').trim()||null;
   const assignmentAllowed=currentProfile?.role==='admin'||(currentProfile?.role==='staff'&&scope==='community');
   const owner=scope==='volunteer'?(Number(careScopeVolunteerPid)||null):null;
-  return {p_scope:scope,p_filter:filter==='elderly_all'?'all':String(filter||'field_targets'),p_stage:String(stage||'').trim()||null,p_search:term||null,p_community:community,p_assignment:assignmentAllowed?(healthAssignmentFilter||'all'):'all',p_owner_pid:owner,p_limit:HEALTH_PAGE_SIZE_V2033,p_offset:Number(offset||0)};
+  return {p_scope:scope,p_filter:['elderly_all','elderly_done'].includes(filter)?'all':filter==='targets_done'?'targets':String(filter||'field_targets'),p_stage:String(stage||'').trim()||null,p_search:term||null,p_community:community,p_assignment:assignmentAllowed?(healthAssignmentFilter||'all'):'all',p_owner_pid:owner,p_limit:HEALTH_PAGE_SIZE_V2033,p_offset:Number(offset||0)};
 }
 function healthNcdTargetStateV2117(row){
   const age=Number(row?.age_years);
@@ -549,7 +644,7 @@ async function loadElderly9DuePage(args,fetchPage){
 }
 async function loadScopedHealthPeopleV2033(filter,stage,raw,offset=0,signal=null,{force=false,argsOverride=null}={}){
   const args=argsOverride||healthWorklistArgsV2040(filter,stage,raw,offset);
-  const stableKey=`health-worklist-v2054:${JSON.stringify(args)}`;
+  const done=['targets_done','elderly_done'].includes(filter),stableKey=`health-worklist-v2054:${done?filter+':':''}${JSON.stringify(args)}`;
   if(force)invalidateShared(stableKey);
   const fetchPage=async pageArgs=>{
     let response=await supabase.rpc('health_worklist_assignment_json_v2054',pageArgs);
@@ -558,13 +653,13 @@ async function loadScopedHealthPeopleV2033(filter,stage,raw,offset=0,signal=null
     }
     return response;
   };
-  const loader=()=>filter==='elderly_due'?loadElderly9DuePage(args,fetchPage):fetchPage(args);
+  const loader=()=>done?loadHealthDonePage(filter,args,fetchPage):filter==='elderly_due'?loadElderly9DuePage(args,fetchPage):fetchPage(args);
   let response;
   if(offset===0&&!force){response=await sharedCall(stableKey,loader,HEALTH_WORKLIST_CACHE_MS_V2039);}
   else{let request=loader();if(signal&&typeof request.abortSignal==='function')request=request.abortSignal(signal);response=await request;}
   const {data,error}=response||{};if(error)throw error;
   if(Array.isArray(data))return {rows:data,has_more:data.length>=HEALTH_PAGE_SIZE_V2033};
-  return {rows:Array.isArray(data?.rows)?data.rows:[],has_more:Boolean(data?.has_more)};
+  return {rows:Array.isArray(data?.rows)?data.rows:[],has_more:Boolean(data?.has_more),next_offset:data?.next_offset};
 }
 function scheduleHealthPeopleLoad(delay=160,trigger='scheduled'){
   if(portalView!=='health'){traceHealthCoordV2040('schedule-skip:inactive',{},trigger);return Promise.resolve();}
@@ -585,12 +680,13 @@ function healthDueHeading(people,i,hasMore){
 async function loadHealthPeople(options={}){
   const append=Boolean(options?.append),force=Boolean(options?.force),allowInactive=Boolean(options?.allowInactive),trigger=String(options?.trigger||'direct');
   if(!allowInactive&&portalView!=='health'){traceHealthCoordV2040('load-skip:inactive',{},trigger);return;}
+  if(healthSimple()&&healthHome&&!allowInactive){syncHealthSimple();return loadHealthJobCounts();}
   if(!append)healthPageOffset=0;
   let filter=$('#health-filter').value;
   // The worklist RPC enforces each user's existing person/community scope, including all-history searches.
   syncHealthTargetButtons();syncHealthAssignmentControl();
   const stage=$('#health-stage').value,raw=$('#health-search').value.trim(),requestArgs=healthWorklistArgsV2040(filter,stage,raw,healthPageOffset);
-  const signature=JSON.stringify({mode:append?'append':'base',...requestArgs});traceHealthCoordV2040('load',requestArgs,trigger);
+  const signature=JSON.stringify({mode:append?'append':'base',filter,...requestArgs});traceHealthCoordV2040('load',requestArgs,trigger);
   if(healthLoadPromise&&healthLoadSignature===signature){traceHealthCoordV2040('coalesced',requestArgs,trigger);return healthLoadPromise;}
   if(!force&&!append&&healthLastCompletedSignature===signature&&(Date.now()-healthLastCompletedAt)<HEALTH_WORKLIST_CACHE_MS_V2039){traceHealthCoordV2040('recent-hit',requestArgs,trigger);return;}
   if(healthLoadPromise&&healthLoadSignature!==signature)traceHealthCoordV2040('supersede-key',requestArgs,trigger);
@@ -619,10 +715,10 @@ async function loadHealthPeople(options={}){
   if(error)throw error;
   const rawPageRows=(data||[]).map(p=>({...p,has_cvd:Boolean(p.has_cvd),cvd_population_eligible:Boolean(p.cvd_population_eligible)}));
   const pageRows=filter==='field_targets'?rawPageRows.filter(healthFieldQueuePendingV2042):rawPageRows;
-  healthPeople=append?[...healthPeople,...pageRows]:pageRows;if(filter==='due')healthPeople=splitHealthDue(healthPeople);healthPageOffset=usedAssignmentRpc?(Number(requestArgs.p_offset||0)+rawPageRows.length):healthPeople.length;healthHasMore=usedAssignmentRpc?Boolean(pageResult?.has_more):false;
-  const statusHeading=$('#health-status-heading');if(statusHeading)statusHeading.textContent=['elderly_all','elderly_due'].includes(filter)?'สถานะผู้สูงอายุ 9 ด้าน':'สถานะ NCD';
+  healthPeople=append?[...healthPeople,...pageRows]:pageRows;if(filter==='due')healthPeople=splitHealthDue(healthPeople);healthPageOffset=usedAssignmentRpc?(pageResult?.next_offset??Number(requestArgs.p_offset||0)+rawPageRows.length):healthPeople.length;healthHasMore=usedAssignmentRpc?Boolean(pageResult?.has_more):false;
+  const statusHeading=$('#health-status-heading');if(statusHeading)statusHeading.textContent=['elderly_all','elderly_due','elderly_done'].includes(filter)?'สถานะผู้สูงอายุ 9 ด้าน':'สถานะ NCD';
   $('#health-person-body').innerHTML=healthPeople.map((p,i)=>{
-    const child=p.life_stage==='เด็กปฐมวัย',elderlyView=['elderly_all','elderly_due'].includes(filter),elder=healthElderlyStateV2194(p),elderCurrent=healthCurrentFiscalDateV2204(elder.date),ncdRecorded=healthNcdRecordedV2204(p),ncdFlagsKnown=healthNcdFlagsKnownV2204(p);
+    const child=p.life_stage==='เด็กปฐมวัย',elderlyView=['elderly_all','elderly_due','elderly_done'].includes(filter),elder=healthElderlyStateV2194(p),elderCurrent=healthCurrentFiscalDateV2204(elder.date),ncdRecorded=healthNcdRecordedV2204(p),ncdFlagsKnown=healthNcdFlagsKnownV2204(p);
     const ncd=healthNcdTargetStateV2117(p),ncdDone=ncdFlagsKnown&&((ncd.dmTarget&&p.dm_screened_current_fy)||(ncd.htTarget&&p.ht_screened_current_fy)),ncdDue=ncd.dmDue||ncd.htDue;
     const status=child?'ข้อมูลการเจริญเติบโต':elderlyView?healthElderlyLabelV2204(p):ncdRecorded&&!ncdFlagsKnown?'มีผลคัดกรอง NCD ปีงบนี้ · ตรวจรายละเอียด DM/HT':ncdDone&&!ncdDue?'คัดกรอง NCD ครบแล้วปีงบนี้':ncdDone?`คัดกรองแล้วบางส่วน · ${healthNcdStatusLabelV2117(p)}`:ncdRecorded?`มีผล NCD ปีงบนี้ · ${healthNcdStatusLabelV2117(p)}`:healthNcdStatusLabelV2117(p);
     const action=elderlyView?(elder.complete&&elderCurrent?'ดูผล 9 ด้าน':elder.inProgress&&elderCurrent?`ทำ 9 ด้านต่อ (${elder.count}/9)`:'ประเมิน 9 ด้าน'):(ncdRecorded&&!ncdFlagsKnown)||(ncdDone&&!ncdDue)?'ดูผล / คัดกรองซ้ำ':healthNcdActionLabelV2117(p);
@@ -631,11 +727,12 @@ async function loadHealthPeople(options={}){
     const statusDate=elderlyView?elder.date:String(p.latest_screened_on||'').slice(0,10);
     const fallback=p.assignment_status==='staff_fallback';
     const assignment=fallback?`<small class="assignment-fallback">${esc(p.assignment_label||'ยังไม่มีผู้รับผิดชอบ · Staff ดูแลชั่วคราว')}</small>`:(currentProfile?.role==='staff'&&careScopeMode==='community'&&p.assignment_status==='assigned'?'<small class="assignment-ok">มีผู้รับผิดชอบ</small>':'');
-    return `${filter==='due'?healthDueHeading(healthPeople,i,healthHasMore):''}<tr><td><button type="button" class="health-person-name" data-health-person="${i}">${esc(p.display_name)}</button><small>${child?'เด็ก 0–5 ปี':p.known_ncd?`โรคเดิม: ${p.has_ht?'HT ':''}${p.has_dm?'DM':''}`:'ยังไม่พบ DM/HT ใน personchronic'}</small></td><td>${esc(p.age_years??'—')} ปี<small>${esc(p.life_stage||'—')}</small></td><td>บ้าน ${esc(p.house_no||p.hcode)}<small>หมู่ ${esc(p.moo||'—')} · ${esc(p.community||'—')}</small>${assignment}</td><td class="${completed?'health-screened-fy':recordedOnly?'health-recorded-fy':healthClass(p.latest_severity)}">${esc(status)}<small>${!child&&statusDate?esc(healthDateLabel(statusDate)):''}</small></td><td><button type="button" class="row-open" data-phc190-screen data-pcucode="${esc(p.source_pcucode)}" data-pid="${esc(p.source_pid)}" data-name="${esc(p.display_name)}" data-plan-date="${esc(p.screening_plan_date||'')}" data-age-years="${esc(p.age_years??'')}" data-age-months="${esc(p.screening_age_months??'')}" data-screen-route="${esc(p.screening_route||'')}" data-route-label="${esc(p.screening_route_label||'')}" data-dspm-target="${esc(p.screening_dspm_target_months??'')}" data-latest-screened="${esc(p.latest_screened_on||'')}" data-has-dm="${Boolean(p.has_dm)}" data-has-ht="${Boolean(p.has_ht)}" data-dm-target="${Boolean(healthNcdTargetStateV2117(p).dmTarget)}" data-ht-target="${Boolean(healthNcdTargetStateV2117(p).htTarget)}">${esc(action)}</button></td></tr>`;
-  }).join('')||'<tr><td colspan="5">ไม่พบประชาชนตามตัวกรอง</td></tr>';
+    return `${filter==='due'?healthPlain(healthDueHeading(healthPeople,i,healthHasMore)):''}<tr><td><button type="button" class="health-person-name" data-health-person="${i}">${esc(p.display_name)}</button><small>${child?'เด็ก 0–5 ปี':healthPlain(p.known_ncd?`โรคเดิม: ${p.has_ht?'HT ':''}${p.has_dm?'DM':''}`:'ยังไม่พบ DM/HT ใน personchronic')}</small></td><td>${esc(p.age_years??'—')} ปี<small>${esc(p.life_stage||'—')}</small></td><td>บ้าน ${esc(p.house_no||p.hcode)}<small>หมู่ ${esc(p.moo||'—')} · ${esc(p.community||'—')}</small>${assignment}</td><td class="${completed?'health-screened-fy':recordedOnly?'health-recorded-fy':healthClass(p.latest_severity)}">${esc(healthPlain(status))}<small>${!child&&statusDate?esc(healthDateLabel(statusDate)):''}</small></td><td><button type="button" class="row-open" data-phc190-screen data-pcucode="${esc(p.source_pcucode)}" data-pid="${esc(p.source_pid)}" data-name="${esc(p.display_name)}" data-plan-date="${esc(p.screening_plan_date||'')}" data-age-years="${esc(p.age_years??'')}" data-age-months="${esc(p.screening_age_months??'')}" data-screen-route="${esc(p.screening_route||'')}" data-route-label="${esc(p.screening_route_label||'')}" data-dspm-target="${esc(p.screening_dspm_target_months??'')}" data-latest-screened="${esc(p.latest_screened_on||'')}" data-has-dm="${Boolean(p.has_dm)}" data-has-ht="${Boolean(p.has_ht)}" data-dm-target="${Boolean(healthNcdTargetStateV2117(p).dmTarget)}" data-ht-target="${Boolean(healthNcdTargetStateV2117(p).htTarget)}">${esc(healthPlain(action))}</button></td></tr>`;
+  }).join('')||healthEmptyRow(filter,raw);
   const fallbackNote=healthAssignmentFilter==='fallback'?' · แสดงเฉพาะประชาชนที่ Staff ต้องดูแลแทน':healthAssignmentFilter==='unresolved'?' · คิวไม่ทราบชุมชนสำหรับ Admin ตรวจสอบ':'';
   const queueNote=filter==='elderly_all'?' · แสดงผู้สูงอายุทั้งหมด พร้อมสถานะคัดกรอง 9 ด้านปีงบฯ นี้':filter==='all'?' · รายชื่อทั้งหมดในขอบเขตสิทธิ์ รวมผู้ที่คัดกรองแล้ว':filter==='elderly_due'?' · ผู้สูงอายุที่ยังคัดกรอง 9 ด้านไม่ครบปีงบฯ นี้ รวมผู้มี DM/HT เดิม':filter==='field_targets'?' · แสดงผู้ที่ยังไม่ได้คัดกรองในรอบงานก่อน':'';
   $('#health-list-note').textContent=`แสดง ${num(healthPeople.length)} ราย · โหลดครั้งละ ${HEALTH_PAGE_SIZE_V2033} ราย${queueNote}${fallbackNote}`;
+  if(healthSimple()){$('#health-list-note').textContent=healthPeople.length?`แสดง ${num(healthPeople.length)} คน${healthHasMore?' · ยังมีอีก กดปุ่มโหลดรายชื่อเพิ่ม':''}`:'';bindHealthEmptyRow();}
   const more=$('#health-load-more');if(more){more.hidden=!healthHasMore;more.disabled=false;more.textContent='โหลดรายชื่อเพิ่ม';}
   document.querySelectorAll('[data-health-person]').forEach(b=>b.onclick=()=>selectHealthPerson(Number(b.dataset.healthPerson)));
   })();
@@ -1125,20 +1222,20 @@ function showHealthFieldStatus(saved,person){
 }
 async function resetHealthWorkQueueV2042({refresh=false}={}){
   const search=$('#health-search'),filter=$('#health-filter');
-  if(search)search.value='';if(filter)filter.value='field_targets';healthPageOffset=0;syncHealthTargetButtons();
+  resetHealthFilterAfterWork();healthPageOffset=0;syncHealthTargetButtons();
   if(refresh&&healthLoaded&&portalView==='health')await loadHealthPeople({trigger:'work-queue-reset'});
 }
 function returnToHealthWorklist(saved,person){
   closeNcdSaveConfirmation(false);closeHealthFeedbackCard();healthFeedbackModel=null;
   const card=$('#ncd-screen-card');if(card)card.hidden=true;selectedHealthPerson=null;
-  const search=$('#health-search'),filter=$('#health-filter');if(search)search.value='';if(filter)filter.value='field_targets';healthPageOffset=0;syncHealthTargetButtons();
+  const search=$('#health-search'),filter=$('#health-filter');resetHealthFilterAfterWork();healthPageOffset=0;syncHealthTargetButtons();
   showHealthFieldStatus(saved,person);
   if(Number(person?.age_years)>=60&&window.PHCFiveFeatures190?.openAgeScreening){
     const box=$('#health-field-status');if(box&&!box.hidden)box.textContent+=' · เลือกได้ว่าจะทำผู้สูงอายุ 9 ด้านต่อหรือพักไว้ก่อน';
     setTimeout(()=>window.PHCFiveFeatures190.openAgeScreening(person.source_pcucode,Number(person.source_pid),person.display_name,{plan_date:localDate(),age_years:Number(person.age_years),age_months:Number(person.screening_age_months??(Number(person.age_years)*12)),route:'elderly_60_plus',route_label:'NCD Screening เสร็จแล้ว · เลือกทำผู้สูงอายุ 9 ด้านต่อได้',dspm_target_months:null,ncd_status:'complete',latest_screened_on:localDate()}),80);
     return;
   }
-  const list=$('#health-person-list')||$('#health-worklist-start');
+  const list=healthSimple()&&healthHome?$('#health-jobs'):$('#health-person-list')||$('#health-worklist-start');
   requestAnimationFrame(()=>{list?.scrollIntoView({behavior:'smooth',block:'start'});setTimeout(()=>document.querySelector('#health-person-body .row-open')?.focus({preventScroll:true}),350);});
 }
 async function refreshHealthAfterSaveV2022(){
@@ -1181,8 +1278,6 @@ async function loadHealthModule(keepFilter=false){
   syncHealthTargetButtons();
   if(currentProfile?.role==='admin')loadHealthTargetSettingsV2026().catch(e=>{const x=$('#health-target-admin-status');if(x)x.textContent=e.message;});
   const targetBody=$('#health-person-body');if(targetBody&&!targetBody.children.length)targetBody.innerHTML='<tr><td colspan="5">กำลังโหลดรายชื่อเป้าหมาย…</td></tr>';
-  await loadHealthPeople({trigger:'module-init'}); healthLoaded=true;
-
   bindNcdSectionNav();
   $('#ncd-form').onsubmit=saveHealthScreening; $('#ncd-close').onclick=async()=>{closeNcdSaveConfirmation(false);closeHealthFeedbackCard();healthFeedbackModel=null;$('#ncd-screen-card').hidden=true;selectedHealthPerson=null;try{await resetHealthWorkQueueV2042({refresh:true});}catch(e){$('#health-list-note').textContent=e.message;}};
   $('#ncd-clear-2q').onclick=()=>{$('#ncd-form').querySelectorAll('[name^="mental_2q_"]').forEach(el=>{el.checked=false;});renderMental2QPreview();};
@@ -1196,11 +1291,17 @@ async function loadHealthModule(keepFilter=false){
   $('#health-view-child-growth').onclick=()=>openChildList(supabase,'growth',effectivePerformanceScope(),careScopeVolunteerPid);
   $('#health-view-child-development').onclick=()=>openChildList(supabase,'child_development',effectivePerformanceScope(),careScopeVolunteerPid);
   $('#health-view-linked-targets').onclick=()=>setHealthTargetFilter('field_targets'); $('#health-view-all-targets').onclick=()=>setHealthTargetFilter('targets'); $('#health-view-elderly9-targets').onclick=()=>setHealthTargetFilter('elderly_all');
-  $('#health-view-history')?.addEventListener('click',()=>setHealthTargetFilter('all'));
-  $('#health-filter').onchange=()=>{const f=$('#health-filter').value;if(['elderly_all','elderly_due'].includes(f))$('#health-stage').value='ผู้สูงอายุ';syncHealthTargetButtons();return scheduleHealthPeopleLoad(160,'filter');}; $('#health-stage').onchange=()=>{syncHealthTargetButtons();return scheduleHealthPeopleLoad(160,'stage');};
+  const historyButton=$('#health-view-history');if(historyButton)historyButton.onclick=()=>setHealthTargetFilter('all');
+  $('#health-filter').onchange=()=>{const f=$('#health-filter').value;if(['elderly_all','elderly_due','elderly_done'].includes(f))$('#health-stage').value='ผู้สูงอายุ';syncHealthTargetButtons();return scheduleHealthPeopleLoad(160,'filter');}; $('#health-stage').onchange=()=>{syncHealthTargetButtons();return scheduleHealthPeopleLoad(160,'stage');};
   const assignmentSelect=$('#health-assignment');if(assignmentSelect)assignmentSelect.onchange=()=>{healthAssignmentFilter=assignmentSelect.value||'all';return scheduleHealthPeopleLoad(160,'assignment');};
   const loadMore=$('#health-load-more');if(loadMore)loadMore.onclick=async()=>{loadMore.disabled=true;loadMore.textContent='กำลังโหลด…';try{await loadHealthPeople({append:true,trigger:'pagination'});}catch(e){$('#health-list-note').textContent=e.message;loadMore.disabled=false;}};
-  $('#health-search').oninput=()=>{clearTimeout(healthSearchTimer);healthSearchTimer=setTimeout(()=>loadHealthPeople({trigger:'search'}).catch(e=>$('#health-list-note').textContent=e.message),300);};
+  $('#health-search').oninput=()=>{clearTimeout(healthSearchTimer);healthSearchTimer=setTimeout(()=>{if(healthSimple()&&healthHome){if($('#health-search').value.trim().length>=2)openHealthJob('all',{keepSearch:true});return;}loadHealthPeople({trigger:'search'}).catch(e=>$('#health-list-note').textContent=e.message);},300);};
+  document.querySelectorAll('[data-health-open]').forEach(b=>b.onclick=()=>openHealthJob(b.dataset.healthOpen));
+  document.querySelectorAll('[data-health-proxy]').forEach(b=>b.onclick=()=>document.querySelector(b.dataset.healthProxy)?.click());
+  $('#health-back').onclick=()=>{if(history.state?.phcHealthList)history.back();else goHealthHome();};
+  // Buttons work from here on, even if the first list fails to load.
+  healthLoaded=true;
+  try{await loadHealthPeople({trigger:'module-init'});}catch(error){healthLoaded=false;throw error;}
 }
 
 function normalizePhone(value){
@@ -1685,6 +1786,9 @@ const workloadQuery=supabase.from('volunteer_workload').select(VOLUNTEER_WORKLOA
 
   if(requestId !== authRequestId || passwordPanelOpen) return;
   renderAuthView('portal');
+  healthHome=true;healthLastJob='';syncHealthTargetButtons();
+  // Opened or refreshed directly on the health page: nothing else would load it.
+  if(portalView==='health')loadHealthModule().catch(e=>{$('#health-person-body').innerHTML=`<tr><td colspan="5">${esc(e.message)}</td></tr>`;});
   if(profile.role==='admin'&&portalView==='volunteers')ensureAdminVolunteerRowsV2116().catch(()=>{});
   renderedPortalUserId=session.user.id;
   document.dispatchEvent(new CustomEvent('phc:auth-ready',{detail:{userId:session.user.id,role:profile.role,view:portalView}}));
