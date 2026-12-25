@@ -1,5 +1,5 @@
-import {mountVisits} from './daily-presence-v245.mjs?v=2.0.287';
-import { openFollowupCenter } from './screening-followup-center-v2213.mjs?v=2.0.287';
+import {mountVisits} from './daily-presence-v245.mjs?v=2.0.288';
+import { openFollowupCenter } from './screening-followup-center-v2213.mjs?v=2.0.288';
 import { getSharedSupabase, getSharedProfile, sharedCall, invalidateShared, bindPortalActivation, isPortalViewActive } from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 const VERSION=document.querySelector('meta[name="phc-release"]')?.content||'2.0.135';
 let supabase=null,profile=null,observer=null,loading=false,scope='self',ownerPid=null,staffVolunteers=[],loadEpochV2040=0,careRefreshSerialV2216=0;
@@ -97,7 +97,7 @@ const followDate=v=>{if(!v)return'—';try{return new Date(v).toLocaleString('th
 async function openFollowups(){return openFollowupCenter(supabase,{scope:roleScope(),ownerPid:roleScope()==='volunteer'?ownerPid:null});}
 
 function metricRefCard(label,item){if(!item||item.target==null||item.result==null)return'';const p=Number(item.percentage||0);return `<article class="care60-ref-card"><small>${esc(label)}</small><strong>${num(item.result)} / ${num(item.target)}</strong><b>${Number.isFinite(p)?p.toFixed(1):'0.0'}%</b></article>`;}
-import {openChildList} from './child-list-v239.mjs?v=2.0.287';
+import {openChildList} from './child-list-v239.mjs?v=2.0.288';
 // Do not use the dated field snapshot for these operational counts. One
 // scoped live aggregate backs both cards; the drill-down uses the same rules.
 let childCountEpoch=0;
@@ -280,7 +280,7 @@ function render(d){
     </div>
     <div class="care60-progress" data-ov="metrics"><div class="care60-progress-head"><div><small>ความก้าวหน้า NCD ตามบัญชีปฏิบัติงาน J-Report/JHCIS</small><strong>${num(done)} / ${num(target)} คน</strong></div><b>${pct}%</b></div><div class="care60-bar"><i style="width:${Math.min(100,pct)}%"></i></div></div>
     ${profile.role==='admin'?`<div class="care60-note" data-ov="metrics">ยอดนี้นับว่า “คัดกรองแล้วหรือยัง” ส่วนการ์ด “ผล NCD เสี่ยงขึ้นไป” ในแท็บงานวันนี้นับคนที่ตรวจแล้วพบผลระดับเสี่ยงขึ้นไป จึงไม่ใช่ตัวเลขชุดเดียวกัน</div>`:''}
-    <div class="care60-note care60-source" data-ov="metrics people">ตัวเลขรายบุคคลใช้ JHCIS/J-Report แบบอ่านอย่างเดียว · ฐานประชากรปฏิบัติงาน = JHCIS Type 1 และ 3 เท่านั้น · สถานะอยู่จริง/คุณภาพข้อมูลติดตามแยกต่างหาก · HDC ใช้เป็นตัวเลขอ้างอิงทางการ</div>
+    <div class="care60-note care60-source" data-ov="metrics people">${profile.role==='admin'?'ตัวเลขรายบุคคลใช้ JHCIS/J-Report แบบอ่านอย่างเดียว · ฐานประชากรปฏิบัติงาน = JHCIS Type 1 และ 3 เท่านั้น · สถานะอยู่จริง/คุณภาพข้อมูลติดตามแยกต่างหาก · HDC ใช้เป็นตัวเลขอ้างอิงทางการ':'นับเฉพาะคนที่อยู่จริงในพื้นที่ · ข้อมูลจาก JHCIS'}</div>
     <div class="care60-status-legend" data-ov="today" aria-label="ความหมายของสีสถานะ"><span class="green"><i></i>ปกติ / สำเร็จ</span><span class="yellow"><i></i>ต้องติดตาม</span><span class="orange"><i></i>ควรตรวจ / เร่งดำเนินการ</span><span class="red"><i></i>เร่งด่วน / เสี่ยงสูง</span></div>
     <section class="care60-section" data-ov="people"><h3>กลุ่มประชากรที่ต้องดูแล</h3><div class="care60-stage-grid">
       <button class="care60-stage" data-care60-stage="เด็กปฐมวัย"><span class="ico">👶</span><strong>${num(d.early_child)}</strong><small>เด็ก 0–5 ปี</small></button>

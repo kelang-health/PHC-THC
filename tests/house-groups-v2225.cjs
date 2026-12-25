@@ -65,7 +65,9 @@ const css=fs.readFileSync(path.join(__dirname,'..','style.css'),'utf8');
   assert.equal(await page.locator('[data-hg-scope-note]').isVisible(),role==='staff');
   if(role==='staff')assert.ok((await page.locator('[data-hg-scope-note]').textContent()).includes('นับทั้งชุมชน'));
   await page.fill('[data-hg-search]','250');assert.equal(await page.locator('[data-hg-list] [data-hg-open]').count(),1);
+  assert.ok((await page.locator('[data-hg-open="e"]').textContent()).includes('มีชื่อในทะเบียน แต่ไม่อยู่จริง 4 คน'));
   await page.click('[data-hg-open="e"]');await page.waitForSelector('[data-hg-notice]:has-text("4 คน")');
+  assert.equal(/type\s*2/i.test(await page.locator('body').innerText()),false,'no register code shown');
   assert.equal(await page.evaluate(()=>test.calls.filter(c=>c.name.includes('names')).length),0,'no prefetch names');
   if(role==='user'){assert.equal(await page.locator('[data-hg-names]').count(),0);assert.equal(await page.locator('[data-hg-contact-chair]').textContent(),'ต้องการดูรายชื่อ โปรดติดต่อประธาน อสม.');}
   else{

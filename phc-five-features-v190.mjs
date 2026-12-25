@@ -1,7 +1,7 @@
-import {plain,plainDom,simpleRole} from './plain-words-v276.mjs?v=2.0.287';
-import {growthCard,developmentCard,elderlyCard,moodCard,resultCardHtml,showResultCard} from './result-card-v284.mjs?v=2.0.287';
-import {needsDevelopment} from './child-list-v239.mjs?v=2.0.287';
-import {childMeasureWarnings,adultBodyWarnings} from './measure-check-v283.mjs?v=2.0.287';
+import {plain,plainDom,simpleRole} from './plain-words-v276.mjs?v=2.0.288';
+import {growthCard,developmentCard,elderlyCard,moodCard,resultCardHtml,showResultCard} from './result-card-v284.mjs?v=2.0.288';
+import {needsDevelopment} from './child-list-v239.mjs?v=2.0.288';
+import {childMeasureWarnings,adultBodyWarnings} from './measure-check-v283.mjs?v=2.0.288';
 import {saveField} from './field-queue-v227.mjs?v=2.0.242';
 import { getSharedSupabase, getSharedProfile, sharedCall, invalidateShared, bindPortalActivation, isPortalViewActive } from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 const VERSION=document.querySelector('meta[name="phc-release"]')?.content||'2.0.59';
@@ -512,7 +512,7 @@ async function renderScreenRouteV276(body,s,personName,flow){
   else if(s.route==='ncd_35_59'){
     const noTarget=s.ncd_status==='not_required'||(!s.dm_target&&!s.ht_target);
     root.innerHTML=noTarget
-      ? `<div class="phc190-step"><h3>NCD Screening</h3><p>🟢 ${esc(ncdRequirementTextV2117(s))}</p><div class="phc190-note">ยังคงอยู่ในฐานประชากร type 1+3 แต่ไม่สร้างงานคัดกรองโรคที่ได้รับการวินิจฉัยแล้ว</div></div>`
+      ? `<div class="phc190-step"><h3>NCD Screening</h3><p>🟢 ${esc(ncdRequirementTextV2117(s))}</p><div class="phc190-note">ยังดูแลเยี่ยมบ้านได้ตามปกติ</div></div>`
       : `<div class="phc190-step"><h3>NCD Screening</h3>${s.ncd_status==='complete'?await ncdDoneHtml(s)+repeatNcdHtml:`<p>🟡 ${esc(ncdRequirementTextV2117(s))}</p>`}${s.ncd_status==='complete'?'':`<button class="phc190-primary" data-open-ncd>${esc(ncdActionLabelV2117(s))}</button>`}</div>`;
     root.querySelector('[data-open-ncd]')?.addEventListener('click',()=>openExistingNcd(personName,s.source_pcucode,s.source_pid));
     bindRepeatNcd(root,s,personName);

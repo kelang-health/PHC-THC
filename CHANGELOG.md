@@ -1,3 +1,7 @@
+## Cloud v2.0.288 - 2026-12-25
+
+- Houses, household detail, screening and the overview note use plain words instead of JHCIS register codes such as "type 2": a person named in the house register but not living there now reads as exactly that. Admin pages keep the codes. Wording only; counts, targets and the database are unchanged.
+
 ## Cloud v2.0.287 - 2026-12-25
 
 - Fall re-assessment: when an answer from the last six months said the person fell and today's says they did not, the form shows the date and asks once more before saving.
