@@ -1,8 +1,8 @@
 {
   "schema": 2,
   "hash_mode": "sha256_lf_normalized",
-  "latest_version": "20261225051822",
-  "migration_count": 337,
+  "latest_version": "20261225084427",
+  "migration_count": 339,
   "migrations": [
     {
       "version": "20260908121831",
@@ -2025,6 +2025,18 @@
       "name": "ncd_2q_followup_v284",
       "filename": "20261225051822_ncd_2q_followup_v284.sql",
       "sha256": "ac961bc1dccb015981d0c5b89d97ad5415f9eb9ef70928c635a6dfa4300f6e5c"
+    },
+    {
+      "version": "20261225064223",
+      "name": "keep_depression_followup_open_v285",
+      "filename": "20261225064223_keep_depression_followup_open_v285.sql",
+      "sha256": "df7b4a23467356da2d02b3483e4bfc4d9222f45baf42fc5da9defb6692d6b4b0"
+    },
+    {
+      "version": "20261225084427",
+      "name": "followup_reassess_fall_pilot_v285",
+      "filename": "20261225084427_followup_reassess_fall_pilot_v285.sql",
+      "sha256": "f2c149ae3b127492137a32e18c18e9cb88a3970c4b6759447d70bfecf0ea9c3a"
     }
   ]
 }

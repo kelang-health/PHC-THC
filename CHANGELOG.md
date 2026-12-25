@@ -1,3 +1,10 @@
+## Cloud v2.0.285 - 2026-12-25
+
+- Fall-risk re-assessment for older people already flagged, as a trial in one community. The volunteer looking after the house, or the community leader, answers two questions with a walking timer from the follow-up list and sees the first result beside today's. The first result is never overwritten.
+- A re-assessment does not close the follow-up. Community leaders and admins see who is still at risk and who is waiting to be confirmed, and can close several people at once, but not people they re-assessed themselves.
+- Migration 20261225064223: a depression follow-up is no longer cancelled automatically when the answer is changed to normal; staff confirm it first, and an urgent one stays urgent.
+- Migration 20261225084427: storage and functions for the re-assessment. No existing result or follow-up is changed.
+
 ## Cloud v2.0.284 - 2026-12-25
 
 - A bright result card opens after every screening is saved: child weight and height, child development, diabetes and blood pressure, 2Q, and in the elderly 9-domain summary. It shows each result with an icon, a colour and a word, what to do next, and a short text to read out to the family. A picture without the name or any mental health result can be shared.
