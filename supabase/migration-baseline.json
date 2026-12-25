@@ -1,8 +1,8 @@
 {
   "schema": 2,
   "hash_mode": "sha256_lf_normalized",
-  "latest_version": "20261225084427",
-  "migration_count": 339,
+  "latest_version": "20261225094334",
+  "migration_count": 340,
   "migrations": [
     {
       "version": "20260908121831",
@@ -2037,6 +2037,12 @@
       "name": "followup_reassess_fall_pilot_v285",
       "filename": "20261225084427_followup_reassess_fall_pilot_v285.sql",
       "sha256": "f2c149ae3b127492137a32e18c18e9cb88a3970c4b6759447d70bfecf0ea9c3a"
+    },
+    {
+      "version": "20261225094334",
+      "name": "target_cache_write_only_changes_v288",
+      "filename": "20261225094334_target_cache_write_only_changes_v288.sql",
+      "sha256": "14f27f8ab8276bc05d24f912514d81abb0bd31ea77a0d12db390d776951c80c3"
     }
   ]
 }
