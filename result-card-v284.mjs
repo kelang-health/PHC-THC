@@ -3,7 +3,7 @@
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=v=>v===null||v===undefined||String(v).trim()===''||!Number.isFinite(Number(v))?null:Number(v);
 // Fluent Emoji 3D sprite, seven across. Decoration only: every icon sits next to its words.
-const SPRITE='./result-icons-3d.webp?v=2.0.285';
+const SPRITE='./result-icons-3d.webp?v=2.0.286';
 const ICONS=['good','watch','refer','urgent','none','star','scale','ruler','body','drop','belt','heart','pulse','shoe','mood','ball','puzzle','ear','talk','bear','brain','food','glasses','toilet','home','tooth','read','todo'];
 const icon=k=>{const i=Math.max(0,ICONS.indexOf(k));return `<i class="rc-i" style="background-position:${i%7*100/6}% ${Math.floor(i/7)*100/3}%" aria-hidden="true"></i>`};
 const PILL='ผลคัดกรองเบื้องต้น';

@@ -1,3 +1,9 @@
+## Cloud v2.0.286 - 2026-12-25
+
+- Fall re-assessment: the tabs above are hidden while answering, and leaving with unsaved answers asks first.
+- The re-assessment list can be searched by name or house number. A ticked person stays visible while searching.
+- A community leader looking at their own houses sees how many people are left to visit; the community view still shows how many wait to be confirmed. No database change.
+
 ## Cloud v2.0.285 - 2026-12-25
 
 - Fall-risk re-assessment for older people already flagged, as a trial in one community. The volunteer looking after the house, or the community leader, answers two questions with a walking timer from the follow-up list and sees the first result beside today's. The first result is never overwritten.

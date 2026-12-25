@@ -34,6 +34,10 @@ const alertOf=r=>({id:r.id,source_pcucode:'0',source_pid:Number(r.id.slice(1)),d
   await p.click('[data-assess="f1"]');await fits(p);
   await p.click('[data-save]');assert.match(await p.innerText('[role=alert]'),/ข้อ 1/);
   await p.click('[data-able=yes]');await p.click('[data-save]');assert.match(await p.innerText('[role=alert]'),/จับเวลา/);
+  // Tabs above are out of reach, and leaving with answers asks first.
+  assert.equal(await p.isVisible('[data-tab=other]'),false);
+  let asked=0,accept=false;p.on('dialog',d=>{asked++;return accept?d.accept():d.dismiss();});
+  await p.click('.fr285 [data-back]');await p.click('[data-close]');await p.keyboard.press('Escape');assert.equal(asked,3);assert.equal(await p.getAttribute('[data-able=yes]','aria-pressed'),'true');
   await p.click('[data-timer]');await p.waitForTimeout(400);await p.click('[data-save]');assert.match(await p.innerText('[role=alert]'),/หยุดจับเวลา/);
   await p.click('[data-timer]');const s=Number(await p.inputValue('[data-seconds]'));assert(s>=.3&&s<3,'timer '+s);
   await p.fill('[data-seconds]','11.9');await p.click('[data-save]');assert.match(await p.innerText('[role=alert]'),/ข้อ 2/);
@@ -45,7 +49,7 @@ const alertOf=r=>({id:r.id,source_pcucode:'0',source_pid:Number(r.id.slice(1)),d
   assert.match(await p.innerText('.fr285'),/ดีขึ้น[\s\S]*รอเจ้าหน้าที่ยืนยัน/);await shot(p,'4-result');
   assert.deepEqual((await saves(p)).at(-1),{p_followup_id:'f1',p_answers:{unable:false,fall_6m:false,tug_seconds:11.9},p_note:''});
   await p.click('[data-next]');assert.match(await p.innerText('[data-group=confirm]'),/ดีขึ้นแล้ว 1/);assert.equal(await p.locator('[data-confirm]').count(),0);
-  await p.click('.fr285 [data-back]');assert.match(await p.innerText('[data-reassess-list]'),/เหลือ 2 คน/);assert.equal(await p.locator('[data-redo]').count(),1);
+  await p.click('.fr285 [data-back]');assert.equal(asked,3,'nothing to lose after saving');assert(await p.isVisible('[data-tab=other]'));assert.match(await p.innerText('[data-reassess-list]'),/เหลือ 2 คน/);assert.equal(await p.locator('[data-redo]').count(),1);
   // Person card opens the same form; "cannot" hides the walk and sends no time.
   await p.click('[data-redo]');await p.click('[data-able=no]');assert.equal(await p.isVisible('[data-walk]'),false);await p.click('[data-fall=yes]');await p.click('[data-save]');await p.waitForSelector('[data-next]');
   assert.match(await p.innerText('.fr285'),/ยังมีความเสี่ยง[\s\S]*1669/);assert.deepEqual((await saves(p)).at(-1).p_answers,{unable:true,fall_6m:true});await p.close();
@@ -58,6 +62,15 @@ const alertOf=r=>({id:r.id,source_pcucode:'0',source_pid:Number(r.id.slice(1)),d
   assert.equal(await p.evaluate(()=>calls.filter(c=>c[0].startsWith('confirm')).length),0,'needs a second press');await shot(p,'5-staff');await fits(p);
   await p.click('[data-confirm]');await p.waitForFunction(()=>/ปิดงานแล้ว 1 คน/.test(document.querySelector('[role=status]').textContent));
   assert.equal(await p.locator('.pick').count(),1);await p.click('.fr285 [data-back]');assert.equal(await p.locator('[data-cards] article').count(),3);await p.close();
+
+  // Leader: own houses show what is left; the long list can be searched without hiding a ticked person.
+  p=await open('staff',Array.from({length:12},(_,i)=>row(i+1,i>9?{}:done)),{});await p.waitForSelector('[data-reassess-list]');
+  await p.click('[data-scope=self]');await p.waitForFunction(()=>/เหลือ 2 คน/.test(document.querySelector('[data-reassess-list]')?.innerText));
+  await p.click('[data-scope=community]');await p.waitForFunction(()=>/รอยืนยัน 10/.test(document.querySelector('[data-reassess-list]')?.innerText));
+  await p.click('[data-reassess-list]');await p.locator('.pick input').nth(1).check();await p.fill('[data-find]','ทดสอบ 10');
+  assert.equal(await p.locator('.fr285 article:visible').count(),2,'match and ticked');assert.match(await p.innerText('[role=status]'),/พบ 1 คน/);
+  await p.fill('[data-find]','ไม่มีชื่อนี้');assert.equal(await p.locator('.fr285 article:visible').count(),1);await fits(p);await shot(p,'6-search');
+  await p.click('[data-group=todo]');assert.equal(await p.locator('.fr285 article:visible').count(),2);await p.close();
 
   p=await open('admin',[row(1,done),row(2)]);await p.waitForSelector('[data-reassess-list]');assert.equal(await p.locator('[data-redo]').count(),0);
   await p.click('[data-reassess-list]');await p.click('[data-group=todo]');assert.equal(await p.locator('[data-assess]').count(),0);await p.close();
