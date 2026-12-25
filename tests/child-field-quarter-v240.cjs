@@ -96,6 +96,7 @@ async function browser(){
    const p=await b.newPage({viewport:{width,height:850}});
    await p.setContent('<meta name="phc-release" content="2.0.240">');
    await p.addScriptTag({content:`(() => {
+    ${strip('measure-check-v283.mjs')}
     ${strip('child-list-v239.mjs')}
     ${strip('phc-five-features-v190.mjs')}
     const writes=[], late=new Set([3]), dates=new Map([[1,{weight_kg:14,height_cm:107,source:'JHCIS'}],[3,{weight_kg:14,height_cm:107,source:'Cloud'}]]);

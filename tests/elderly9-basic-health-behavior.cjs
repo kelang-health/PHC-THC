@@ -3,7 +3,7 @@ const path=require('node:path');
 const assert=require('node:assert/strict');
 const {chromium}=require('C:/Users/acer/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
 const source=fs.readFileSync(path.join(__dirname,'..','phc-five-features-v190.mjs'),'utf8');
-const code=source.slice(source.indexOf('function elderlyBothDmHtV2140'),source.indexOf('async function loadElderlyWizardV207'));
+const code=fs.readFileSync(path.join(__dirname,'..','measure-check-v283.mjs'),'utf8').replaceAll('export ','')+source.slice(source.indexOf('function elderlyBothDmHtV2140'),source.indexOf('async function loadElderlyWizardV207'));
 (async()=>{
  const browser=await chromium.launch({channel:'msedge',headless:true});
  const page=await browser.newPage({viewport:{width:390,height:844}});
@@ -43,6 +43,11 @@ const code=source.slice(source.indexOf('function elderlyBothDmHtV2140'),source.i
   let result=await page.evaluate(()=>state());
   assert.equal(result.saved.length,1);assert.equal(result.wizard,1);
   assert.equal(result.saved[0].args.p_pulse,121);
+  await page.evaluate(()=>setup());await page.click('[data-elderly-continue]');
+  for(const [name,value] of Object.entries({height_cm:155,weight_kg:560/2,waist_cm:84,sbp:122,dbp:76,pulse:80,respiratory_rate:20,temperature_c:36.6}))await page.fill(`[name=${name}]`,String(value));
+  await page.check('[data-basic-confirm]');await page.click('button[type=submit]');
+  assert.match(await page.locator('[data-basic-warning]').innerText(),/น้ำหนัก 280/);
+  assert.equal((await page.evaluate(()=>state())).saved.length,0,'unlikely weight asks again first');
   for(const person of [{has_dm:false,has_ht:false},{has_dm:true,has_ht:false},{has_dm:false,has_ht:true}]){
    await page.evaluate(person=>setup({person:{...person,ncd_status:'complete',dm_target:!person.has_dm,ht_target:!person.has_ht}}),person);
    await page.click('[data-elderly-continue]');

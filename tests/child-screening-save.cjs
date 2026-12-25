@@ -3,7 +3,8 @@ const path = require('node:path');
 const assert = require('node:assert/strict');
 const { chromium } = require('C:/Users/acer/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
 
-const moduleSource = fs.readFileSync(path.join(__dirname, '..', 'phc-five-features-v190.mjs'), 'utf8')
+const moduleSource = ['measure-check-v283.mjs', 'phc-five-features-v190.mjs']
+  .map(name => fs.readFileSync(path.join(__dirname, '..', name), 'utf8')).join('\n')
   .replace(/^import[^\n]*\n/gm, '').replaceAll('export ', '');
 
 (async () => {

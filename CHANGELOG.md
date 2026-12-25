@@ -1,3 +1,9 @@
+## Cloud v2.0.283 - 2026-12-25
+
+- Child weight and height: a value that is very unlikely for the age, does not fit the height, looks typed in the wrong box, or changed sharply since the last measurement is not saved straight away. The form says why, and saves only after the person corrects it or confirms it was measured again. A confirmed value is saved as entered.
+- Elderly basic check-up: weight, height, waist and BMI now ask for a second look, with the same limits as the diabetes and blood pressure form.
+- Admin usage form: the three number boxes open the number keypad, like every other number box. No database change.
+
 ## Cloud database - 2026-12-25 (no app version change)
 
 - Child nutrition: height and weight for age can now be read for ages 61-71 months. Cut-offs are read from the Department of Health 0-5 year charts (B.E. 2564), which run to 72 months; the imported table stopped at 60.

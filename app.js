@@ -1,9 +1,9 @@
-import {markVisit} from './daily-presence-v245.mjs?v=2.0.282';
-import {thaiDateField,thaiDateText} from './thai-date-v278.mjs?v=2.0.282';
-import {plainDom} from './plain-words-v276.mjs?v=2.0.282';
-import {openChildList} from './child-list-v239.mjs?v=2.0.282';
+import {markVisit} from './daily-presence-v245.mjs?v=2.0.283';
+import {thaiDateField,thaiDateText} from './thai-date-v278.mjs?v=2.0.283';
+import {plainDom} from './plain-words-v276.mjs?v=2.0.283';
+import {openChildList} from './child-list-v239.mjs?v=2.0.283';
 import {saveField} from './field-queue-v227.mjs?v=2.0.243';
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=2.0.282';
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=2.0.283';
 import { evaluateMental2Q, mental2QLabel } from './health-2q.mjs?v=1.8.28';
 import { getSharedSupabase, setSharedSession, setSharedProfile, clearSharedAuth, sharedCall, invalidateShared, ensureSharedSession, refreshSharedSession, isSharedAuthError } from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 
@@ -1318,7 +1318,7 @@ async function loadHealthModule(keepFilter=false){
   const loadMore=$('#health-load-more');if(loadMore)loadMore.onclick=async()=>{loadMore.disabled=true;loadMore.textContent='กำลังโหลด…';try{await loadHealthPeople({append:true,trigger:'pagination'});}catch(e){$('#health-list-note').textContent=e.message;loadMore.disabled=false;}};
   $('#health-search').oninput=()=>{clearTimeout(healthSearchTimer);healthSearchTimer=setTimeout(()=>{if(healthSimple()&&healthHome){if($('#health-search').value.trim().length>=2)openHealthJob('all',{keepSearch:true});return;}loadHealthPeople({trigger:'search'}).catch(e=>$('#health-list-note').textContent=e.message);},300);};
   document.querySelectorAll('[data-health-open]').forEach(b=>b.onclick=()=>openHealthJob(b.dataset.healthOpen));
-  document.querySelectorAll('[data-health-followup]').forEach(b=>b.onclick=async()=>{const scope=effectivePerformanceScope();try{const m=await import('./screening-followup-center-v2213.mjs?v=2.0.282');await m.openFollowupCenter(supabase,{scope,ownerPid:scope==='volunteer'?careScopeVolunteerPid:null,exact:true});}catch{alert('เปิดรายชื่อไม่สำเร็จ กรุณาลองอีกครั้ง');}});
+  document.querySelectorAll('[data-health-followup]').forEach(b=>b.onclick=async()=>{const scope=effectivePerformanceScope();try{const m=await import('./screening-followup-center-v2213.mjs?v=2.0.283');await m.openFollowupCenter(supabase,{scope,ownerPid:scope==='volunteer'?careScopeVolunteerPid:null,exact:true});}catch{alert('เปิดรายชื่อไม่สำเร็จ กรุณาลองอีกครั้ง');}});
   document.querySelectorAll('[data-health-proxy]').forEach(b=>b.onclick=()=>document.querySelector(b.dataset.healthProxy)?.click());
   $('#health-back').onclick=()=>{if(history.state?.phcHealthList)history.back();else goHealthHome();};
   // Buttons work from here on, even if the first list fails to load.

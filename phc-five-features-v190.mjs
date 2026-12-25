@@ -1,5 +1,6 @@
-import {plain,plainDom,simpleRole} from './plain-words-v276.mjs?v=2.0.282';
-import {needsDevelopment} from './child-list-v239.mjs?v=2.0.282';
+import {plain,plainDom,simpleRole} from './plain-words-v276.mjs?v=2.0.283';
+import {needsDevelopment} from './child-list-v239.mjs?v=2.0.283';
+import {childMeasureWarnings,adultBodyWarnings} from './measure-check-v283.mjs?v=2.0.283';
 import {saveField} from './field-queue-v227.mjs?v=2.0.242';
 import { getSharedSupabase, getSharedProfile, sharedCall, invalidateShared, bindPortalActivation, isPortalViewActive } from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 const VERSION=document.querySelector('meta[name="phc-release"]')?.content||'2.0.59';
@@ -544,7 +545,7 @@ async function openYouthCampaignSettingsV206(){
   const f=body.querySelector('[data-youth-campaign-form]');f.onsubmit=async e=>{e.preventDefault();const d=new FormData(f),enabled=f.elements.enabled.checked,ncd=f.elements.ncd.checked,mental=f.elements.mental.checked,err=f.querySelector('[data-err]');err.textContent='';if(enabled&&(!d.get('start')||!d.get('end'))){err.textContent='เมื่อเปิดใช้งาน ต้องกำหนดวันเริ่มและวันสิ้นสุด';return}if(enabled&&!ncd&&!mental){err.textContent='เลือกอย่างน้อย 1 เครื่องมือ';return}const btn=f.querySelector('button');btn.disabled=true;try{const {error}=await supabase.rpc('admin_set_youth_campaign_v206',{p_enabled:enabled,p_start_date:d.get('start')||null,p_end_date:d.get('end')||null,p_ncd_enabled:ncd,p_mental_2q_enabled:mental,p_note:d.get('note')||''});if(error)throw error;showPhcToast('บันทึกช่วงคัดกรองเสริมแล้ว');closeModal();await renderOverview()}catch(x){err.textContent=friendlyError(x)}finally{btn.disabled=false}};
 }
 
-function growthHtml(showSave=true){return `<section class="phc190-step"><h3>น้ำหนัก / ส่วนสูง</h3><div class="phc190-note" data-growth-latest>กำลังโหลดประวัติน้ำหนัก/ส่วนสูงล่าสุด…</div><div class="phc190-grow"><label>น้ำหนัก (กก.)<input data-growth-weight type="number" inputmode="decimal" min="0.1" max="300" step="0.1"></label><label>ส่วนสูง (ซม.)<input data-growth-height type="number" inputmode="decimal" min="30" max="250" step="0.1"></label></div><div class="phc190-error" data-growth-error></div>${showSave?`<button class="phc190-primary" data-growth-save>บันทึกและแปลผล</button><div class="phc190-note phc190-save-result" data-growth-result hidden></div>`:''}<div class="phc190-note">แปลผลตามเกณฑ์กรมอนามัยที่ใช้ใน JHCIS/HDC · อายุ 0–5 ปีใช้ น้ำหนักตามอายุ + ส่วนสูงตามอายุ + น้ำหนักตามส่วนสูง · อายุ 6–14 ปีใช้ ส่วนสูงตามอายุ + น้ำหนักตามส่วนสูง ตามเกณฑ์ 6–19 ปี พ.ศ. 2564</div><div class="phc190-timeline" data-growth-timeline></div></section>`}
+function growthHtml(showSave=true){return `<section class="phc190-step"><h3>น้ำหนัก / ส่วนสูง</h3><div class="phc190-note" data-growth-latest>กำลังโหลดประวัติน้ำหนัก/ส่วนสูงล่าสุด…</div><div class="phc190-grow"><label>น้ำหนัก (กก.)<input data-growth-weight type="number" inputmode="decimal" min="0.1" max="300" step="0.1"></label><label>ส่วนสูง (ซม.)<input data-growth-height type="number" inputmode="decimal" min="30" max="250" step="0.1"></label></div><div class="phc190-error" data-growth-error></div><div class="phc190-note phc190-warning" role="alert" data-growth-check hidden></div>${showSave?`<button class="phc190-primary" data-growth-save>บันทึกและแปลผล</button><div class="phc190-note phc190-save-result" data-growth-result hidden></div>`:''}<div class="phc190-note">แปลผลตามเกณฑ์กรมอนามัยที่ใช้ใน JHCIS/HDC · อายุ 0–5 ปีใช้ น้ำหนักตามอายุ + ส่วนสูงตามอายุ + น้ำหนักตามส่วนสูง · อายุ 6–14 ปีใช้ ส่วนสูงตามอายุ + น้ำหนักตามส่วนสูง ตามเกณฑ์ 6–19 ปี พ.ศ. 2564</div><div class="phc190-timeline" data-growth-timeline></div></section>`}
 function nutritionMetricV204(label,item){return `<article class="phc190-kpi"><small>${esc(label)}</small><strong>${esc(item?.label||'แปลผลไม่ได้')}</strong></article>`}
 function renderGrowthNutritionV204(result,nutrition,s){if(!result)return;const n=nutrition||{},cards=[];if(Number(s.age_months)<72)cards.push(nutritionMetricV204('น้ำหนักตามอายุ',n.weight_for_age));cards.push(nutritionMetricV204('ส่วนสูงตามอายุ',n.height_for_age),nutritionMetricV204('น้ำหนักตามส่วนสูง',n.weight_for_height));const refLabel=Number(s.age_months)<72?'กรมอนามัย / เกณฑ์เด็ก 0–5 ปี':'กรมอนามัย พ.ศ. 2564 / เกณฑ์เด็ก 6–19 ปี';result.innerHTML=`<strong>ผลภาวะโภชนาการ: ${esc(n.overall_label||'บันทึกค่าแล้ว')}</strong><div class="phc190-kpis" style="margin-top:8px">${cards.join('')}</div><small style="display:block;margin-top:8px">${esc(refLabel)} · ${esc(n.reference_version||'ไม่ระบุเวอร์ชัน')}</small>`;result.hidden=false}
 async function childSteps(root,s,flow){
@@ -589,15 +590,27 @@ async function childSteps(root,s,flow){
 }
 function bindGrowth(root,s,after=null){
   const box=$('[data-growth-timeline]',root),result=root.querySelector('[data-growth-result]'),latestBox=root.querySelector('[data-growth-latest]'),weightInput=root.querySelector('[data-growth-weight]'),heightInput=root.querySelector('[data-growth-height]');
+  const check=root.querySelector('[data-growth-check]');
+  let previous=null,confirmed='';
+  const clearCheck=()=>{confirmed='';if(check)check.hidden=true};
+  for(const input of [weightInput,heightInput])input?.addEventListener('input',clearCheck);
+  const askAgain=(warnings,w,h)=>{
+    check.innerHTML=`<strong>ตัวเลขผิดปกติ ยังไม่บันทึก</strong><ul style="margin:6px 0;padding-left:20px">${warnings.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>กรุณาดูตัวเลขหรือชั่งวัดซ้ำ<div style="display:grid;gap:8px;margin-top:8px"><button type="button" class="phc190-primary" data-growth-edit>แก้ไขตัวเลข</button><button type="button" class="phc190-secondary" data-growth-confirm>วัดซ้ำแล้ว ค่าถูกต้อง บันทึก ${esc(w)} กก. / ${esc(h)} ซม.</button></div>`;
+    check.hidden=false;
+    check.querySelector('[data-growth-edit]').onclick=()=>{clearCheck();weightInput.focus();weightInput.select?.()};
+    check.querySelector('[data-growth-confirm]').onclick=()=>{confirmed=w+'|'+h;check.hidden=true;save.click()};
+    check.scrollIntoView?.({block:'center'});
+  };
   const load=async()=>{
     let {data,error}=await supabase.rpc('growth_timeline_v204',{p_source_pcucode:s.source_pcucode,p_source_pid:Number(s.source_pid)});
     if(error){const legacy=await supabase.rpc('growth_timeline_v190',{p_source_pcucode:s.source_pcucode,p_source_pid:Number(s.source_pid)});data=legacy.data||[]}
     const rows=data||[],latest=rows[0];
+    previous=latest||null;
     if(latestBox){
       if(latest){
         const source=latest.id?'พระบาท พลัส':'JHCIS';
         latestBox.innerHTML=`<strong>ประวัติล่าสุด ${esc(fmt(latest.screened_at))}</strong><br>น้ำหนัก ${esc(latest.weight_kg)} กก. · ส่วนสูง ${esc(latest.height_cm)} ซม. · ที่มา ${esc(source)}<button type="button" class="phc190-secondary" data-growth-use-latest style="width:100%;margin-top:8px">ใช้ค่าล่าสุดเป็นค่าเริ่มต้น</button>`;
-        latestBox.querySelector('[data-growth-use-latest]')?.addEventListener('click',()=>{if(weightInput.disabled||weightInput.readOnly)return;weightInput.value=latest.weight_kg??'';heightInput.value=latest.height_cm??'';showPhcToast('นำค่าล่าสุดมาใส่แล้ว กรุณาตรวจวัดและแก้ไขก่อนบันทึก','warn',2800)});
+        latestBox.querySelector('[data-growth-use-latest]')?.addEventListener('click',()=>{if(weightInput.disabled||weightInput.readOnly)return;weightInput.value=latest.weight_kg??'';heightInput.value=latest.height_cm??'';clearCheck();showPhcToast('นำค่าล่าสุดมาใส่แล้ว กรุณาตรวจวัดและแก้ไขก่อนบันทึก','warn',2800)});
       }else latestBox.textContent='ยังไม่มีประวัติน้ำหนัก/ส่วนสูงจาก JHCIS หรือ พระบาท พลัส';
     }
     if(box)box.innerHTML=rows.slice(0,5).map(x=>`<div>${esc(fmt(x.screened_at))} · ${x.weight_kg} กก. · ${x.height_cm} ซม. · อายุ ${x.age_months??'—'} เดือน${x.interpretation_label?`<br><strong>${esc(x.interpretation_label)}</strong>`:''}${x.id?'':'<br><small>ที่มา: JHCIS</small>'}</div>`).join('')||'<div>ยังไม่มีประวัติ</div>';
@@ -610,6 +623,11 @@ function bindGrowth(root,s,after=null){
       err.textContent='กรุณากรอกน้ำหนัก 0.1–300 กก. และส่วนสูง 30–250 ซม. ให้ครบ';
       save.disabled=false;return;
     }
+    if(check&&confirmed!==w+'|'+h){
+      const warnings=childMeasureWarnings({ageMonths:s.age_months,weight:w,height:h,previous});
+      if(warnings.length){askAgain(warnings,w,h);save.disabled=false;return}
+    }
+    confirmed='';
     try{if(navigator.onLine)await ensureScreeningSessionV2023(s);const {data,error}=await saveField(supabase,'save_growth_screening_v190',{p_session_id:s.session_id,p_weight_kg:w,p_height_cm:h},null,s);if(error)throw error;if(data?.nutrition)renderGrowthNutritionV204(result,data.nutrition,s);else if(result){result.textContent=String(data?.interpretation||'บันทึกผลแล้ว');result.hidden=false}showPhcToast('บันทึกผลการเจริญเติบโตแล้ว');invalidateShared('report-snapshot:');if(after&&root.isConnected)await after();else load().catch(()=>{})}catch(e){err.textContent=friendlyError(e)}finally{save.disabled=false}
   };
   if(box)box.innerHTML='<div>กำลังโหลดประวัติ…</div>';
@@ -767,7 +785,7 @@ async function loadElderlyBasicHealthV2140(root,s){
     if(Object.values(v).some(x=>x===null||!Number.isFinite(x))){err.textContent='กรุณากรอกค่าที่วัดวันนี้ให้ครบทุกช่อง';return}
     if(v.sbp<=v.dbp){err.textContent='ความดันบนต้องมากกว่าความดันล่าง กรุณาตรวจค่าซ้ำ';return}
     if(!form.querySelector('[data-basic-confirm]').checked){err.textContent='กรุณายืนยันว่าเป็นค่าที่วัดและทบทวนวันนี้';return}
-    const warnings=elderlyBasicHealthWarningsV2140(v);
+    const warnings=[...adultBodyWarnings(v,previous),...elderlyBasicHealthWarningsV2140(v)];
     if(warnings.length&&!form.dataset.warningConfirmed){warning.innerHTML=`<strong>พบค่าที่ควรทบทวน</strong><br>${warnings.map(esc).join('<br>')}<br>ตรวจซ้ำแล้วกดบันทึกอีกครั้งเพื่อยืนยัน`;warning.hidden=false;form.dataset.warningConfirmed='true';return}
     const btn=form.querySelector('button[type="submit"]');btn.disabled=true;
     try{

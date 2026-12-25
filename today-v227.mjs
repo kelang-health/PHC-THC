@@ -1,6 +1,6 @@
-import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from './config.js?v=2.0.282';
+import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from './config.js?v=2.0.283';
 import {getSharedSupabase,getSharedProfile,sharedCall,invalidateShared,isPortalViewActive,bindPortalActivation} from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
-import {openWaitingRequests} from './member-waiting-v2261.mjs?v=2.0.282';
+import {openWaitingRequests} from './member-waiting-v2261.mjs?v=2.0.283';
 import {queuePanel} from './field-queue-v227.mjs?v=2.0.242';
 // Aggregate sizes only. Never retain URLs, query strings, names or payloads.
 const traffic=Object.create(null);
@@ -101,7 +101,7 @@ async function quota(box,force=false){
  const lastDay=prev&&q.observed!==prev.observed?Math.round(1000*(q.egress-prev.egress)/((Date.parse(q.observed)-Date.parse(prev.observed))/86400000)):null;
  const target=Math.floor(Math.max(0,remains-1)*1000/days);
 
- box.innerHTML='<summary></summary><div class="meters"></div><p class="hint"></p><p class="history"></p><p class="measure"></p><p>ใช้ยอดรวมทุกโครงการจาก Usage · ฐานข้อมูลใช้โครงการพระบาท พลัส · อัปเดตด้วยมือ ไม่ใช่ยอดสด</p><a target="_blank" rel="noopener noreferrer" href="https://supabase.com/dashboard">เปิด Supabase → Usage</a><form><label>เริ่มรอบ<input name="start" type="date" required></label><label>สิ้นรอบ<input name="end" type="date" required></label><label>Egress (GB)<input name="egress" type="number" step="0.001" min="0" required></label><label>Cached (GB)<input name="cached" type="number" step="0.001" min="0" required></label><label>ฐานข้อมูล (GB)<input name="db" type="number" step="0.001" min="0" required></label><button>บันทึกยอดวันนี้</button></form><p role="status"></p>';
+ box.innerHTML='<summary></summary><div class="meters"></div><p class="hint"></p><p class="history"></p><p class="measure"></p><p>ใช้ยอดรวมทุกโครงการจาก Usage · ฐานข้อมูลใช้โครงการพระบาท พลัส · อัปเดตด้วยมือ ไม่ใช่ยอดสด</p><a target="_blank" rel="noopener noreferrer" href="https://supabase.com/dashboard">เปิด Supabase → Usage</a><form><label>เริ่มรอบ<input name="start" type="date" required></label><label>สิ้นรอบ<input name="end" type="date" required></label><label>Egress (GB)<input name="egress" type="number" inputmode="decimal" step="0.001" min="0" required></label><label>Cached (GB)<input name="cached" type="number" inputmode="decimal" step="0.001" min="0" required></label><label>ฐานข้อมูล (GB)<input name="db" type="number" inputmode="decimal" step="0.001" min="0" required></label><button>บันทึกยอดวันนี้</button></form><p role="status"></p>';
  const title=box.querySelector('summary');
  const high=lastDay!==null&&lastDay>target;
  title.textContent='Supabase Free · '+(stale?'กรุณาอัปเดตยอด':warn?'ใกล้ถึงโควตา':high?'ใช้เกินงบเฉลี่ย':'Egress เหลือประมาณ '+remains.toFixed(3)+' GB')+(q?' · ยอด '+q.observed:'');
