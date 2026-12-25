@@ -1,9 +1,10 @@
-import {markVisit} from './daily-presence-v245.mjs?v=2.0.283';
-import {thaiDateField,thaiDateText} from './thai-date-v278.mjs?v=2.0.283';
-import {plainDom} from './plain-words-v276.mjs?v=2.0.283';
-import {openChildList} from './child-list-v239.mjs?v=2.0.283';
+import {markVisit} from './daily-presence-v245.mjs?v=2.0.284';
+import {ncdCard,showResultCard} from './result-card-v284.mjs?v=2.0.284';
+import {thaiDateField,thaiDateText} from './thai-date-v278.mjs?v=2.0.284';
+import {plainDom} from './plain-words-v276.mjs?v=2.0.284';
+import {openChildList} from './child-list-v239.mjs?v=2.0.284';
 import {saveField} from './field-queue-v227.mjs?v=2.0.243';
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=2.0.283';
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=2.0.284';
 import { evaluateMental2Q, mental2QLabel } from './health-2q.mjs?v=1.8.28';
 import { getSharedSupabase, setSharedSession, setSharedProfile, clearSharedAuth, sharedCall, invalidateShared, ensureSharedSession, refreshSharedSession, isSharedAuthError } from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 
@@ -25,7 +26,6 @@ let passwordPanelOpen = false;
 let authRequestId = 0;
 let authView = 'login';
 let renderedPortalUserId = null;
-let healthFeedbackModel = null;
 let portalCommunityRows = [];
 let portalVolunteerRows = [];
 let adminVolunteerRowsLoadedV2116 = false;
@@ -112,7 +112,7 @@ function renderLoggedOut(){
   document.querySelector('[data-daily-presence]')?.remove();
   authRequestId += 1;
   clearSharedAuth();
-  currentProfile=null; passwordPanelOpen=false; renderedPortalUserId=null; healthFeedbackModel=null; portalView=PORTAL_DEFAULT_VIEW_V2059;
+  currentProfile=null; passwordPanelOpen=false; renderedPortalUserId=null;  portalView=PORTAL_DEFAULT_VIEW_V2059;
   adminVolunteerRowsLoadedV2116=false;adminVolunteerRowsPromiseV2116=null;adminVolunteerCountV2116=0;
   writePortalViewHistoryV2059(PORTAL_DEFAULT_VIEW_V2059,'replace');
   renderAuthView('login');
@@ -1048,131 +1048,6 @@ function renderThaiCvPreview(){
 }
 function savedThaiCvLabel(saved){return saved?.cvd_risk_eligible?`${Number(saved.cvd_risk_percent).toFixed(1)}% ${thaiCvLevelLabel(saved.cvd_risk_level)}`:thaiCvReasonLabel(saved?.cvd_risk_reason);}
 
-function feedbackBmiLabel(value){
-  if(!Number.isFinite(value))return 'รอข้อมูล';
-  if(value<18.5)return 'ต่ำกว่าเกณฑ์';
-  if(value<23)return 'ช่วงคัดกรองปกติ';
-  if(value<25)return 'เริ่มสูง';
-  if(value<30)return 'สูง';
-  return 'สูงมาก';
-}
-function feedbackWaistLabel(value,gender){
-  const limit=gender==='ชาย'?90:gender==='หญิง'?80:null;
-  if(!Number.isFinite(value)||limit===null)return 'ตรวจข้อมูลเพศ';
-  return value>=limit?`เกินเกณฑ์ ${limit} ซม.`:`ไม่เกินเกณฑ์ ${limit} ซม.`;
-}
-function feedbackDelta(label,current,previous,unit='',digits=0){
-  const now=Number(current),before=Number(previous);
-  if(!Number.isFinite(now)||!Number.isFinite(before))return null;
-  const delta=now-before,threshold=digits?0.05:0.5;
-  if(Math.abs(delta)<threshold)return null;
-  const shown=(digits?delta.toFixed(digits):Math.round(delta));
-  return `${label} ${delta>0?'+':''}${shown}${unit?` ${unit}`:''}`;
-}
-function feedbackActions(saved,mental){
-  const actions=[];
-  const sbp=Number(saved?.sbp),dbp=Number(saved?.dbp),glucose=saved?.glucose_mg_dl==null?NaN:Number(saved.glucose_mg_dl),gt=String(saved?.glucose_type||'');
-  if(sbp>=180||dbp>=110)actions.push('พักและวัดความดันซ้ำ หากยังตั้งแต่ 180/110 ขึ้นไปหรือมีอาการผิดปกติ ให้ประสานเจ้าหน้าที่เพื่อประเมินเร่งด่วน');
-  else if(sbp>=140||dbp>=90)actions.push('วัดความดันซ้ำอย่างถูกวิธี และประสานเจ้าหน้าที่เพื่อตรวจยืนยัน/นัดติดตาม');
-  if(glucose<70)actions.push('ตรวจน้ำตาลซ้ำและประเมินอาการทันที โดยเฉพาะผู้ใช้ยาลดน้ำตาลหรืออินซูลิน');
-  else if(gt==='fasting'&&glucose>=126)actions.push('ค่าน้ำตาลอดอาหารอยู่ในกลุ่มสงสัยเบาหวาน ควรตรวจยืนยันตามแนวทาง');
-  else if(gt==='random'&&glucose>=200)actions.push('ค่าน้ำตาลสุ่มสูงมาก ควรตรวจยืนยันตามแนวทาง');
-  else if(gt==='random'&&glucose>=110)actions.push('ค่าน้ำตาลสุ่มตั้งแต่ 110 mg/dL ควรนัดตรวจ FPG/FCBG ซ้ำ');
-  if(saved.severity==='urgent'&&!actions.length)actions.push('ประสานเจ้าหน้าที่สาธารณสุขทันที และตรวจซ้ำตามแนวทางหน่วยบริการ');
-  else if(saved.severity==='alert'&&!actions.length)actions.push('ประสานเจ้าหน้าที่เพื่อตรวจยืนยันและกำหนดการติดตาม');
-  else if(saved.severity==='risk')actions.push('ปรับพฤติกรรมสุขภาพและติดตามค่าตามรอบที่หน่วยบริการกำหนด');
-  else if(saved.severity==='normal')actions.push('รักษาพฤติกรรมสุขภาพที่ดีและตรวจติดตามตามรอบ');
-  else actions.push('ทบทวนข้อมูลกับเจ้าหน้าที่ก่อนสรุปผล');
-  if(saved.cvd_risk_eligible && Number(saved.cvd_risk_percent)>=20) actions.push('Thai CV Risk ตั้งแต่ 20% ขึ้นไป ควรให้เจ้าหน้าที่ประเมินปัจจัยเสี่ยงร่วมและวางแผนติดตาม');
-  if((saved.mental_2q_status??mental.status)==='assessed' && (saved.mental_2q_result??mental.result)===true) actions.push('2Q พบคำตอบบวก ควรประสานเจ้าหน้าที่เพื่อประเมินสุขภาพจิตต่อ');
-  if(saved.advice && !actions.some(x=>saved.advice.includes(x))) actions.push(String(saved.advice).replace(/\s+/g,' ').trim());
-  return actions.filter(Boolean).slice(0,3);
-}
-function buildHealthFeedbackModel(saved,mental,person,formData){
-  const w=Number(saved.weight_kg??formData.get('weight_kg')),h=Number(saved.height_cm??formData.get('height_cm'));
-  const bmi=Number(saved.bmi??(w>0&&h>0?w/((h/100)**2):NaN));
-  const waist=Number(saved.waist_cm??formData.get('waist_cm'));
-  const sbp=Number(saved.sbp??formData.get('sbp')),dbp=Number(saved.dbp??formData.get('dbp'));
-  const glucoseRaw=saved.glucose_mg_dl??formData.get('glucose_mg_dl');
-  const glucose=glucoseRaw==null||String(glucoseRaw).trim()===''?NaN:Number(glucoseRaw);
-  const mentalStatus=saved.mental_2q_status??mental.status,mentalResult=saved.mental_2q_result??mental.result;
-  const screenedOn=saved.screened_on||formData.get('screened_on')||localDate();
-  const metrics=[
-    {label:'BMI',value:Number.isFinite(bmi)?bmi.toFixed(1):'—',detail:feedbackBmiLabel(bmi)},
-    {label:'รอบเอว',value:Number.isFinite(waist)?`${waist.toFixed(1)} ซม.`:'—',detail:feedbackWaistLabel(waist,person.gender)},
-    {label:'ความดัน',value:Number.isFinite(sbp)&&Number.isFinite(dbp)?`${sbp}/${dbp}`:'—',detail:saved.bp_status||'รอผล'},
-    {label:'ชีพจร',value:saved.pulse==null?'ไม่ได้วัด':`${saved.pulse} ครั้ง/นาที`,detail:'ค่าที่วัดโดย อสม.'},
-    {label:'น้ำตาล',value:Number.isFinite(glucose)?`${glucose} mg/dL`:'—',detail:saved.glucose_status||'รอผล'},
-    {label:'Thai CV Risk',value:saved.cvd_risk_eligible?`${Number(saved.cvd_risk_percent).toFixed(1)}%`:'ไม่ประเมิน',detail:saved.cvd_risk_eligible?thaiCvLevelLabel(saved.cvd_risk_level):thaiCvReasonLabel(saved.cvd_risk_reason)},
-    {label:'สุขภาพจิต 2Q',value:mental2QLabel(mentalStatus,mentalResult),detail:mentalStatus==='assessed'?'ประเมินครบ 2 ข้อ':'ไม่ใช้สรุปแทนการประเมิน'}
-  ];
-  const changes=[
-    feedbackDelta('น้ำหนัก',w,person.previous_weight_kg,'กก.',1),
-    feedbackDelta('รอบเอว',waist,person.previous_waist_cm,'ซม.',1),
-    feedbackDelta('SYS',sbp,person.previous_sbp,'',0),
-    feedbackDelta('น้ำตาล',glucose,person.previous_glucose_mg_dl,'mg/dL',0)
-  ].filter(Boolean);
-  return {
-    personLabel:`${person.display_name} · ${person.age_years??'—'} ปี · ${person.gender||'—'}`,
-    dateLabel:healthDateLabel(screenedOn),
-    status:saved.ncd_status||'ผลคัดกรอง',severity:saved.severity||'incomplete',metrics,changes,
-    actions:feedbackActions(saved,mental)
-  };
-}
-function renderHealthFeedbackCard(model){
-  healthFeedbackModel=model;
-  const card=$('#health-feedback-card');if(!card)return;
-  $('#health-feedback-person').textContent=`${model.personLabel} · ${model.dateLabel}`;
-  const status=$('#health-feedback-status');status.textContent=model.status;status.className=`health-feedback-status ${healthClass(model.severity)}`;
-  $('#health-feedback-metrics').innerHTML=model.metrics.map(m=>`<article><small>${esc(m.label)}</small><strong>${esc(m.value)}</strong><span>${esc(m.detail)}</span></article>`).join('');
-  const changes=$('#health-feedback-changes');changes.hidden=!model.changes.length;$('#health-feedback-change-list').innerHTML=model.changes.map(x=>`<span>${esc(x)}</span>`).join('');
-  $('#health-feedback-advice-list').innerHTML=model.actions.map(x=>`<li>${esc(x)}</li>`).join('');
-  card.hidden=false;
-}
-function viewHealthFeedback(){
-  const card=$('#health-feedback-card');if(!card||card.hidden)return;
-  card.scrollIntoView({behavior:'smooth',block:'start'});
-}
-function closeHealthFeedbackCard(){const card=$('#health-feedback-card');if(card)card.hidden=true;}
-function wrapCanvasText(ctx,text,maxWidth){
-  const words=String(text||'').split(/\s+/).filter(Boolean),lines=[];let line='';
-  for(const word of words){const test=line?`${line} ${word}`:word;if(ctx.measureText(test).width<=maxWidth){line=test;continue;}if(line)lines.push(line);line=word;}
-  if(line)lines.push(line);return lines.length?lines:[''];
-}
-function createHealthFeedbackCanvas(model){
-  const canvas=document.createElement('canvas');canvas.width=1080;canvas.height=1700;const ctx=canvas.getContext('2d');
-  ctx.fillStyle='#ffffff';ctx.fillRect(0,0,canvas.width,canvas.height);
-  ctx.fillStyle='#126f61';ctx.fillRect(0,0,canvas.width,22);
-  ctx.fillStyle='#17312d';ctx.font='800 54px system-ui, sans-serif';ctx.fillText('บัตรสรุปสุขภาพ',70,105);
-  ctx.fillStyle='#667a74';ctx.font='500 30px system-ui, sans-serif';ctx.fillText(`วันที่ตรวจ ${model.dateLabel}`,70,155);
-  ctx.fillStyle=model.severity==='urgent'||model.severity==='alert'?'#a53f32':model.severity==='risk'?'#946113':'#176557';ctx.font='800 34px system-ui, sans-serif';
-  wrapCanvasText(ctx,model.status,930).slice(0,2).forEach((line,i)=>ctx.fillText(line,70,220+i*42));
-  let y=310;
-  for(const metric of model.metrics){
-    ctx.fillStyle='#f3f7f5';ctx.fillRect(60,y-48,960,102);
-    ctx.fillStyle='#526b65';ctx.font='700 29px system-ui, sans-serif';ctx.fillText(metric.label,85,y);
-    ctx.fillStyle='#17312d';ctx.font='800 34px system-ui, sans-serif';ctx.fillText(metric.value,350,y);
-    ctx.fillStyle='#526b65';ctx.font='500 25px system-ui, sans-serif';
-    wrapCanvasText(ctx,metric.detail,410).slice(0,2).forEach((line,i)=>ctx.fillText(line,585,y-5+i*31));
-    y+=120;
-  }
-  if(model.changes.length){ctx.fillStyle='#17312d';ctx.font='800 29px system-ui, sans-serif';ctx.fillText('เปลี่ยนแปลงจากครั้งก่อน',70,y+8);y+=50;ctx.fillStyle='#526b65';ctx.font='500 25px system-ui, sans-serif';wrapCanvasText(ctx,model.changes.join(' · '),930).slice(0,2).forEach((line,i)=>ctx.fillText(line,70,y+i*32));y+=78;}
-  ctx.fillStyle='#17312d';ctx.font='800 29px system-ui, sans-serif';ctx.fillText('สิ่งที่ควรทำต่อ',70,y);y+=42;ctx.fillStyle='#405e57';ctx.font='500 25px system-ui, sans-serif';
-  for(const action of model.actions.slice(0,3)){const lines=wrapCanvasText(ctx,`• ${action}`,900).slice(0,2);for(const line of lines){ctx.fillText(line,85,y);y+=32;}y+=9;}
-  ctx.fillStyle='#75857f';ctx.font='500 22px system-ui, sans-serif';ctx.fillText('ผลนี้เป็นการคัดกรองเบื้องต้น ไม่ใช่การวินิจฉัยโรค',70,1610);ctx.fillText('ภาพนี้ไม่แสดงชื่อ PID, HN, บ้าน หรือข้อมูลติดต่อ',70,1650);
-  return canvas;
-}
-async function shareHealthFeedback(){
-  if(!healthFeedbackModel)return;const button=$('#health-feedback-share');if(button)button.disabled=true;$('#ncd-error').textContent='';
-  try{
-    const canvas=createHealthFeedbackCanvas(healthFeedbackModel);const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png',0.94));if(!blob)throw new Error('สร้างภาพไม่สำเร็จ');
-    const file=new File([blob],`health-feedback-${Date.now()}.png`,{type:'image/png'});
-    if(navigator.share&&navigator.canShare?.({files:[file]})){await navigator.share({files:[file],title:'บัตรสรุปสุขภาพ'});}
-    else{const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=file.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);}
-  }catch(error){if(error?.name!=='AbortError')$('#ncd-error').textContent=`ไม่สามารถแชร์ภาพได้: ${error.message}`;}
-  finally{if(button)button.disabled=false;}
-}
-
 function setMeasurementValue(form,name,value){
   const input=form.elements[name],range=form.querySelector(`[data-range-for="${name}"]`);if(!input)return;
   const min=Number(input.min),max=Number(input.max),step=Number(input.step||1),n=Math.min(max,Math.max(min,Number(value)));
@@ -1204,14 +1079,14 @@ function bindNcdSectionNav(){
 
 function syncNcdTestResetV208(){const adminTest=Boolean(currentProfile?.role==='admin'&&preGoLiveTestModeV208());const b=$('#ncd-reset-test'),note=$('#ncd-test-mode-note');if(b)b.hidden=!(adminTest&&selectedHealthPerson);if(note)note.hidden=!adminTest;}
 function routeForAgeV208(age){age=Number(age);return age<6?'child_0_5':age<15?'school_6_14':age<35?'youth_15_34':age<60?'ncd_35_59':'elderly_60_plus';}
-async function resetSelectedNcdTestV208(){const p=selectedHealthPerson;if(!p||currentProfile?.role!=='admin'||!preGoLiveTestModeV208())return;if(!confirm(`รีเซทข้อมูลทดสอบของ ${p.display_name}?\n\nหากเป็นผู้สูงอายุ ระบบจะรีเซท NCD ทดสอบและ 9 ด้านของช่วงทดสอบร่วมกัน ประวัติเดิมจาก JHCIS / J-Report / 3Doctor จะไม่ถูกลบ`))return;const b=$('#ncd-reset-test');if(b)b.disabled=true;try{const {error}=await supabase.rpc('admin_reset_person_test_screening_v2022',{p_source_pcucode:p.source_pcucode,p_source_pid:Number(p.source_pid),p_route:routeForAgeV208(p.age_years),p_reason:'ผู้ใช้กดรีเซทข้อมูลทดสอบจากหน้า NCD'});if(error)throw error;$('#ncd-form').reset();$('#ncd-result').hidden=true;closeHealthFeedbackCard();healthFeedbackModel=null;invalidateShared('health-history-v2149:');invalidateHealthWorklistCache();await Promise.all([loadHealthSummary(),loadHealthPeople({trigger:'reset-test'}),loadHealthHistory()]);const fresh=healthPeople.find(x=>personKey(x)===personKey(p));if(fresh){selectedHealthPerson=fresh;renderPreviousPanel(fresh)}alert('รีเซทข้อมูลทดสอบแล้ว');}catch(e){$('#ncd-error').textContent=e.message;}finally{if(b)b.disabled=false;syncNcdTestResetV208();}}
+async function resetSelectedNcdTestV208(){const p=selectedHealthPerson;if(!p||currentProfile?.role!=='admin'||!preGoLiveTestModeV208())return;if(!confirm(`รีเซทข้อมูลทดสอบของ ${p.display_name}?\n\nหากเป็นผู้สูงอายุ ระบบจะรีเซท NCD ทดสอบและ 9 ด้านของช่วงทดสอบร่วมกัน ประวัติเดิมจาก JHCIS / J-Report / 3Doctor จะไม่ถูกลบ`))return;const b=$('#ncd-reset-test');if(b)b.disabled=true;try{const {error}=await supabase.rpc('admin_reset_person_test_screening_v2022',{p_source_pcucode:p.source_pcucode,p_source_pid:Number(p.source_pid),p_route:routeForAgeV208(p.age_years),p_reason:'ผู้ใช้กดรีเซทข้อมูลทดสอบจากหน้า NCD'});if(error)throw error;$('#ncd-form').reset();$('#ncd-result').hidden=true;invalidateShared('health-history-v2149:');invalidateHealthWorklistCache();await Promise.all([loadHealthSummary(),loadHealthPeople({trigger:'reset-test'}),loadHealthHistory()]);const fresh=healthPeople.find(x=>personKey(x)===personKey(p));if(fresh){selectedHealthPerson=fresh;renderPreviousPanel(fresh)}alert('รีเซทข้อมูลทดสอบแล้ว');}catch(e){$('#ncd-error').textContent=e.message;}finally{if(b)b.disabled=false;syncNcdTestResetV208();}}
 
 async function selectHealthPerson(index,forceNcd=false){
   const p=healthPeople[index]; if(!p)return; if(!forceNcd&&window.PHCFiveFeatures190?.openAgeScreening){const x=healthNcdTargetStateV2117(p),seed={plan_date:healthSeedPlanDate(p,!p.screened_current_fy),age_years:Number(p.age_years),age_months:Number(p.screening_age_months),route:p.screening_route||'',route_label:p.screening_route_label||'',dspm_target_months:p.screening_dspm_target_months??null,latest_screened_on:p.latest_screened_on||'',has_dm:Boolean(p.has_dm),has_ht:Boolean(p.has_ht),dm_target:x.dmTarget,ht_target:x.htTarget,dm_screened_current_fy:Boolean(p.dm_screened_current_fy),ht_screened_current_fy:Boolean(p.ht_screened_current_fy),elderly9_status_current_fy:p.elderly9_status_current_fy||'',elderly9_completed_current_fy:Boolean(p.elderly9_completed_current_fy),elderly9_completed_domains_current_fy:Number(p.elderly9_completed_domains_current_fy||0),latest_elderly9_screened_on:p.latest_elderly9_screened_on||''};window.PHCFiveFeatures190.openAgeScreening(p.source_pcucode,Number(p.source_pid),p.display_name,seed);return;} await hydratePreviousScreening(p); selectedHealthPerson=p;
   $('#ncd-person-summary').innerHTML=`<strong>${esc(p.display_name)}</strong><span>${esc(p.age_years??'—')} ปี · ${esc(p.gender)} · ${esc(p.community||'—')}</span>`;
   const conditions=[];if(p.has_ht)conditions.push('<span class="condition-badge disease">มีประวัติ HT</span>');if(p.has_dm)conditions.push('<span class="condition-badge disease">มีประวัติ DM</span>');if(!p.known_ncd)conditions.push('<span class="condition-badge clear">ยังไม่พบ DM/HT ใน JHCIS</span>');if(p.has_cvd)conditions.push('<span class="condition-badge disease">มีประวัติ CVD · ไม่ใช้ Thai CV Risk</span>');else if(p.cvd_population_eligible&&Number(p.age_years)>=35&&Number(p.age_years)<=70)conditions.push('<span class="condition-badge clear">Thai CV Risk คำนวณอัตโนมัติ</span>');$('#ncd-condition-badges').innerHTML=conditions.join('');
   const card=$('#ncd-screen-card'); card.hidden=!(Number(p.age_years)>=18); syncNcdTestResetV208(); if(card.hidden){return;}
-  const form=$('#ncd-form'); form.reset(); thaiDateField(form.elements.screened_on); form.dataset.glucoseOptional=String(p.has_dm===true); syncNcdGlucoseRequirement(form); form.elements.screened_on.value=localDate(); form.dataset.requestId=requestId(); $('#ncd-result').hidden=true; healthFeedbackModel=null; closeHealthFeedbackCard(); closeNcdSaveConfirmation(false); $('#ncd-error').textContent=''; setActiveNcdSection('ncd-section-measure',false);
+  const form=$('#ncd-form'); form.reset(); thaiDateField(form.elements.screened_on); form.dataset.glucoseOptional=String(p.has_dm===true); syncNcdGlucoseRequirement(form); form.elements.screened_on.value=localDate(); form.dataset.requestId=requestId(); $('#ncd-result').hidden=true;  $('#ncd-error').textContent=''; setActiveNcdSection('ncd-section-measure',false);
   renderPreviousPanel(p);
   form.elements.height_cm.value=p.previous_height_cm||'';
   setPreviousText('#hint-weight',previousHint(p.previous_weight_kg,'กก.'));setPreviousText('#hint-height',previousHint(p.previous_height_cm,'ซม.'));setPreviousText('#hint-waist',previousHint(p.previous_waist_cm,'ซม.'));setPreviousText('#hint-sbp',previousHint(p.previous_sbp));setPreviousText('#hint-dbp',previousHint(p.previous_dbp));setPreviousText('#hint-glucose',previousHint(p.previous_glucose_mg_dl,'mg/dL'));
@@ -1226,18 +1101,12 @@ async function selectHealthPerson(index,forceNcd=false){
   plainDom($('#ncd-person-summary'));plainDom($('#ncd-condition-badges'));
   card.scrollIntoView({behavior:'smooth',block:'start'});
 }
-function closeNcdSaveConfirmation(restoreFocus=true){
-  const dialog=$('#ncd-save-confirmation');if(!dialog)return;dialog.hidden=true;if(restoreFocus)$('#ncd-submit')?.focus();
-}
-function showNcdSaveConfirmation(){
-  const dialog=$('#ncd-save-confirmation');if(!dialog)return;dialog.hidden=false;$('#ncd-save-confirmation-ok')?.focus();
-}
 function showHealthFieldStatus(saved,person){
   const box=$('#health-field-status');if(!box)return;
   if(healthFieldStatusTimer){clearTimeout(healthFieldStatusTimer);healthFieldStatusTimer=null;}
   const severity=String(saved?.severity||'');
   const tone=['urgent','alert'].includes(severity)?'danger':severity==='risk'?'warn':'success';
-  const suffix=tone==='danger'?' · พบผลเร่งด่วน กรุณาประสานเจ้าหน้าที่':tone==='warn'?' · พบความเสี่ยง ระบบบันทึกงานติดตามแล้ว':' · พร้อมคัดกรองรายถัดไป';
+  const suffix=tone==='danger'?' · พบผลเร่งด่วน กรุณาประสานเจ้าหน้าที่':tone==='warn'?' · มีเรื่องที่ควรดูแล':' · พร้อมคัดกรองรายถัดไป';
   box.dataset.tone=tone;box.textContent=`บันทึก ${person?.display_name||'รายการนี้'} เรียบร้อย${suffix}`;box.hidden=false;
   healthFieldStatusTimer=setTimeout(()=>{if(box){box.hidden=true;box.textContent='';delete box.dataset.tone;}healthFieldStatusTimer=null;},tone==='danger'?7000:4200);
 }
@@ -1247,17 +1116,21 @@ async function resetHealthWorkQueueV2042({refresh=false}={}){
   if(refresh&&healthLoaded&&portalView==='health')await loadHealthPeople({trigger:'work-queue-reset'});
 }
 function returnToHealthWorklist(saved,person){
-  closeNcdSaveConfirmation(false);closeHealthFeedbackCard();healthFeedbackModel=null;
+  
   const card=$('#ncd-screen-card');if(card)card.hidden=true;selectedHealthPerson=null;
   const search=$('#health-search'),filter=$('#health-filter');resetHealthFilterAfterWork();healthPageOffset=0;syncHealthTargetButtons();
   showHealthFieldStatus(saved,person);
-  if(Number(person?.age_years)>=60&&window.PHCFiveFeatures190?.openAgeScreening){
-    const box=$('#health-field-status');if(box&&!box.hidden)box.textContent+=' · เลือกได้ว่าจะทำผู้สูงอายุ 9 ด้านต่อหรือพักไว้ก่อน';
-    setTimeout(()=>window.PHCFiveFeatures190.openAgeScreening(person.source_pcucode,Number(person.source_pid),person.display_name,{plan_date:localDate(),age_years:Number(person.age_years),age_months:Number(person.screening_age_months??(Number(person.age_years)*12)),route:'elderly_60_plus',route_label:'NCD Screening เสร็จแล้ว · เลือกทำผู้สูงอายุ 9 ด้านต่อได้',dspm_target_months:null,ncd_status:'complete',latest_screened_on:localDate()}),80);
-    return;
-  }
-  const list=healthSimple()&&healthHome?$('#health-jobs'):$('#health-person-list')||$('#health-worklist-start');
-  requestAnimationFrame(()=>{list?.scrollIntoView({behavior:'smooth',block:'start'});setTimeout(()=>document.querySelector('#health-person-body .row-open')?.focus({preventScroll:true}),350);});
+  const elder=Number(person?.age_years)>=60&&window.PHCFiveFeatures190?.openAgeScreening;
+  const next=()=>{
+    if(elder&&window.PHCFiveFeatures190?.openAgeScreening){
+      const box=$('#health-field-status');if(box&&!box.hidden)box.textContent+=' · เลือกได้ว่าจะทำผู้สูงอายุ 9 ด้านต่อหรือพักไว้ก่อน';
+      setTimeout(()=>window.PHCFiveFeatures190.openAgeScreening(person.source_pcucode,Number(person.source_pid),person.display_name,{plan_date:localDate(),age_years:Number(person.age_years),age_months:Number(person.screening_age_months??(Number(person.age_years)*12)),route:'elderly_60_plus',route_label:'NCD Screening เสร็จแล้ว · เลือกทำผู้สูงอายุ 9 ด้านต่อได้',dspm_target_months:null,ncd_status:'complete',latest_screened_on:localDate()}),80);
+      return;
+    }
+    const list=healthSimple()&&healthHome?$('#health-jobs'):$('#health-person-list')||$('#health-worklist-start');
+    requestAnimationFrame(()=>{list?.scrollIntoView({behavior:'smooth',block:'start'});setTimeout(()=>document.querySelector('#health-person-body .row-open')?.focus({preventScroll:true}),350);});
+  };
+  showResultCard(()=>ncdCard(saved,person),{doneLabel:elder?'ไปต่อ ผู้สูงอายุ 9 ด้าน':'กลับไปรายชื่อ',onDone:next});
 }
 async function refreshHealthAfterSaveV2022(){
   invalidateHealthWorklistCache();invalidateShared('health-history-v2149:');invalidateShared('report-snapshot:');invalidateShared('assignment-summary:');
@@ -1300,11 +1173,9 @@ async function loadHealthModule(keepFilter=false){
   if(currentProfile?.role==='admin')loadHealthTargetSettingsV2026().catch(e=>{const x=$('#health-target-admin-status');if(x)x.textContent=e.message;});
   const targetBody=$('#health-person-body');if(targetBody&&!targetBody.children.length)targetBody.innerHTML='<tr><td colspan="5">กำลังโหลดรายชื่อเป้าหมาย…</td></tr>';
   bindNcdSectionNav();
-  $('#ncd-form').onsubmit=saveHealthScreening; $('#ncd-close').onclick=async()=>{closeNcdSaveConfirmation(false);closeHealthFeedbackCard();healthFeedbackModel=null;$('#ncd-screen-card').hidden=true;selectedHealthPerson=null;try{await resetHealthWorkQueueV2042({refresh:true});}catch(e){$('#health-list-note').textContent=e.message;}};
+  $('#ncd-form').onsubmit=saveHealthScreening; $('#ncd-close').onclick=async()=>{$('#ncd-screen-card').hidden=true;selectedHealthPerson=null;try{await resetHealthWorkQueueV2042({refresh:true});}catch(e){$('#health-list-note').textContent=e.message;}};
   $('#ncd-clear-2q').onclick=()=>{$('#ncd-form').querySelectorAll('[name^="mental_2q_"]').forEach(el=>{el.checked=false;});renderMental2QPreview();};
   $('#ncd-reset-test').onclick=resetSelectedNcdTestV208;syncNcdTestResetV208();
-  const saveConfirmation=$('#ncd-save-confirmation');$('#ncd-save-confirmation-ok').onclick=()=>{closeNcdSaveConfirmation(false);viewHealthFeedback();};$('#ncd-save-confirmation-close').onclick=()=>closeNcdSaveConfirmation();saveConfirmation.onclick=e=>{if(e.target===saveConfirmation)closeNcdSaveConfirmation();};saveConfirmation.onkeydown=e=>{if(e.key==='Escape')closeNcdSaveConfirmation();};
-  $('#health-feedback-share').onclick=shareHealthFeedback;$('#health-feedback-close').onclick=closeHealthFeedbackCard;
   bindHealthPerformanceControls();
   $('#health-staff-scope')?.querySelectorAll('[data-health-scope]').forEach(button=>button.onclick=()=>setPerformanceScope(button.dataset.healthScope));
   syncPerformanceScopeUI();
@@ -1318,7 +1189,7 @@ async function loadHealthModule(keepFilter=false){
   const loadMore=$('#health-load-more');if(loadMore)loadMore.onclick=async()=>{loadMore.disabled=true;loadMore.textContent='กำลังโหลด…';try{await loadHealthPeople({append:true,trigger:'pagination'});}catch(e){$('#health-list-note').textContent=e.message;loadMore.disabled=false;}};
   $('#health-search').oninput=()=>{clearTimeout(healthSearchTimer);healthSearchTimer=setTimeout(()=>{if(healthSimple()&&healthHome){if($('#health-search').value.trim().length>=2)openHealthJob('all',{keepSearch:true});return;}loadHealthPeople({trigger:'search'}).catch(e=>$('#health-list-note').textContent=e.message);},300);};
   document.querySelectorAll('[data-health-open]').forEach(b=>b.onclick=()=>openHealthJob(b.dataset.healthOpen));
-  document.querySelectorAll('[data-health-followup]').forEach(b=>b.onclick=async()=>{const scope=effectivePerformanceScope();try{const m=await import('./screening-followup-center-v2213.mjs?v=2.0.283');await m.openFollowupCenter(supabase,{scope,ownerPid:scope==='volunteer'?careScopeVolunteerPid:null,exact:true});}catch{alert('เปิดรายชื่อไม่สำเร็จ กรุณาลองอีกครั้ง');}});
+  document.querySelectorAll('[data-health-followup]').forEach(b=>b.onclick=async()=>{const scope=effectivePerformanceScope();try{const m=await import('./screening-followup-center-v2213.mjs?v=2.0.284');await m.openFollowupCenter(supabase,{scope,ownerPid:scope==='volunteer'?careScopeVolunteerPid:null,exact:true});}catch{alert('เปิดรายชื่อไม่สำเร็จ กรุณาลองอีกครั้ง');}});
   document.querySelectorAll('[data-health-proxy]').forEach(b=>b.onclick=()=>document.querySelector(b.dataset.healthProxy)?.click());
   $('#health-back').onclick=()=>{if(history.state?.phcHealthList)history.back();else goHealthHome();};
   // Buttons work from here on, even if the first list fails to load.

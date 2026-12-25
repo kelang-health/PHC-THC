@@ -7,6 +7,8 @@ const moduleSource = ['measure-check-v283.mjs', 'phc-five-features-v190.mjs']
   .map(name => fs.readFileSync(path.join(__dirname, '..', name), 'utf8')).join('\n')
   .replace(/^import[^\n]*\n/gm, '').replaceAll('export ', '');
 
+const cardSource = fs.readFileSync(path.join(__dirname, '..', 'result-card-v284.mjs'), 'utf8').replaceAll('export ', '');
+
 (async () => {
   const browser = await chromium.launch({ channel: 'msedge', headless: true });
   try {
@@ -18,6 +20,8 @@ const moduleSource = ['measure-check-v283.mjs', 'phc-five-features-v190.mjs']
         const needsDevelopment = async () => true;
         const invalidateShared = () => {};
         const saveField = (client, name, args) => client.rpc(name, args);
+        const {growthCard,developmentCard,elderlyCard,moodCard,resultCardHtml,showResultCard}=(()=>{${cardSource}
+          return {growthCard,developmentCard,elderlyCard,moodCard,resultCardHtml,showResultCard}})();
         ${moduleSource}
         const writes = [];
         let rejectDevelopment = true;
@@ -103,6 +107,8 @@ const moduleSource = ['measure-check-v283.mjs', 'phc-five-features-v190.mjs']
     assert.equal(await motor.getAttribute('data-status'), 'observation');
     await save.click();
     await page.waitForSelector('.phc190-overlay', { state: 'detached' });
+    assert.match(await page.locator('.rc-overlay').textContent(), /แจ้งเจ้าหน้าที่แล้ว[\s\S]*ควรประเมินเพิ่มเติม/);
+    await page.click('.rc-done');
 
     const writes = await page.evaluate(() => screening.writes);
     assert.deepEqual(writes.filter(row => row.name !== 'ensure_screening_session_v2023').map(row => row.name), [

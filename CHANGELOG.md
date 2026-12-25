@@ -1,3 +1,9 @@
+## Cloud v2.0.284 - 2026-12-25
+
+- A bright result card opens after every screening is saved: child weight and height, child development, diabetes and blood pressure, 2Q, and in the elderly 9-domain summary. It shows each result with an icon, a colour and a word, what to do next, and a short text to read out to the family. A picture without the name or any mental health result can be shared.
+- Fixed: the earlier diabetes and blood pressure card was never shown after saving, told people already diagnosed that diabetes was suspected, and could drop the mental health advice. Limits match the saved result; no clinical threshold changes.
+- Migration 20261225051822: a positive 2Q in the diabetes and blood pressure form now opens a follow-up for staff. Earlier screenings are not touched.
+
 ## Cloud v2.0.283 - 2026-12-25
 
 - Child weight and height: a value that is very unlikely for the age, does not fit the height, looks typed in the wrong box, or changed sharply since the last measurement is not saved straight away. The form says why, and saves only after the person corrects it or confirms it was measured again. A confirmed value is saved as entered.

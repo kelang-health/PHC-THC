@@ -1,6 +1,7 @@
-import {plain,plainDom,simpleRole} from './plain-words-v276.mjs?v=2.0.283';
-import {needsDevelopment} from './child-list-v239.mjs?v=2.0.283';
-import {childMeasureWarnings,adultBodyWarnings} from './measure-check-v283.mjs?v=2.0.283';
+import {plain,plainDom,simpleRole} from './plain-words-v276.mjs?v=2.0.284';
+import {growthCard,developmentCard,elderlyCard,moodCard,resultCardHtml,showResultCard} from './result-card-v284.mjs?v=2.0.284';
+import {needsDevelopment} from './child-list-v239.mjs?v=2.0.284';
+import {childMeasureWarnings,adultBodyWarnings} from './measure-check-v283.mjs?v=2.0.284';
 import {saveField} from './field-queue-v227.mjs?v=2.0.242';
 import { getSharedSupabase, getSharedProfile, sharedCall, invalidateShared, bindPortalActivation, isPortalViewActive } from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 const VERSION=document.querySelector('meta[name="phc-release"]')?.content||'2.0.59';
@@ -483,6 +484,7 @@ async function renderScreenRoute(body,s,personName,flow){
   plainDom(body);
 }
 async function renderScreenRouteV276(body,s,personName,flow){
+  s.person_name=personName;
   body.innerHTML=`<div class="phc190-progress">${esc(personName)} · อายุ ${ageTextV276(s)}<br>${esc(plain(s.route_label))}</div>${testResetBannerV208(s)}<div class="phc190-route" data-route></div>`;
   await bindTestResetV208(body,s,personName);
   const root=$('[data-route]',body);
@@ -535,7 +537,7 @@ async function bindMental2qV206(root,s){
   const prevResult=s.session_id?await supabase.from('mental_health_2q_screenings_v206').select('q1,q2,positive,result_label').eq('session_id',s.session_id).maybeSingle():{data:null};
   const prev=prevResult.data;
   if(prev){setMentalAnswerV206(sec.querySelector('[data-mental-q="q1"]'),Boolean(prev.q1));setMentalAnswerV206(sec.querySelector('[data-mental-q="q2"]'),Boolean(prev.q2));result.textContent=`ผลล่าสุด · ${prev.result_label}`;result.className=`phc190-note phc190-save-result ${prev.positive?'phc190-warning':''}`;result.hidden=false}
-  sec.querySelector('[data-mental-save]').onclick=async()=>{const q1=sec.querySelector('[data-mental-q="q1"]').dataset.value,q2=sec.querySelector('[data-mental-q="q2"]').dataset.value;err.textContent='';if(!q1||!q2){err.textContent='กรุณาตอบทั้ง 2 ข้อ';return}const btn=sec.querySelector('[data-mental-save]');btn.disabled=true;try{await ensureScreeningSessionV2023(s);const {data,error}=await supabase.rpc('save_mental_health_2q_v206',{p_session_id:s.session_id,p_q1:q1==='true',p_q2:q2==='true'});if(error)throw error;result.textContent=`บันทึกแล้ว · ${data.result_label}${data.followup_created?' · ส่งงานติดตามให้เจ้าหน้าที่แล้ว':''}`;result.className=`phc190-note phc190-save-result ${data.positive?'phc190-warning':''}`;result.hidden=false;showPhcToast(data.positive?'บันทึกแล้ว · ส่งต่อเจ้าหน้าที่ติดตาม':'บันทึก 2Q แล้ว',data.positive?'warn':'success')}catch(e){err.textContent=friendlyError(e)}finally{btn.disabled=false}};
+  sec.querySelector('[data-mental-save]').onclick=async()=>{const q1=sec.querySelector('[data-mental-q="q1"]').dataset.value,q2=sec.querySelector('[data-mental-q="q2"]').dataset.value;err.textContent='';if(!q1||!q2){err.textContent='กรุณาตอบทั้ง 2 ข้อ';return}const btn=sec.querySelector('[data-mental-save]');btn.disabled=true;try{await ensureScreeningSessionV2023(s);const {data,error}=await supabase.rpc('save_mental_health_2q_v206',{p_session_id:s.session_id,p_q1:q1==='true',p_q2:q2==='true'});if(error)throw error;result.textContent=`บันทึกแล้ว · ${data.result_label}${data.followup_created?' · ส่งงานติดตามให้เจ้าหน้าที่แล้ว':''}`;result.className=`phc190-note phc190-save-result ${data.positive?'phc190-warning':''}`;result.hidden=false;showResultCard(()=>moodCard({positive:data.positive,sent:data.followup_created,name:s.person_name,date:s.screening_date}),{doneLabel:'กลับไปหน้าคัดกรอง'})}catch(e){err.textContent=friendlyError(e)}finally{btn.disabled=false}};
 }
 async function openYouthCampaignSettingsV206(){
   const body=openModal('ตั้งค่าคัดกรองเสริม 15–34 ปี','Admin กำหนดช่วงเวลาและเครื่องมือที่เปิดให้ user/staff ใช้งาน งานนี้ไม่ถูกนับเป็นเป้าหมายหลัก');
@@ -584,11 +586,11 @@ async function childSteps(root,s,flow){
       root.prepend(button);
     }
     // For the growth entry, re-read after saving and keep the growth form visible.
-    bindGrowth(root,s,next?()=>childSteps(root,s,{...flow,justSaved:true}):null);
+    bindGrowth(root,s,next?()=>childSteps(root,s,{...flow,justSaved:true}):null,next?()=>childSteps(root,s,{...flow,entry:'development',justSaved:true}):null);
   }
   root.closest('.phc190-modal')?.scrollTo(0,0);
 }
-function bindGrowth(root,s,after=null){
+function bindGrowth(root,s,after=null,develop=null){
   const box=$('[data-growth-timeline]',root),result=root.querySelector('[data-growth-result]'),latestBox=root.querySelector('[data-growth-latest]'),weightInput=root.querySelector('[data-growth-weight]'),heightInput=root.querySelector('[data-growth-height]');
   const check=root.querySelector('[data-growth-check]');
   let previous=null,confirmed='';
@@ -628,7 +630,7 @@ function bindGrowth(root,s,after=null){
       if(warnings.length){askAgain(warnings,w,h);save.disabled=false;return}
     }
     confirmed='';
-    try{if(navigator.onLine)await ensureScreeningSessionV2023(s);const {data,error}=await saveField(supabase,'save_growth_screening_v190',{p_session_id:s.session_id,p_weight_kg:w,p_height_cm:h},null,s);if(error)throw error;if(data?.nutrition)renderGrowthNutritionV204(result,data.nutrition,s);else if(result){result.textContent=String(data?.interpretation||'บันทึกผลแล้ว');result.hidden=false}showPhcToast('บันทึกผลการเจริญเติบโตแล้ว');invalidateShared('report-snapshot:');if(after&&root.isConnected)await after();else load().catch(()=>{})}catch(e){err.textContent=friendlyError(e)}finally{save.disabled=false}
+    try{if(navigator.onLine)await ensureScreeningSessionV2023(s);const {data,error}=await saveField(supabase,'save_growth_screening_v190',{p_session_id:s.session_id,p_weight_kg:w,p_height_cm:h},null,s);if(error)throw error;if(data?.nutrition){renderGrowthNutritionV204(result,data.nutrition,s);const card=()=>growthCard({nutrition:data.nutrition,weight:w,height:h,name:s.person_name,date:s.screening_date}),again={label:'แก้ไข / วัดใหม่',onClick:()=>load().catch(()=>{})};invalidateShared('report-snapshot:');showResultCard(card,develop?{doneLabel:'ทำพัฒนาการต่อ',onDone:develop,extra:[{label:'พักไว้ก่อน',onClick:closeModal},again]}:{doneLabel:'กลับไปรายชื่อเด็ก',onDone:closeModal,extra:[again]});return}if(result){result.textContent=String(data?.interpretation||'บันทึกผลแล้ว');result.hidden=false}showPhcToast('บันทึกผลการเจริญเติบโตแล้ว');invalidateShared('report-snapshot:');if(after&&root.isConnected)await after();else load().catch(()=>{})}catch(e){err.textContent=friendlyError(e)}finally{save.disabled=false}
   };
   if(box)box.innerHTML='<div>กำลังโหลดประวัติ…</div>';
   load().catch(()=>{if(latestBox)latestBox.textContent='โหลดประวัติเดิมไม่ได้ แต่ยังบันทึกผลใหม่ได้';if(box)box.innerHTML='<div>ยังโหลดประวัติไม่ได้</div>'});
@@ -689,6 +691,7 @@ function bindChildScreening(root,s,quarter){
         invalidateShared('report-snapshot:');
         showPhcToast('บันทึกพัฒนาการแล้ว');
         if(activeOverlay?.contains(root))closeModal();
+        showResultCard(()=>developmentCard({domains,result:result.data,name:s.person_name,date:s.screening_date}),{doneLabel:'กลับไปรายชื่อเด็ก'});
         return;
       }
     }catch(error){
@@ -1001,7 +1004,7 @@ function renderElderlyWizardV207(root,s,preferredIndex,data,loadedAt){
   };
 }
 
-function renderElderlySummaryV207(host,s,saved,data){const obs=[...saved.values()].filter(r=>r.status==='observation').length;host.innerHTML=`<div class="phc207-wizard"><div class="phc207-stepbar"><div class="phc207-step-tabs">${ELDER_V207.map((d,i)=>`<button type="button" class="phc207-step-tab ${elderRiskClassV207(saved.get(d.code))}" data-elder-summary-step="${i}">${i+1}</button>`).join('')}</div></div><div class="phc207-step-title"><span class="icon">✅</span><div><h3>สรุปคัดกรองผู้สูงอายุ 9 ด้าน</h3><small>คัดกรองครบ ${data.completed}/9 ด้าน</small></div></div>${[...saved.values()].some(r=>r.checklist?.priority==='red')?'<div class="phc207-urgent-note">พบผลสุขภาพจิตเร่งด่วน ระบบสร้างงานติดตามระดับสีแดงแล้ว กรุณาแจ้งเจ้าหน้าที่/หน่วยบริการทันที</div>':''}<div class="phc207-summary">${ELDER_V207.map((d,i)=>{const r=saved.get(d.code),urgent=r?.checklist?.priority==='red';return `<div class="phc207-summary-row ${r?.status==='normal'?'normal':urgent?'urgent':'risk'}"><strong>${i+1}. ${esc(d.label)}</strong><span>${r?.status==='normal'?'ปกติ':urgent?'เร่งด่วน':'เสี่ยง'}</span></div>`}).join('')}</div><div class="phc190-note">${obs?`พบความเสี่ยง ${obs} ด้าน · ระบบส่งงานติดตามให้ Staff/Admin แล้ว อสม.ไม่ต้องปิดเคสเอง`:'ผลเบื้องต้นปกติครบ 9 ด้าน'}</div><div class="phc207-source">อ้างอิง Community Screening กระทรวงสาธารณสุข / กรมอนามัย / กรมการแพทย์ / กรมสุขภาพจิต · ผลนี้เป็นการคัดกรอง ไม่ใช่การวินิจฉัยโรค</div><div class="phc190-actions"><button type="button" class="phc190-secondary" data-elder-edit>แก้ไขรายด้าน</button><button type="button" class="phc190-primary" data-elder-close>เสร็จสิ้น</button></div></div>`;host.querySelector('[data-elder-edit]').onclick=()=>loadElderlyWizardV207(host.closest('[data-route]'),s,0);host.querySelector('[data-elder-close]').onclick=()=>{closeModal();const refresh=window.PHCRefreshHealthWorklistV2194?.();refresh?.catch?.(()=>{});};host.querySelectorAll('[data-elder-summary-step]').forEach(b=>b.onclick=()=>loadElderlyWizardV207(host.closest('[data-route]'),s,Number(b.dataset.elderSummaryStep)))}
+function renderElderlySummaryV207(host,s,saved,data){const obs=[...saved.values()].filter(r=>r.status==='observation').length;host.innerHTML=`<div class="phc207-wizard"><div class="phc207-stepbar"><div class="phc207-step-tabs">${ELDER_V207.map((d,i)=>`<button type="button" class="phc207-step-tab ${elderRiskClassV207(saved.get(d.code))}" data-elder-summary-step="${i}">${i+1}</button>`).join('')}</div></div><div class="phc207-step-title"><span class="icon">✅</span><div><h3>สรุปคัดกรองผู้สูงอายุ 9 ด้าน</h3><small>คัดกรองครบ ${data.completed}/9 ด้าน</small></div></div>${resultCardHtml(elderlyCard({results:saved,name:s.person_name,date:s.screening_date}))}<div class="phc190-note">${obs?`ส่งงานติดตามให้เจ้าหน้าที่แล้ว อสม. ไม่ต้องปิดเคสเอง`:'บันทึกผลครบแล้ว'}</div><div class="phc207-source">อ้างอิง Community Screening กระทรวงสาธารณสุข / กรมอนามัย / กรมการแพทย์ / กรมสุขภาพจิต · ผลนี้เป็นการคัดกรอง ไม่ใช่การวินิจฉัยโรค</div><div class="phc190-actions"><button type="button" class="phc190-secondary" data-elder-edit>แก้ไขรายด้าน</button><button type="button" class="phc190-primary" data-elder-close>เสร็จสิ้น</button></div></div>`;host.querySelector('[data-elder-edit]').onclick=()=>loadElderlyWizardV207(host.closest('[data-route]'),s,0);host.querySelector('[data-elder-close]').onclick=()=>{closeModal();const refresh=window.PHCRefreshHealthWorklistV2194?.();refresh?.catch?.(()=>{});};host.querySelectorAll('[data-elder-summary-step]').forEach(b=>b.onclick=()=>loadElderlyWizardV207(host.closest('[data-route]'),s,Number(b.dataset.elderSummaryStep)))}
 
 function appointmentResponseLabelV205(value){return ({accepted:'ตอบรับแล้ว',declined:'ไม่สะดวก',acknowledged:'รับทราบแล้ว'})[value]||''}
 function appointmentCardV205(a){if(!a)return'';const status=appointmentResponseLabelV205(a.response);return `<section class="phc190-request" data-my-appointment="${esc(a.id)}"><strong>นัดถัดไป: ${esc(a.title||'นัดหมาย')}</strong><small>${esc(fmt(a.appointment_at))}${a.location?` · ${esc(a.location)}`:''}</small>${status?`<div class="phc190-status verified">${esc(status)}</div>`:'<div class="phc190-note">กรุณาตอบรับนัดหมาย</div>'}<div class="phc190-actions"><button type="button" class="phc190-primary" data-appointment-response="accepted">รับนัด</button><button type="button" class="phc190-secondary" data-appointment-response="declined">ไม่สะดวก</button></div><button type="button" class="phc190-secondary" style="width:100%;margin-top:8px" data-appointment-response="acknowledged">รับทราบ</button></section>`}

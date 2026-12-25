@@ -9,6 +9,8 @@ const wizard = source.slice(
   source.indexOf('\nfunction ', source.indexOf('function renderElderlySummaryV207') + 1)
 );
 
+const cardSource = fs.readFileSync(path.join(__dirname, '..', 'result-card-v284.mjs'), 'utf8').replaceAll('export ', '');
+
 (async () => {
   const browser = await chromium.launch({ channel: 'msedge', headless: true });
   try {
@@ -17,6 +19,8 @@ const wizard = source.slice(
     await page.addScriptTag({ content: `
       const ELDER_V207 = ['cognition','mobility','nutrition','vision','hearing','depression','urinary','adl','oral']
         .map(code => ({code, label:code, icon:'', tool:''}));
+      const {elderlyCard,resultCardHtml}=(()=>{${cardSource}
+        return {elderlyCard,resultCardHtml}})();
       const esc = value => String(value ?? '');
       const friendlyError = error => error.message;
       const elderRiskClassV207 = row => row?.checklist?.priority === 'red' ? 'urgent' : '';
@@ -80,7 +84,7 @@ const wizard = source.slice(
     await page.locator('[data-elder-step="1"]').click();
     for (let index = 1; index < 9; index++) await page.locator('[data-elder-next]').click();
     assert.deepEqual(await stats(), { reads: 2, saves: 9 });
-    assert.equal(await page.locator('.phc207-urgent-note').count(), 1);
+    assert.equal(await page.locator('[data-result-card].urgent').count(), 1);
     assert.match(await page.locator('[data-elderly-progress]').innerText(), /9\/9/);
 
     await page.evaluate(() => setup({ saveError: true, extraResult: true }));
