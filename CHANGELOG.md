@@ -1,3 +1,8 @@
+## Cloud database - 2026-12-25 (no app version change)
+
+- Child nutrition: height and weight for age can now be read for ages 61-71 months. Cut-offs are read from the Department of Health 0-5 year charts (B.E. 2564), which run to 72 months; the imported table stopped at 60.
+- Migration 20261225002043: adds the 44 reference rows and re-reads the 36 saved results of that age. Weight, height, age and date are unchanged. The earlier results are kept in private.growth_results_before_61_71m_v283.
+
 ## Cloud v2.0.282 - 2026-12-25
 
 - LINE result picture for one community: any result with fewer than 5 people is shown as "fewer than 5", in every job. Where the total would give the number back, the next smallest group is shown as "5 or more". All-community pictures and progress pictures are unchanged. No database change.
