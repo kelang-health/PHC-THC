@@ -1,3 +1,8 @@
+## Cloud v2.0.287 - 2026-12-25
+
+- Fall re-assessment: when an answer from the last six months said the person fell and today's says they did not, the form shows the date and asks once more before saving.
+- A walk at least one second slower than the first is pointed out in the result and in the community leader's list. The risk rule is unchanged. No database change.
+
 ## Cloud v2.0.286 - 2026-12-25
 
 - Fall re-assessment: the tabs above are hidden while answering, and leaving with unsaved answers asks first.

@@ -72,6 +72,18 @@ const alertOf=r=>({id:r.id,source_pcucode:'0',source_pid:Number(r.id.slice(1)),d
   await p.fill('[data-find]','ไม่มีชื่อนี้');assert.equal(await p.locator('.fr285 article:visible').count(),1);await fits(p);await shot(p,'6-search');
   await p.click('[data-group=todo]');assert.equal(await p.locator('.fr285 article:visible').count(),2);await p.close();
 
+  // "Fell" before and "did not fall" now needs a second answer; a slower walk is shown in the result and the list.
+  const recent=new Date(Date.now()-60*864e5).toISOString(),old=new Date(Date.now()-300*864e5).toISOString();
+  p=await open('user',[row(1,{first:{unable:false,tug_seconds:25.7,fall_6m:true},first_at:recent}),row(2,{first:{unable:false,tug_seconds:25.7,fall_6m:true},first_at:old})]);await p.waitForSelector('[data-redo]');
+  await p.locator('[data-redo]').first().click();await p.click('[data-able=yes]');await p.fill('[data-seconds]','30.4');assert.equal(await p.isVisible('[data-check]'),false);
+  await p.click('[data-fall=no]');assert(await p.isVisible('[data-check]'));await p.click('[data-save]');assert.match(await p.innerText('[role=alert]'),/ถามยืนยัน/);assert.equal((await saves(p)).length,0);await fits(p);await shot(p,'7-check');
+  await p.click('[data-sure=no]');assert.equal(await p.getAttribute('[data-fall=yes]','aria-pressed'),'true');assert.equal(await p.isVisible('[data-check]'),false);
+  await p.click('[data-fall=no]');await p.click('[data-sure=yes]');await p.click('[data-save]');await p.waitForSelector('[data-next]');
+  assert.match(await p.innerText('.fr285'),/ช้ากว่าครั้งแรก 4\.7 วินาที/);assert.equal((await saves(p))[0].p_answers.fall_6m,false);await shot(p,'8-slower');
+  await p.click('[data-next]');await p.locator('[data-redo]').click();assert.equal(await p.locator('[data-check]').count(),0,'older than six months');await p.click('[data-able=no]');await p.click('[data-fall=no]');await p.click('[data-save]');await p.waitForSelector('[data-next]');assert.equal(await p.locator('.slower').count(),0);
+  await p.click('[data-next]');await p.click('[data-reassess-list]');await p.click('[data-group=risk]');assert.equal(await p.locator('.slower').count(),1);
+  assert.deepEqual(await p.evaluate(async()=>{const m=await import('/followup-reassess-v285.mjs'),d=x=>[x.getFullYear(),x.getMonth()+1,x.getDate()].join('-');return [m.slowerBy({tug_seconds:15},{tug_seconds:15.9}),m.slowerBy({tug_seconds:15},{tug_seconds:16}),m.slowerBy({unable:true},{tug_seconds:16}),d(m.sixMonthsAgo(new Date(2026,7,31))),d(m.sixMonthsAgo(new Date(2026,11,25)))];}),[0,1,0,'2026-2-28','2026-6-25']);await p.close();
+
   p=await open('admin',[row(1,done),row(2)]);await p.waitForSelector('[data-reassess-list]');assert.equal(await p.locator('[data-redo]').count(),0);
   await p.click('[data-reassess-list]');await p.click('[data-group=todo]');assert.equal(await p.locator('[data-assess]').count(),0);await p.close();
   console.log('PASS');

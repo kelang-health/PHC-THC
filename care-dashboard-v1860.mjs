@@ -1,5 +1,5 @@
-import {mountVisits} from './daily-presence-v245.mjs?v=2.0.286';
-import { openFollowupCenter } from './screening-followup-center-v2213.mjs?v=2.0.286';
+import {mountVisits} from './daily-presence-v245.mjs?v=2.0.287';
+import { openFollowupCenter } from './screening-followup-center-v2213.mjs?v=2.0.287';
 import { getSharedSupabase, getSharedProfile, sharedCall, invalidateShared, bindPortalActivation, isPortalViewActive } from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 const VERSION=document.querySelector('meta[name="phc-release"]')?.content||'2.0.135';
 let supabase=null,profile=null,observer=null,loading=false,scope='self',ownerPid=null,staffVolunteers=[],loadEpochV2040=0,careRefreshSerialV2216=0;
@@ -97,7 +97,7 @@ const followDate=v=>{if(!v)return'—';try{return new Date(v).toLocaleString('th
 async function openFollowups(){return openFollowupCenter(supabase,{scope:roleScope(),ownerPid:roleScope()==='volunteer'?ownerPid:null});}
 
 function metricRefCard(label,item){if(!item||item.target==null||item.result==null)return'';const p=Number(item.percentage||0);return `<article class="care60-ref-card"><small>${esc(label)}</small><strong>${num(item.result)} / ${num(item.target)}</strong><b>${Number.isFinite(p)?p.toFixed(1):'0.0'}%</b></article>`;}
-import {openChildList} from './child-list-v239.mjs?v=2.0.286';
+import {openChildList} from './child-list-v239.mjs?v=2.0.287';
 // Do not use the dated field snapshot for these operational counts. One
 // scoped live aggregate backs both cards; the drill-down uses the same rules.
 let childCountEpoch=0;
