@@ -1,7 +1,7 @@
 // Service booking: a survey of who wants which service. Staff check eligibility and give the date later in Local;
 // the volunteer then calls the person and records the answer. One small record is read per sign-in to draw the button;
 // everything else loads only after it is pressed. All rules are enforced by the database.
-import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from './config.js?v=2.0.281';
+import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from './config.js?v=2.0.282';
 import {getSharedSupabase} from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 const names={pending:'แจ้งแล้ว รอตรวจสอบสิทธิ',booked:'แจ้งแล้ว รอตรวจสอบสิทธิ',confirmed:'ผ่านการตรวจสอบ รอแจ้งวันนัด',attended:'มารับบริการแล้ว',no_show:'ไม่มารับบริการ',cancelled:'ยกเลิกแล้ว',rejected:'ไม่ผ่านการตรวจสอบ'};
 const levels=['ซ่อน','ดูอย่างเดียว','จองได้','จัดการได้'];

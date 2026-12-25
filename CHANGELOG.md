@@ -1,3 +1,7 @@
+## Cloud v2.0.282 - 2026-12-25
+
+- LINE result picture for one community: any result with fewer than 5 people is shown as "fewer than 5", in every job. Where the total would give the number back, the next smallest group is shown as "5 or more". All-community pictures and progress pictures are unchanged. No database change.
+
 ## Cloud v2.0.281 - 2026-12-25
 
 - LINE summary picture (admin only): a second kind of picture, "results", next to the progress picture, for all communities or one. Blood pressure and sugar by normal, at risk and suspected, with people already diagnosed shown apart; elderly 9 domains; child nutrition by type; child development.

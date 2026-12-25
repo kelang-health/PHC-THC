@@ -43,6 +43,22 @@ const RESULTS={
  elderly9:[{item:'people',title:'ภาพรวมรายคน',icon:4,groups:[['clear','ไม่พบความเสี่ยงทั้ง 9 ด้าน',GOOD],['found','พบความเสี่ยง 1 ด้านขึ้นไป',BAD],['partial','ยังตรวจไม่ครบ',GREY,1]]}]
 };
 const DOMAINS=[['mobility','การเคลื่อนไหว','🚶'],['vision','การมองเห็น','👁️'],['oral','สุขภาพช่องปาก','🦷'],['cognition','ความคิดความจำ','🧠'],['adl','กิจวัตรประจำวัน','🛁'],['urinary','กลั้นปัสสาวะ','🚻'],['hearing','การได้ยิน','👂'],['nutrition','ขาดสารอาหาร','🍚'],['depression','ซึมเศร้า','💬']];
+// One community: a result with fewer than 5 people (none included) is not numbered, or the group could guess who.
+// Rows that add up to the total could give the number back by subtraction, so then the next smallest is only "5 or more".
+// Grey rows (not finished, no reference) are about the check, not a person's health, and keep their number.
+const FEW='น้อยกว่า 5 คน',MORE='5 คนขึ้นไป';
+function hideFew(rows,sums){
+ const closed=r=>r.open?r:r.n<5?{...r,n:null,percent:null,text:FEW}:r;
+ const out=rows.map(closed);
+ if(sums){
+  const few=rows.filter(r=>!r.open&&r.n<5),sum=few.reduce((a,r)=>a+r.n,0);
+  if(sum&&(few.length===1||sum===few.length*4)){
+   const next=rows.filter(r=>!r.open&&r.n>=5).sort((a,b)=>a.n-b.n)[0];
+   if(next)out[rows.indexOf(next)]={...next,n:null,percent:null,text:MORE};
+  }
+ }
+ return out;
+}
 export const hasResult=type=>Object.hasOwn(RESULTS,type);
 // results.rows = [community_key, job, item, group, people]
 export function resultModel(results,{type,community='',scope='ทุกชุมชน'}){
@@ -55,24 +71,24 @@ export function resultModel(results,{type,community='',scope='ทุกชุม
  const get=(item,group='all')=>counts.get(item)?.[group]||0,target=get('target'),screened=get('screened');
  const sections=RESULTS[type].map(({item,title,icon,groups,note})=>{
   const all=counts.get(item)||{},total=Object.values(all).reduce((a,b)=>a+b,0),known=new Set(groups.map(g=>g[0]));
-  const rows=groups.filter(g=>!g[3]||all[g[0]]).map(([key,label,color])=>({label,color,n:all[key]||0,percent:total?Math.round((all[key]||0)*1000/total)/10:null}));
+  const rows=groups.filter(g=>!g[3]||all[g[0]]).map(([key,label,color])=>({label,color,open:color===GREY,n:all[key]||0,percent:total?Math.round((all[key]||0)*1000/total)/10:null}));
   // A result wording added later still shows, so the groups always add up to the total.
   const other=Object.entries(all).reduce((sum,[key,n])=>sum+(known.has(key)?0:n),0);
   if(other)rows.push({label:'ผลอื่น',color:GREY,n:other,percent:Math.round(other*1000/total)/10});
-  return {item,title,icon,note,total,rows};
+  return {item,title,icon,note,total,rows:community?hideFew(rows,true):rows};
  });
  if(type==='elderly9'){
   const rows=DOMAINS.map(([code,label,emoji])=>{
    const n=get(code,'observation'),checked=n+get(code,'normal');
-   // One community and very few people: the group could guess who. Depression stays unnumbered.
-   if(code==='depression'&&community&&n<5)return {label,emoji,color:KNOWN,n:null,percent:null};
    return {label,emoji,color:KNOWN,n,percent:checked?Math.round(n*1000/checked)/10:null};
-  }).sort((a,b)=>(b.percent??-1)-(a.percent??-1));
-  sections.push({item:'domains',title:'พบความเสี่ยงรายด้าน',icon:2,note:'1 คนพบได้มากกว่า 1 ด้าน · ร้อยละของผู้ที่ตรวจด้านนั้น',rows});
+  });
+  // Hide first, then sort: hidden rows keep a fixed order that says nothing about their size.
+  const shown=(community?hideFew(rows,false):rows).sort((a,b)=>(b.percent??-1)-(a.percent??-1));
+  sections.push({item:'domains',title:'พบความเสี่ยงรายด้าน',icon:2,note:'1 คนพบได้มากกว่า 1 ด้าน · ร้อยละของผู้ที่ตรวจด้านนั้น',rows:shown});
  }
  const when=results.counted_at;
  return {style:'result',scope,title:JOBS[type].name.replace(/^คัดกรอง/,'ผลคัดกรอง'),about:JOBS[type].about,head:JOBS[type].head,icon:JOBS[type].icon,color:JOBS[type].color,soft:JOBS[type].soft,
-  period:`${thaiDay(results.period_start)} - ${thaiDay(results.period_end)}`,asOf:thaiTime(when),limited:results.period_start<'2026-10-01'&&type!=='ncd',target,screened,sections};
+  period:`${thaiDay(results.period_start)} - ${thaiDay(results.period_end)}`,asOf:thaiTime(when),limited:results.period_start<'2026-10-01'&&type!=='ncd',target,screened,sections,hidden:sections.some(x=>x.rows.some(r=>r.text))};
 }
 
 export function pictureModel(data,{type,community='',style='rank'}){
@@ -132,6 +148,7 @@ function header(c,k,m){
  k.box(820,42,210,210,105,'#fff');k.icon(m.icon??1,840,62,170);
 }
 function footer(k,m,y){
+ if(m.hidden)k.text('"น้อยกว่า 5 คน" รวมกรณีไม่มีเลย บางช่องไม่ระบุจำนวนเพื่อไม่ให้รู้ว่าเป็นใคร',W/2,y+72,24,{color:MUTED,weight:500,align:'center',max:960});
  k.text(`ข้อมูล ณ ${m.asOf} น.`,W/2,y,26,{color:MUTED,weight:700,align:'center'});
  if(m.limited)k.text('ผลงานเด็กและผู้สูงอายุก่อน 1 ต.ค. 2569 ไม่มีในระบบ ยอดนี้จึงยังไม่ครบช่วง',W/2,y-36,25,{color:'#b4232f',weight:700,align:'center',max:960});
  k.text(m.style==='result'?'ผลคัดกรองเบื้องต้น ใช้ผลครั้งล่าสุดของแต่ละคน ไม่ใช่การวินิจฉัยโรค':m.followup?'นับเฉพาะผู้ที่ยังอยู่ในรายการติดตามของระบบ':'ผลงานในช่วงวันที่เลือก เทียบเป้าหมายปัจจุบัน ไม่ใช่ KPI HDC ทางการ',W/2,y+38,24,{color:MUTED,weight:500,align:'center',max:960});
@@ -188,7 +205,7 @@ function drawResult(c,k,m){
    if(i%2===0)k.box(76,mid-ROW/2,928,ROW,18,'#f5f8ff');
    if(r.emoji)k.text(r.emoji,92,mid+13,36,{weight:400});else k.box(98,mid-14,28,28,14,r.color);
    k.text(r.label,150,mid+11,31,{max:350});
-   if(r.n==null){k.text('น้อยกว่า 5 คน',986,mid+11,28,{align:'right',color:MUTED});return;}
+   if(r.n==null){k.text(r.text,986,mid+11,28,{align:'right',color:MUTED});return;}
    k.bar(516,mid-13,200,26,r.percent??0,r.color,'#e6ecf6');
    k.text(pct(r.percent),842,mid+11,31,{align:'right',weight:800,max:118});
    k.text(`${num(r.n)} คน`,986,mid+11,30,{align:'right',weight:700,color:r.n?INK:MUTED,max:134});
@@ -199,11 +216,11 @@ function drawResult(c,k,m){
 }
 export function drawPicture(model,sprite=null){
  const rows=Math.ceil((model.jobs?.length||0)/2);
- const height=model.style==='result'?470+model.sections.reduce((n,s)=>n+sectionHeight(s)+26,0)+150:model.jobs?290+rows*560+130:600+model.rows.length*88+250;
+ const height=model.style==='result'?470+model.sections.reduce((n,s)=>n+sectionHeight(s)+26,0)+(model.hidden?184:150):model.jobs?290+rows*560+130:600+model.rows.length*88+250;
  const canvas=document.createElement('canvas');canvas.width=W;canvas.height=height;
  const c=canvas.getContext('2d'),k=kit(c,sprite);
  c.fillStyle='#eaf3ff';c.fillRect(0,0,W,height);header(c,k,model);
- (model.style==='result'?drawResult:model.jobs?drawOverview:drawRank)(c,k,model);footer(k,model,height-72);
+ (model.style==='result'?drawResult:model.jobs?drawOverview:drawRank)(c,k,model);footer(k,model,height-(model.hidden?106:72));
  return canvas;
 }
 function loadSprite(){
@@ -219,7 +236,7 @@ export async function makePicture(data,options){
  return {model,blob,url,alt:describe(model)};
 }
 export function describe(m){
- if(m.style==='result')return `${m.title} ${m.scope} ${m.period} · มีผลแล้ว ${num(m.screened)} จาก ${num(m.target)} คน · `+m.sections.map(s=>`${s.title}: ${s.rows.map(r=>`${r.label} ${r.n==null?'น้อยกว่า 5':num(r.n)} คน`).join(', ')}`).join(' · ');
+ if(m.style==='result')return `${m.title} ${m.scope} ${m.period} · มีผลแล้ว ${num(m.screened)} จาก ${num(m.target)} คน · `+m.sections.map(s=>`${s.title}: ${s.rows.map(r=>`${r.label} ${r.text||num(r.n)+' คน'}`).join(', ')}`).join(' · ');
  const line=j=>`${j.name} ${j.target==null?'ยังไม่มีข้อมูล':`ทำแล้ว ${num(j.done)} จาก ${num(j.target)} คน (${pct(j.percent)}) เหลือ ${num(j.left)} คน`}`;
  return `${m.title} ${m.scope} ${m.period} · ${(m.jobs||[m.job]).map(line).join(' · ')}`;
 }

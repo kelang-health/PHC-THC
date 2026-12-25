@@ -1,5 +1,5 @@
-import {thaiDateField,thaiDateText} from './thai-date-v278.mjs?v=2.0.281';
-import {plain,plainDom,simpleRole} from './plain-words-v276.mjs?v=2.0.281';
+import {thaiDateField,thaiDateText} from './thai-date-v278.mjs?v=2.0.282';
+import {plain,plainDom,simpleRole} from './plain-words-v276.mjs?v=2.0.282';
 import {saveField} from './field-queue-v227.mjs?v=2.0.227';
 import {getSharedSupabase,getSharedProfile,sharedCall,invalidateShared,bindPortalActivation} from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

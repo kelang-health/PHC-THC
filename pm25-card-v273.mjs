@@ -1,6 +1,6 @@
 // Dust (PM2.5) card at the top of the overview. The phone reads public data directly, so nothing goes through Supabase.
 // Ground station of the Pollution Control Department in ต.พระบาท first; the GISTDA estimate only when that one is missing or old.
-import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from './config.js?v=2.0.281';
+import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from './config.js?v=2.0.282';
 import {getSharedSupabase} from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 
 export const AIR4THAI='https://air4thai.pcd.go.th/forweb/getAQI_JSON.php?stationID=37t';

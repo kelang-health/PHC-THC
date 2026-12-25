@@ -75,4 +75,22 @@ await check('counts only, and a new group is never dropped',async()=>{
  assert.equal(of(resultModel(more,{type:'growth'}),'weight_for_height')['ผลอื่น'],2);
  assert.throws(()=>resultModel(data,{type:'followup_bp'}));
 });
+await check('one community: under 5 is never numbered, nor recoverable from the total',async()=>{
+ const make=(type,item,groups)=>resultModel({...data,rows:[['a',type,'target','all',99],...Object.entries(groups).map(([g,n])=>['a',type,item,g,n])]},{type,community:'a'}).sections.find(s=>s.item===item).rows;
+ const show=rows=>rows.map(r=>r.text||r.n);
+ const F='น้อยกว่า 5 คน',M='5 คนขึ้นไป';
+ assert.deepEqual(show(make('ncd','dm',{normal:444,risk:57,suspect:8,low:1})),[444,57,M,F]);
+ assert.deepEqual(show(make('ncd','bp',{normal:212,risk:224,suspect:60,low:14})),[212,224,60,14],'nothing small, nothing hidden');
+ assert.deepEqual(show(make('growth','weight_for_height',{'ผอม':5,'ค่อนข้างผอม':3,'สมส่วน':22,'ท้วม':2,unread:5})),[5,F,22,F,F,F,5]);
+ assert.deepEqual(show(make('elderly9','people',{clear:265,found:160,partial:3})),[265,160,3],'unfinished checks are not a health result');
+ assert.deepEqual(show(make('child_development','overall',{preliminary_normal:9})),[9,F],'an empty group gives nobody away');
+ assert.deepEqual(show(make('child_development','overall',{preliminary_normal:9,needs_further_assessment:1})),[M,F]);
+ // Every small table: what is shown must fit at least two answers for each hidden group that has people.
+ for(let a=0;a<9;a++)for(let b=0;b<9;b++)for(let c=0;c<9;c++){
+  const real=[a,b,c],rows=make('growth','overall',{good_growth:a,monitor:b,needs_followup:c}),sum=a+b+c,fits=[];
+  for(let x=0;x<=sum;x++)for(let y=0;x+y<=sum;y++){const t=[x,y,sum-x-y];if(rows.every((r,i)=>r.text===F?t[i]<5:r.text===M?t[i]>=5:t[i]===r.n))fits.push(t);}
+  real.forEach((n,i)=>{if(n<5)assert.equal(rows[i].n,null);if(n&&n<5&&(sum-n>0)&&real.some((v,j)=>j!==i&&v>=5))assert(new Set(fits.map(t=>t[i])).size>1,JSON.stringify(real));});
+ }
+ const all=resultModel({...data,rows:[['a','ncd','dm','low',1]]},{type:'ncd'});assert.equal(all.hidden,false);assert.equal(all.sections[1].rows.at(-1).n,1,'all communities keep real numbers');
+});
 await db.close();
