@@ -1,8 +1,8 @@
 {
   "schema": 2,
   "hash_mode": "sha256_lf_normalized",
-  "latest_version": "20261225094334",
-  "migration_count": 340,
+  "latest_version": "20261225123117",
+  "migration_count": 341,
   "migrations": [
     {
       "version": "20260908121831",
@@ -2043,6 +2043,12 @@
       "name": "target_cache_write_only_changes_v288",
       "filename": "20261225094334_target_cache_write_only_changes_v288.sql",
       "sha256": "14f27f8ab8276bc05d24f912514d81abb0bd31ea77a0d12db390d776951c80c3"
+    },
+    {
+      "version": "20261225123117",
+      "name": "telegram_urgent_late_and_ncd_hold_v288",
+      "filename": "20261225123117_telegram_urgent_late_and_ncd_hold_v288.sql",
+      "sha256": "08a7c8fe978be8086a1f9005e14ee070f96ced03c15ade26923d96092b74ad19"
     }
   ]
 }
