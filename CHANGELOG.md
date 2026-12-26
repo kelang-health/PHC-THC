@@ -1,3 +1,9 @@
+## Cloud v2.0.292 - 2026-12-26
+
+- Signing out loads the page again, so nothing of the last account stays in the page for the next person on the same device. Before this, lists an admin had opened were still in the page, and could show for a moment, after a community leader signed in. A page that has shown one account never goes on to show another.
+- Signing out without a network now also forgets the saved login.
+- The admin button for member requests is removed for other roles; it was looked for under the wrong name. No database change.
+
 ## Cloud v2.0.291 - 2026-12-26
 
 - Work page: the button to the results per volunteer is now the first thing on the page. In 2.0.290 it sat under the admin operations box, almost two screens down. No database change.

@@ -1,5 +1,5 @@
 // Additive admin queue + field confirmation, isolated from legacy screen modules.
-import { SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY } from './config.js?v=2.0.291';
+import { SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY } from './config.js?v=2.0.292';
 import { getSharedSupabase,getSharedProfile,bindPortalActivation } from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 import { openAdminMemberWorklistV2215,renderFieldMemberVisibilityV2215 } from './member-request-workflow-v2215.mjs?v=2.0.221';
 const sb=await getSharedSupabase(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
@@ -65,7 +65,7 @@ bindPortalActivation('work',async()=>{
  const old=host.querySelector('[data-member-2215-admin]');
  if(!p?.active||p.role!=='admin'){old?.remove();return;}
  if(old)return;
- const button=document.createElement('button');button.type='button';button.className='member-2215-admin-button';button.dataset.member2215Admin='1';
+ const button=document.createElement('button');button.type='button';button.className='member-2215-admin-button';button.setAttribute('data-member-2215-admin','1');
  button.textContent='ติดตามคำขอเพิ่มสมาชิก · รอ JHCIS / รอ อสม. ยืนยัน / ส่งแก้ไข';
  button.onclick=openWorklist;host.insertAdjacentElement('afterbegin',button);
 });

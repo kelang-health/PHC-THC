@@ -1,10 +1,10 @@
-import {markVisit} from './daily-presence-v245.mjs?v=2.0.291';
-import {ncdCard,showResultCard} from './result-card-v284.mjs?v=2.0.291';
-import {thaiDateField,thaiDateText} from './thai-date-v278.mjs?v=2.0.291';
-import {plainDom} from './plain-words-v276.mjs?v=2.0.291';
-import {openChildList} from './child-list-v239.mjs?v=2.0.291';
+import {markVisit} from './daily-presence-v245.mjs?v=2.0.292';
+import {ncdCard,showResultCard} from './result-card-v284.mjs?v=2.0.292';
+import {thaiDateField,thaiDateText} from './thai-date-v278.mjs?v=2.0.292';
+import {plainDom} from './plain-words-v276.mjs?v=2.0.292';
+import {openChildList} from './child-list-v239.mjs?v=2.0.292';
 import {saveField} from './field-queue-v227.mjs?v=2.0.243';
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=2.0.291';
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=2.0.292';
 import { evaluateMental2Q, mental2QLabel } from './health-2q.mjs?v=1.8.28';
 import { getSharedSupabase, setSharedSession, setSharedProfile, clearSharedAuth, sharedCall, invalidateShared, ensureSharedSession, refreshSharedSession, isSharedAuthError } from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 
@@ -26,6 +26,7 @@ let passwordPanelOpen = false;
 let authRequestId = 0;
 let authView = 'login';
 let renderedPortalUserId = null;
+let shownAccount = null, startingFresh = false; // shownAccount is never cleared: this page has held that person's data
 let portalCommunityRows = [];
 let portalVolunteerRows = [];
 let adminVolunteerRowsLoadedV2116 = false;
@@ -107,6 +108,17 @@ function renderAuthView(view){
   show($('#password-card'), view === 'password');
   show($('#change-password'), view === 'portal');
   show($('#logout'), view === 'portal' || view === 'blocked');
+}
+// Every module keeps its own lists and boxes. Loading the page again is the one way to be sure that
+// nothing of the last account is left for the next person on the same device.
+function startFresh(forget=false){
+  if(startingFresh)return;startingFresh=true;
+  const go=()=>{
+    // Signing out can fail without a network. The person asked to leave, so the saved login goes anyway.
+    if(forget)try{for(const key of Object.keys(localStorage))if(/^sb-.+-auth-token$/.test(key))localStorage.removeItem(key);}catch{}
+    window.location.reload();
+  };
+  if(navigator.onLine===false)window.addEventListener('online',go,{once:true});else go();
 }
 function renderLoggedOut(){
   document.querySelector('[data-daily-presence]')?.remove();
@@ -1189,7 +1201,7 @@ async function loadHealthModule(keepFilter=false){
   const loadMore=$('#health-load-more');if(loadMore)loadMore.onclick=async()=>{loadMore.disabled=true;loadMore.textContent='กำลังโหลด…';try{await loadHealthPeople({append:true,trigger:'pagination'});}catch(e){$('#health-list-note').textContent=e.message;loadMore.disabled=false;}};
   $('#health-search').oninput=()=>{clearTimeout(healthSearchTimer);healthSearchTimer=setTimeout(()=>{if(healthSimple()&&healthHome){if($('#health-search').value.trim().length>=2)openHealthJob('all',{keepSearch:true});return;}loadHealthPeople({trigger:'search'}).catch(e=>$('#health-list-note').textContent=e.message);},300);};
   document.querySelectorAll('[data-health-open]').forEach(b=>b.onclick=()=>openHealthJob(b.dataset.healthOpen));
-  document.querySelectorAll('[data-health-followup]').forEach(b=>b.onclick=async()=>{const scope=effectivePerformanceScope();try{const m=await import('./screening-followup-center-v2213.mjs?v=2.0.291');await m.openFollowupCenter(supabase,{scope,ownerPid:scope==='volunteer'?careScopeVolunteerPid:null,exact:true});}catch{alert('เปิดรายชื่อไม่สำเร็จ กรุณาลองอีกครั้ง');}});
+  document.querySelectorAll('[data-health-followup]').forEach(b=>b.onclick=async()=>{const scope=effectivePerformanceScope();try{const m=await import('./screening-followup-center-v2213.mjs?v=2.0.292');await m.openFollowupCenter(supabase,{scope,ownerPid:scope==='volunteer'?careScopeVolunteerPid:null,exact:true});}catch{alert('เปิดรายชื่อไม่สำเร็จ กรุณาลองอีกครั้ง');}});
   document.querySelectorAll('[data-health-proxy]').forEach(b=>b.onclick=()=>document.querySelector(b.dataset.healthProxy)?.click());
   $('#health-back').onclick=()=>{if(history.state?.phcHealthList)history.back();else goHealthHome();};
   // Buttons work from here on, even if the first list fails to load.
@@ -1683,12 +1695,14 @@ const workloadQuery=supabase.from('volunteer_workload').select(VOLUNTEER_WORKLOA
   // Opened or refreshed directly on the health page: nothing else would load it.
   if(portalView==='health')loadHealthModule().catch(e=>{$('#health-person-body').innerHTML=`<tr><td colspan="5">${esc(e.message)}</td></tr>`;});
   if(profile.role==='admin'&&portalView==='volunteers')ensureAdminVolunteerRowsV2116().catch(()=>{});
-  renderedPortalUserId=session.user.id;
+  renderedPortalUserId=shownAccount=session.user.id;
   document.dispatchEvent(new CustomEvent('phc:auth-ready',{detail:{userId:session.user.id,role:profile.role,view:portalView}}));
 }
 
 async function applyAuthSession(session){
   if(!session){ renderLoggedOut(); return; }
+  if(startingFresh)return;
+  if(shownAccount&&shownAccount!==session.user.id){startFresh();return;}
   if(passwordPanelOpen) return;
   // INITIAL_SESSION/SIGNED_IN may be emitted repeatedly for the same user.
   // Avoid rebuilding a completed portal because that can interrupt the active menu.
@@ -1785,10 +1799,11 @@ $('#password-form').addEventListener('submit', async e => {
 
 $('#logout').addEventListener('click', async ()=>{
   passwordPanelOpen=false; renderLoggedOut();
-  document.querySelector('#child239')?.remove();await supabase.auth.signOut();
+  document.querySelector('#child239')?.remove();try{await supabase.auth.signOut();}catch{}
+  startFresh(true);
 });
 supabase.auth.onAuthStateChange((event,session)=>{
-  if(event==='SIGNED_OUT'){ renderLoggedOut(); return; }
+  if(event==='SIGNED_OUT'){ renderLoggedOut(); if(shownAccount)startFresh(); return; }
   if(passwordPanelOpen) return;
   if(event==='TOKEN_REFRESHED'&&session){setSharedSession(session);return;}
   if((event==='INITIAL_SESSION' || event==='SIGNED_IN') && session){

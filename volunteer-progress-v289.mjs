@@ -1,6 +1,6 @@
 // Work per volunteer: all jobs together or one job, four levels, and a picture for LINE.
 // "All jobs" uses the report already on the page. One job is asked for once, only when chosen.
-import {JOBS,OVERVIEW,LEVELS,level,makePeoplePicture} from './summary-picture-v279.mjs?v=2.0.291';
+import {JOBS,OVERVIEW,LEVELS,level,makePeoplePicture} from './summary-picture-v279.mjs?v=2.0.292';
 import {sharedCall} from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=v=>Number(v||0).toLocaleString('th-TH');
