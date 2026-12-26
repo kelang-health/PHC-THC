@@ -1,3 +1,9 @@
+## Cloud v2.0.293 - 2026-12-26
+
+- Volunteer table and LINE picture: "all jobs" now equals the jobs added up. Before, child jobs in "all jobs" used the older report rule while a single job used this quarter's field rule, so the two did not agree. The boxes at the top of the page keep the older rule, and both places say so.
+- New short picture "only those below target": names those still to help and gives the rest as one number.
+- One small request (kept 5 minutes) when the Work page opens for an admin or community leader; if it fails the table says so and offers to try again. No database change.
+
 ## Cloud v2.0.292 - 2026-12-26
 
 - Signing out loads the page again, so nothing of the last account stays in the page for the next person on the same device. Before this, lists an admin had opened were still in the page, and could show for a moment, after a community leader signed in. A page that has shown one account never goes on to show another.

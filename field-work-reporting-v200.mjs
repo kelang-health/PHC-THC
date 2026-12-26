@@ -1,7 +1,7 @@
-import { mountAdminCommunitySummary } from './admin-community-summary-v2228.mjs?v=2.0.292';
-import { mountVolunteerProgress } from './volunteer-progress-v289.mjs?v=2.0.292';
+import { mountAdminCommunitySummary } from './admin-community-summary-v2228.mjs?v=2.0.293';
+import { mountVolunteerProgress } from './volunteer-progress-v289.mjs?v=2.0.293';
 import { EXPORT_DATASETS, validExportRange, fetchExportDatasets } from './field-export-v2189.mjs?v=2.0.189';
-import { openFollowupCenter } from './screening-followup-center-v2213.mjs?v=2.0.292';
+import { openFollowupCenter } from './screening-followup-center-v2213.mjs?v=2.0.293';
 import { getSharedSupabase, getSharedProfile, sharedCall, bindPortalActivation, isPortalViewActive } from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 const VERSION=document.querySelector('meta[name="phc-release"]')?.content||'2.0.243';
 const PAGE_SIZE=50;
@@ -96,7 +96,7 @@ function renderDashboard(d){
 <section class="field-progress" aria-label="ผลคัดกรองตามเป้าหมาย"><strong>ทำแล้ว ${num(complete)} จาก ${num(target)} งาน</strong>${integrity.ok&&target>0?`<progress aria-label="งานคัดกรองที่เสร็จ" value="${complete}" max="${target}"></progress>`:''}</section>
 <div class="field200-kpis">
   <article class="field200-kpi"><small>งานคัดกรองเป้าหมาย <em>(งาน)</em></small><strong>${num(target)}</strong><span class="sub">จำนวนงาน ไม่ใช่จำนวนคนไม่ซ้ำ</span></article>
-  <article class="field200-kpi"><small>เสร็จสมบูรณ์ <em>(งาน)</em></small><strong>${num(complete)}</strong><span class="sub">ใช้คำนวณความสำเร็จ</span></article>
+  <article class="field200-kpi"><small>เสร็จสมบูรณ์ <em>(งาน)</em></small><strong>${num(complete)}</strong><span class="sub">งานเด็กนับตามเกณฑ์เดิม ต่างจากตารางราย อสม. ได้</span></article>
   <article class="field200-kpi warn"><small>ยังไม่เสร็จ <em>(งาน)</em></small><strong>${num(remaining)}</strong><span class="sub">ทำบางส่วน ${num(partial)} · ยังไม่เริ่ม ${num(due)}</span></article>
   <article class="field200-kpi"><small>ความสำเร็จ</small><strong>${pct(d.coverage_percent)}</strong><span class="sub">${num(complete)} / ${num(target)} งาน</span></article>
 </div>
@@ -111,7 +111,7 @@ ${fallbackBlock}
     if(x.failed)return `<tr><td>${esc(x.task_label)}</td><td colspan="6" role="alert">โหลดงานเด็กไม่สำเร็จ กรุณาลองใหม่</td></tr>`;
     const bad=Number(x.target||0)!==Number(x.complete||0)+Number(x.partial||0)+Number(x.due||0);return `<tr class="${bad?'field200-row-mismatch':''}"><td><strong>${esc(x.task_label)}</strong><small>${esc(x.task_type)}</small>${x.field?`<small>ภาคสนาม · ค้างรวม ${num(x.due+x.partial)} งาน</small>${x.late?`<span class="field200-pill complete_late">ครบแล้ว · นอกช่วง ${num(x.late)}</span>`:''}${x.official?`<small>เกณฑ์เดิม · เสร็จ ${num(x.official.complete)} / ${num(x.official.target)}</small>`:''}`:''}${bad?'<small class="integrity">ยอดไม่สมดุล</small>':''}</td><td>${num(x.target)}</td><td>${num(x.complete)}</td><td>${num(x.partial)}</td><td>${num(x.due)}</td><td><strong>${pct(x.percent)}</strong></td><td><button class="field200-open" data-task="${esc(x.task_type)}">เปิด</button></td></tr>`}).join('')||'<tr><td colspan="7" class="field200-empty">ยังไม่มีงานเป้าหมาย</td></tr>'}</tbody></table></div></section>
 ${profile.role==='admin'?`<section class="field200-panel"><div class="field200-panel-head"><h3>ภาพรวมรายชุมชน</h3><small>หน่วย = งาน · เรียงจากความก้าวหน้าต่ำสุด</small></div><div class="table-wrap"><table class="field200-table"><thead><tr><th>ชุมชน</th><th>อสม.</th><th>เป้าหมาย (งาน)</th><th>เสร็จ (งาน)</th><th>บางส่วน</th><th>คงเหลือ</th><th>%</th><th></th></tr></thead><tbody>${(d.communities||[]).map(x=>`<tr><td><strong>${esc(x.community||'ไม่ระบุ')}</strong></td><td>${num(x.volunteers)}</td><td>${num(x.target)}</td><td>${num(x.complete)}</td><td>${num(x.partial)}</td><td>${num(x.due)}</td><td><strong>${pct(x.percent)}</strong></td><td><button class="field200-open" data-community="${esc(x.community||'')}">เจาะลง</button></td></tr>`).join('')||'<tr><td colspan="8" class="field200-empty">ไม่มีข้อมูล</td></tr>'}</tbody></table></div></section>`:''}
-${['admin','staff'].includes(profile.role)?`<section class="field200-panel" data-volunteer-progress><div class="field200-panel-head"><h3>ผลงานราย อสม.</h3><small>หน่วย = งาน · เรียงจากร้อยละน้อยที่สุด</small></div><div data-vp-tools></div><div class="table-wrap"><table class="field200-table"><thead><tr><th>อสม.</th><th>ชุมชน</th><th>เป้าหมาย (งาน)</th><th>เสร็จ (งาน)</th><th>บางส่วน</th><th>คงเหลือ</th><th>%</th><th>ระดับ</th><th></th></tr></thead><tbody data-vp-body></tbody></table></div></section>`:''}
+${['admin','staff'].includes(profile.role)?`<section class="field200-panel" data-volunteer-progress><div class="field200-panel-head"><h3>ผลงานราย อสม.</h3><small>หน่วย = งาน · เรียงจากร้อยละน้อยที่สุด</small></div><div class="field200-note">ตารางและภาพนี้นับงานเด็กตามเกณฑ์ภาคสนามไตรมาสนี้ ยอดจึงอาจสูงกว่ากล่องสรุปบนสุดซึ่งใช้เกณฑ์เดิม</div><div data-vp-tools></div><div class="table-wrap"><table class="field200-table"><thead><tr><th>อสม.</th><th>ชุมชน</th><th>เป้าหมาย (งาน)</th><th>เสร็จ (งาน)</th><th>บางส่วน</th><th>คงเหลือ</th><th>%</th><th>ระดับ</th><th></th></tr></thead><tbody data-vp-body></tbody></table></div></section>`:''}
 <p class="field200-export-note">Excel ไม่ส่งออกเลขบัตรประชาชน, HN, เบอร์โทร, ที่อยู่ หรือ LINE ID และใช้ขอบเขตสิทธิ์เดียวกับหน้าจอ</p>
 </div>`;
   prepareMobileTableCards(host);

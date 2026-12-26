@@ -5,7 +5,7 @@ const types={'.mjs':'text/javascript','.js':'text/javascript','.webp':'image/web
 const fake=`const KEY='sb-test-auth-token',people={admin:{role:'admin',community:null},leader:{role:'staff',community:'ชุมชนหนึ่ง'}};
 const subs=[],read=()=>{const id=localStorage.getItem(KEY);return id?{user:{id,email:id+'@x.test'},access_token:'t',refresh_token:'r',expires_at:Math.floor(Date.now()/1000)+3600}:null;},emit=e=>subs.forEach(f=>f(e,read()));
 const rows=who=>who==='admin'?[['SECRET ชุมชนสอง','ชุมชนสอง'],['คนหนึ่ง','ชุมชนหนึ่ง']]:[['คนหนึ่ง','ชุมชนหนึ่ง']];
-const answer=n=>n==='report_snapshot_v2033'?{period_start:'2026-10-01',scope_label:'x',tasks:[],communities:[],volunteers:rows(read()?.user.id).map(([display_name,community],i)=>({volunteer_pid:i+1,display_name,community,target:10,complete:5,partial:0,due:5}))}:[];
+const answer=n=>n==='report_snapshot_v2033'?{period_start:'2026-10-01',scope_label:'x',tasks:[],communities:[],volunteers:rows(read()?.user.id).map(([display_name,community],i)=>({volunteer_pid:i+1,display_name,community,target:10,complete:5,partial:0,due:5}))}:n==='field_volunteer_tasks_v289'?{counted_at:'2026-12-26T01:00:00Z',rows:rows(read()?.user.id).map((r,i)=>[i+1,'ncd',10,5,0])}:[];
 const query=table=>{let one=false;const q=new Proxy(function(){},{get:(_,k)=>k==='then'?(ok,no)=>Promise.resolve(table==='profiles'&&one?{data:{user_id:read()?.user.id,display_name:'ทดสอบ',volunteer_pid:1,active:true,must_change_password:false,...people[read()?.user.id]},error:null}:{data:one?null:[],error:null,count:0}).then(ok,no):()=>{if(/single/i.test(String(k)))one=true;return q;}});return q;};
 export const createClient=()=>window.fakeClient=({auth:{getSession:async()=>({data:{session:read()},error:null}),getUser:async()=>({data:{user:read()?.user||null},error:null}),refreshSession:async()=>({data:{session:read()},error:null}),
  onAuthStateChange:f=>{subs.push(f);setTimeout(()=>f('INITIAL_SESSION',read()),0);return {data:{subscription:{unsubscribe(){}}}};},
@@ -20,7 +20,7 @@ const server=http.createServer((q,r)=>{const f=path.join(root,new URL(q.url,'htt
   await context.route(u=>!u.href.startsWith(home),r=>r.request().url().includes('supabase-js')?r.fulfill({contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:fake}):r.abort());
   const page=await context.newPage();page.setDefaultTimeout(9000);let loads=0;page.on('load',()=>loads++);
   await page.goto(home);await page.evaluate(()=>localStorage.setItem('sb-test-auth-token','admin'));await page.reload();
-  const work=async()=>{await page.locator('#portal-nav [data-portal-view=work]').click();await page.locator('[data-vp-body] tr').first().waitFor();};
+  const work=async()=>{await page.locator('#portal-nav [data-portal-view=work]').click();await page.locator('[data-vp-body] [data-volunteer]').first().waitFor();};
   const text=()=>page.evaluate(()=>document.documentElement.innerHTML.includes('SECRET')),admin=()=>page.locator('.member-2215-admin-button').count();
   const signIn=async id=>{await page.locator('#login-card').waitFor();await page.waitForFunction(()=>window.fakeClient);await page.evaluate(id=>window.fakeClient.login(id),id);await page.locator('#portal').waitFor();};
   await page.locator('#portal').waitFor();await work();await page.locator('.member-2215-admin-button').first().waitFor();assert.equal(await text(),true);

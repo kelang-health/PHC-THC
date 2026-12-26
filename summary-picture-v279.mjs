@@ -218,14 +218,16 @@ function drawPeople(c,k,m){
   k.text(pct(Math.round(r.share*10)/10),806,mid+10,30,{align:'right',weight:800,color:l.ink});
   k.text(`${num(r.complete)}/${num(r.target)}`,996,mid+10,27,{align:'right',weight:700,color:MUTED,max:170});
  });
+ // Volunteers who already pass are counted, not named: the rows above are the ones to help.
+ if(m.passed){const y=top+m.rows.length*PERSON+56,pass=LEVELS.at(-1);k.box(60,y,960,76,26,pass.soft);k.text(`${pass.mark} อสม. อีก ${num(m.passed)} คนผ่านเป้าแล้ว ขอบคุณทุกคน`,W/2,y+49,31,{align:'center',weight:800,color:pass.ink,max:900});}
 }
-export function peopleModel({job='',rows,all,names=true,filter=null,scope,periodStart,countedAt}){
- const look=job?JOBS[job]:{name:'รวมทุกงานคัดกรอง',icon:1,color:'#1b7fd6',soft:'#e4f0ff'},used=names?rows:all,sum=key=>used.reduce((n,r)=>n+r[key],0),target=sum('target'),done=sum('complete');
+export function peopleModel({job='',rows,all,names=true,filter=null,passed=0,scope,periodStart,countedAt}){
+ const look=job?JOBS[job]:{name:'รวมทุกงานคัดกรอง',icon:1,color:'#1b7fd6',soft:'#e4f0ff'},used=names&&!passed?rows:all,sum=key=>used.reduce((n,r)=>n+r[key],0),target=sum('target'),done=sum('complete');
  const day=new Date(countedAt).toLocaleDateString('en-CA',{timeZone:'Asia/Bangkok'}),child=['growth','child_development'].includes(job);
- return {style:'people',title:look.name,about:'ผลงาน อสม.',head:look.head,icon:look.icon,color:look.color,soft:look.soft,scope:scope+(filter?` · เฉพาะ${filter.label}`:''),
+ return {style:'people',title:look.name,about:'ผลงาน อสม.',head:look.head,icon:look.icon,color:look.color,soft:look.soft,scope:scope+(filter?` · เฉพาะ${filter.label}`:passed&&names?' · คนที่ยังไม่ถึงเป้า':''),
   period:child?'รอบไตรมาสปัจจุบัน':`${thaiDay(periodStart)} - ${thaiDay(day)}`,asOf:thaiTime(countedAt),target,done,percent:target?Math.round(done*1000/target)/10:0,
-  levels:LEVELS.map(l=>({...l,count:all.filter(r=>r.level.key===l.key).length})),rows:names?rows:[],showCommunity:new Set(rows.map(r=>r.community)).size>1,
-  foot:child?'เกณฑ์ภาคสนามไตรมาสนี้ เฉพาะบ้านที่มี อสม. ไม่ใช่ KPI HDC ทางการ':'เฉพาะงานในบ้านที่มี อสม. รับผิดชอบ ไม่ใช่ KPI HDC ทางการ'};
+  levels:LEVELS.map(l=>({...l,count:all.filter(r=>r.level.key===l.key).length})),rows:names?rows:[],passed:names?passed:0,showCommunity:new Set(rows.map(r=>r.community)).size>1,
+  foot:child?'เกณฑ์ภาคสนามไตรมาสนี้ เฉพาะบ้านที่มี อสม. ไม่ใช่ KPI HDC ทางการ':!job?'งานเด็กใช้เกณฑ์ภาคสนามไตรมาสนี้ เฉพาะบ้านที่มี อสม. ไม่ใช่ KPI HDC ทางการ':'เฉพาะงานในบ้านที่มี อสม. รับผิดชอบ ไม่ใช่ KPI HDC ทางการ'};
 }
 const ROW=70,sectionHeight=s=>118+s.rows.length*ROW+(s.note?44:0)+16;
 function drawResult(c,k,m){
@@ -254,7 +256,7 @@ function drawResult(c,k,m){
 }
 export function drawPicture(model,sprite=null){
  const rows=Math.ceil((model.jobs?.length||0)/2);
- const height=model.style==='people'?(model.rows.length?850+model.rows.length*PERSON+32:808)+170:model.style==='result'?470+model.sections.reduce((n,s)=>n+sectionHeight(s)+26,0)+(model.hidden?184:150):model.jobs?290+rows*560+130:600+model.rows.length*88+250;
+ const height=model.style==='people'?(model.rows.length?850+model.rows.length*PERSON+32+(model.passed?100:0):808)+170:model.style==='result'?470+model.sections.reduce((n,s)=>n+sectionHeight(s)+26,0)+(model.hidden?184:150):model.jobs?290+rows*560+130:600+model.rows.length*88+250;
  const canvas=document.createElement('canvas');canvas.width=W;canvas.height=height;
  const c=canvas.getContext('2d'),k=kit(c,sprite);
  c.fillStyle='#eaf3ff';c.fillRect(0,0,W,height);header(c,k,model);
