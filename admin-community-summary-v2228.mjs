@@ -1,6 +1,6 @@
 import {getSharedProfile,sharedCall} from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 import {REPORTS,reportTable,tableHtml,isFollowupReport,escapeHtml as esc} from './community-summary-core-v2228.mjs?v=2.0.238';
-import {canPicture,hasResult,makePicture,JOBS} from './summary-picture-v279.mjs?v=2.0.289';
+import {canPicture,hasResult,makePicture,JOBS} from './summary-picture-v279.mjs?v=2.0.290';
 
 const date=v=>v?new Date(v).toLocaleString('th-TH',{timeZone:'Asia/Bangkok',dateStyle:'medium',timeStyle:'short'}):'ยังไม่มีข้อมูล';
 const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok'}).format(new Date());

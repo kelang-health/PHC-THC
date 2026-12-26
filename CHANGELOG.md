@@ -1,3 +1,8 @@
+## Cloud v2.0.290 - 2026-12-26
+
+- Picture for LINE: when the kind of picture is changed, the old picture and its share button disappear at once, so one with names cannot be sent by mistake while the new one is drawn. The icons are loaded once.
+- Work page: a button at the top goes straight to the results per volunteer, which were several screens down on a phone. No database change.
+
 ## Cloud v2.0.289 - 2026-12-26
 
 - Work page, results per volunteer: choose all jobs together or one job, and tap a level to see only that group. Four levels, the same as the Local report: up to 50%, over 50 to 80%, over 80 but under 90%, and 90% or more. Each has a colour, a mark and a word.

@@ -26,7 +26,7 @@ const server=http.createServer((q,r)=>{const p=new URL(q.url,'http://x').pathnam
    localStorage.setItem('phc.field.scope',wide?'community':'self');localStorage.setItem('phc.care.scope',wide?'community':'self');
    window.__PHC_FIELD_WORK_V200__=false;await (await import('/field-work-reporting-v200.mjs')).initFieldWorkReportingV200();
   },{role,wide}).then(()=>page.locator('[data-vp-body] tr').first().waitFor());
-  if(role==='staff'){await mount(false);assert.equal(await page.locator('[data-vp-tools] select').count(),0);assert.match(await page.locator('[data-vp-tools]').innerText(),/ชุมชนของฉัน/);await page.reload();}
+  if(role==='staff'){await mount(false);assert.equal(await page.locator('[data-vp-tools] select, [data-vp-jump]').count(),0);assert.match(await page.locator('[data-vp-tools]').innerText(),/ชุมชนของฉัน/);await page.reload();}
   await mount(true);
   const n=role==='admin'?10:2,row=page.locator('[data-vp-body] tr'),lv=k=>page.locator(`[data-level=${k}]`),make=page.locator('[data-vp-make]'),st=page.locator('[data-vp-status]');
   assert.equal(await row.count(),n*7);assert.equal(await page.evaluate(()=>calls),0,'all jobs costs no request');
@@ -37,9 +37,20 @@ const server=http.createServer((q,r)=>{const p=new URL(q.url,'http://x').pathnam
   assert.match(await box.innerText(),/แชตส่วนตัว/);assert(await box.locator('img').evaluate(i=>i.decode().then(()=>i.naturalWidth===1080)));
   if(process.env.SHOT){fs.writeFileSync(`${process.env.SHOT}-${role}.png`,Buffer.from((await box.locator('img').getAttribute('src')).split(',')[1],'base64'));await page.screenshot({path:`${process.env.SHOT}-${role}-page.png`,fullPage:role==='staff'});}
   const tall=await box.locator('img').evaluate(i=>i.naturalHeight);
-  await box.getByText('ไม่มีชื่อ',{exact:true}).click();await page.waitForFunction(h=>document.querySelector('[data-vp-picture] img').naturalHeight<h,tall);
+  await box.getByText('ไม่มีชื่อ',{exact:true}).click();await page.waitForFunction(h=>document.querySelector('[data-vp-picture] img')?.naturalHeight<h,tall);
   assert.match(await box.innerText(),/ไม่มีชื่อบุคคล/);
   if(process.env.SHOT)fs.writeFileSync(`${process.env.SHOT}-${role}-noname.png`,Buffer.from((await box.locator('img').getAttribute('src')).split(',')[1],'base64'));
+  // Choosing "without names" removes the named picture and its buttons in the same moment, also when drawing is slow or fails.
+  const at=()=>page.evaluate(()=>{const b=document.querySelector('[data-vp-picture]');return {img:!!b.querySelector('img'),buttons:b.querySelectorAll('button').length,hidden:b.hidden};});
+  await box.getByText('มีชื่อ อสม.',{exact:true}).click();await page.waitForFunction(h=>document.querySelector('[data-vp-picture] img')?.naturalHeight===h,tall);
+  await page.evaluate(()=>{window.realBlob=HTMLCanvasElement.prototype.toBlob;HTMLCanvasElement.prototype.toBlob=function(f,t){window.go=()=>window.realBlob.call(this,f,t);};});
+  await box.getByText('ไม่มีชื่อ',{exact:true}).click();assert.deepEqual(await at(),{img:false,buttons:0,hidden:false});
+  await page.waitForFunction(()=>window.go);await page.evaluate(()=>go());await box.locator('img').waitFor();assert.match(await box.innerText(),/ไม่มีชื่อบุคคล/);
+  assert.equal(await page.evaluate(()=>document.activeElement.textContent),'ไม่มีชื่อ');
+  await page.evaluate(()=>{HTMLCanvasElement.prototype.toBlob=f=>f(null);});await box.getByText('มีชื่อ อสม.',{exact:true}).click();await st.getByText('สร้างภาพไม่สำเร็จ').waitFor();
+  assert.deepEqual(await at(),{img:false,buttons:0,hidden:true});assert.equal(await make.isEnabled(),true);
+  await page.evaluate(()=>{HTMLCanvasElement.prototype.toBlob=window.realBlob;});await make.click();await box.locator('img').waitFor();
+  await page.evaluate(()=>scrollTo(0,0));await page.locator('[data-vp-jump]').click();await page.waitForFunction(()=>{const t=document.querySelector('[data-volunteer-progress]').getBoundingClientRect().top;return t>=0&&t<200;});
   await lv('near').click();assert.equal(await box.isHidden(),true,'an old picture never stays beside a new choice');assert.equal(await lv('near').getAttribute('aria-pressed'),'true');await lv('near').click();
   await page.evaluate(()=>window.fail=true);await page.selectOption('[data-vp-job]','ncd');await st.getByText('ไม่สำเร็จ').waitFor();assert.equal(await page.locator('[data-vp-job]').inputValue(),'');
   await page.evaluate(()=>window.fail=false);if(role==='admin')await page.selectOption('[data-vp-community]','');

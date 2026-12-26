@@ -261,8 +261,9 @@ export function drawPicture(model,sprite=null){
  (model.style==='people'?drawPeople:model.style==='result'?drawResult:model.jobs?drawOverview:drawRank)(c,k,model);footer(k,model,height-(model.hidden?106:72));
  return canvas;
 }
+let sprite=null;
 function loadSprite(){
- return new Promise(resolve=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=()=>resolve(null);i.src=new URL('./today-icons-3d.webp',import.meta.url).href;});
+ return sprite?Promise.resolve(sprite):new Promise(resolve=>{const i=new Image();i.onload=()=>resolve(sprite=i);i.onerror=()=>resolve(null);i.src=new URL('./today-icons-3d.webp',import.meta.url).href;});
 }
 export async function makePicture(data,options){
  return picture(options.results?resultModel(options.results,options):pictureModel(data,options));

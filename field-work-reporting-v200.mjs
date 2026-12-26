@@ -1,7 +1,7 @@
-import { mountAdminCommunitySummary } from './admin-community-summary-v2228.mjs?v=2.0.289';
-import { mountVolunteerProgress } from './volunteer-progress-v289.mjs?v=2.0.289';
+import { mountAdminCommunitySummary } from './admin-community-summary-v2228.mjs?v=2.0.290';
+import { mountVolunteerProgress } from './volunteer-progress-v289.mjs?v=2.0.290';
 import { EXPORT_DATASETS, validExportRange, fetchExportDatasets } from './field-export-v2189.mjs?v=2.0.189';
-import { openFollowupCenter } from './screening-followup-center-v2213.mjs?v=2.0.289';
+import { openFollowupCenter } from './screening-followup-center-v2213.mjs?v=2.0.290';
 import { getSharedSupabase, getSharedProfile, sharedCall, bindPortalActivation, isPortalViewActive } from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 const VERSION=document.querySelector('meta[name="phc-release"]')?.content||'2.0.243';
 const PAGE_SIZE=50;
@@ -93,6 +93,7 @@ function renderDashboard(d){
       :`ตรวจสมการแล้วถูกต้อง · ${num(target)} = ${num(complete)} + ${num(partial)} + ${num(due)} งาน`;
   host.innerHTML=`<div class="field200">
 <div class="field200-head"><div><p class="eyebrow">FIELD WORK & REPORTING CENTER</p><h2>ติดตามงาน อสม. และผลคัดกรอง</h2><p>${esc(d.scope_label)} · รอบข้อมูลเริ่ม ${esc(fmtDate(d.period_start))}${profile?.role==='admin'&&d.period_mode==='test'?' · โหมดทดสอบก่อน 1 ต.ค. 2569':''}</p><p>ข้อมูลสรุปล่าสุด ${esc(dateTimeLabel(d.fetched_at||d.snapshot_generated_at))}${d.snapshot_generated_at?` · Snapshot ${esc(dateTimeLabel(d.snapshot_generated_at))}`:''} · ${esc(freshness.label)}</p></div>${scopeTools}</div>
+${['admin','staff'].includes(profile.role)&&['all','community'].includes(effectiveScope())?'<button type="button" class="secondary vp289-jump" data-vp-jump>ผลงานราย อสม. และภาพส่ง LINE</button>':''}
 <section class="field-progress" aria-label="ผลคัดกรองตามเป้าหมาย"><strong>ทำแล้ว ${num(complete)} จาก ${num(target)} งาน</strong>${integrity.ok&&target>0?`<progress aria-label="งานคัดกรองที่เสร็จ" value="${complete}" max="${target}"></progress>`:''}</section>
 <div class="field200-kpis">
   <article class="field200-kpi"><small>งานคัดกรองเป้าหมาย <em>(งาน)</em></small><strong>${num(target)}</strong><span class="sub">จำนวนงาน ไม่ใช่จำนวนคนไม่ซ้ำ</span></article>
