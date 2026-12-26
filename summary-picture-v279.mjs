@@ -17,11 +17,15 @@ const W=1080,INK='#1c2b4a',MUTED='#5c6b88';
 const num=v=>Number(v||0).toLocaleString('th-TH');
 const pct=v=>v==null?'—':v.toLocaleString('th-TH',{maximumFractionDigits:1})+'%';
 export const canPicture=type=>Object.hasOwn(JOBS,type);
+// The same four levels as the Local report. Give the real share, not a rounded one: 89.96% is not yet a pass.
+export const LEVELS=[
+ {key:'help',label:'เร่งช่วยเหลือ',range:'ไม่เกิน 50%',mark:'▲',color:'#d64545',ink:'#b3261e',soft:'#fde8e6'},
+ {key:'follow',label:'ต้องติดตาม',range:'เกิน 50 ถึง 80%',mark:'◆',color:'#ef8a2b',ink:'#a84a00',soft:'#feeedd'},
+ {key:'near',label:'ใกล้ถึงเป้า',range:'เกิน 80 ไม่ถึง 90%',mark:'■',color:'#e3b505',ink:'#7a5b00',soft:'#fdf5d3'},
+ {key:'pass',label:'ผ่านเป้า',range:'90% ขึ้นไป',mark:'●',color:'#12a150',ink:'#0b7a3c',soft:'#def8ec'}];
 export function level(p){
- if(p==null)return {key:'none',color:'#9aa6ba',label:'ไม่มีเป้าหมาย'};
- if(p>=80)return {key:'good',color:'#12a150',label:'80% ขึ้นไป'};
- if(p>=50)return {key:'mid',color:'#f59e0b',label:'50 - 79.9%'};
- return {key:'low',color:'#ef4a5f',label:'ต่ำกว่า 50%'};
+ if(p==null)return {key:'none',color:'#9aa6ba',ink:MUTED,soft:'#eef1f6',mark:'',label:'ไม่มีเป้าหมาย'};
+ return LEVELS[p<=50?0:p<=80?1:p<90?2:3];
 }
 const thaiDay=v=>new Date(v+'T00:00:00Z').toLocaleDateString('th-TH',{timeZone:'UTC',day:'numeric',month:'short',year:'numeric'});
 const thaiTime=v=>new Date(v).toLocaleString('th-TH',{timeZone:'Asia/Bangkok',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
@@ -151,7 +155,7 @@ function footer(k,m,y){
  if(m.hidden)k.text('"น้อยกว่า 5 คน" รวมกรณีไม่มีเลย บางช่องไม่ระบุจำนวนเพื่อไม่ให้รู้ว่าเป็นใคร',W/2,y+72,24,{color:MUTED,weight:500,align:'center',max:960});
  k.text(`ข้อมูล ณ ${m.asOf} น.`,W/2,y,26,{color:MUTED,weight:700,align:'center'});
  if(m.limited)k.text('ผลงานเด็กและผู้สูงอายุก่อน 1 ต.ค. 2569 ไม่มีในระบบ ยอดนี้จึงยังไม่ครบช่วง',W/2,y-36,25,{color:'#b4232f',weight:700,align:'center',max:960});
- k.text(m.style==='result'?'ผลคัดกรองเบื้องต้น ใช้ผลครั้งล่าสุดของแต่ละคน ไม่ใช่การวินิจฉัยโรค':m.followup?'นับเฉพาะผู้ที่ยังอยู่ในรายการติดตามของระบบ':'ผลงานในช่วงวันที่เลือก เทียบเป้าหมายปัจจุบัน ไม่ใช่ KPI HDC ทางการ',W/2,y+38,24,{color:MUTED,weight:500,align:'center',max:960});
+ k.text(m.foot||(m.style==='result'?'ผลคัดกรองเบื้องต้น ใช้ผลครั้งล่าสุดของแต่ละคน ไม่ใช่การวินิจฉัยโรค':m.followup?'นับเฉพาะผู้ที่ยังอยู่ในรายการติดตามของระบบ':'ผลงานในช่วงวันที่เลือก เทียบเป้าหมายปัจจุบัน ไม่ใช่ KPI HDC ทางการ'),W/2,y+38,24,{color:MUTED,weight:500,align:'center',max:960});
 }
 function drawOverview(c,k,m){
  const one=m.jobs.length===1;
@@ -177,7 +181,7 @@ function drawRank(c,k,m){
  k.box(828,335,170,170,85,j.soft);k.icon(j.icon,848,355,130);
  const top=600,h=88;k.card(60,top,960,m.rows.length*h+32,36);
  m.rows.forEach((r,i)=>{
-  const y=top+16+i*h,l=level(r.percent),mid=y+h/2;
+  const y=top+16+i*h,l=level(r.target?r.done*100/r.target:null),mid=y+h/2;
   if(i%2)k.box(72,y,936,h,18,'#f5f8ff');
   k.box(88,mid-26,52,52,26,r.rank==null?'#c3cbd9':['#f2b705','#8fa3b8','#cd7f42'][r.rank-1]||'#e3eaf6');
   k.text(r.rank==null?'-':num(r.rank),114,mid+10,28,{align:'center',weight:800,color:r.rank>3?INK:r.rank===1?'#4a3500':'#fff'});
@@ -187,7 +191,41 @@ function drawRank(c,k,m){
   k.text(pct(r.percent),832,mid+11,32,{align:'right',weight:800});
   k.text(r.left?`เหลือ ${num(r.left)}`:'ครบแล้ว',994,mid+10,27,{align:'right',weight:700,color:r.left?MUTED:'#0b7a3c',max:150});
  });
- const y=top+m.rows.length*h+80;[90,60,20].map(level).forEach((l,i)=>{const x=150+i*285;k.box(x,y-24,30,30,15,l.color);k.text(l.label,x+42,y+2,27,{color:MUTED});});
+ const y=top+m.rows.length*h+80;LEVELS.forEach((l,i)=>{const x=80+i*238;k.box(x,y-22,26,26,13,l.color);k.text(l.label,x+36,y,26,{color:l.ink,weight:800,max:190});k.text(l.range,x+36,y+30,22,{color:MUTED,weight:600,max:196});});
+}
+const PERSON=78;
+function drawPeople(c,k,m){
+ k.card(60,290,960,270,40);
+ k.ring(205,425,88,28,m.percent,m.color,m.soft);k.text(pct(m.percent),205,440,42,{weight:800,align:'center',max:122});
+ [['เป้าหมาย',m.target,INK],['ทำแล้ว',m.done,'#0b7a3c'],['เหลืออีก',m.target-m.done,'#c9283f']].forEach(([label,v,color],i)=>{
+  const x=345+i*158;k.text(label,x,385,28,{color:MUTED,weight:700});k.text(num(v),x,446,50,{color,weight:800,max:140});k.text('งาน',x,486,26,{color:MUTED,weight:600});
+ });
+ k.box(828,335,170,170,85,m.soft);k.icon(m.icon,848,355,130);
+ m.levels.forEach((l,i)=>{
+  const x=60+(i%2)*490,y=590+Math.floor(i/2)*118;k.box(x,y,470,100,26,l.soft);k.box(x,y+18,10,64,5,l.color);
+  k.text(l.mark+' '+l.label,x+30,y+46,32,{color:l.ink,weight:800,max:270});k.text(l.range,x+30,y+80,24,{color:MUTED,weight:600});
+  k.text(num(l.count)+' คน',x+446,y+64,40,{align:'right',color:l.ink,weight:800,max:140});
+ });
+ if(!m.rows.length)return;
+ const top=850;k.card(60,top,960,m.rows.length*PERSON+32,36);
+ m.rows.forEach((r,i)=>{
+  const y=top+16+i*PERSON,mid=y+PERSON/2,l=r.level;
+  if(i%2)k.box(72,y,936,PERSON,18,'#f5f8ff');
+  k.text(l.mark,108,mid+10,26,{align:'center',color:l.color});
+  // Without a chosen community two people can share a name, so the community is written under it.
+  if(m.showCommunity){k.text(r.name,134,mid,29,{max:330});k.text(short(r.community),134,mid+26,21,{color:MUTED,weight:600,max:330});}else k.text(r.name,134,mid+10,30,{max:330});
+  k.bar(480,mid-13,200,26,r.share,l.color,'#e6ecf6');
+  k.text(pct(Math.round(r.share*10)/10),806,mid+10,30,{align:'right',weight:800,color:l.ink});
+  k.text(`${num(r.complete)}/${num(r.target)}`,996,mid+10,27,{align:'right',weight:700,color:MUTED,max:170});
+ });
+}
+export function peopleModel({job='',rows,all,names=true,filter=null,scope,periodStart,countedAt}){
+ const look=job?JOBS[job]:{name:'รวมทุกงานคัดกรอง',icon:1,color:'#1b7fd6',soft:'#e4f0ff'},used=names?rows:all,sum=key=>used.reduce((n,r)=>n+r[key],0),target=sum('target'),done=sum('complete');
+ const day=new Date(countedAt).toLocaleDateString('en-CA',{timeZone:'Asia/Bangkok'}),child=['growth','child_development'].includes(job);
+ return {style:'people',title:look.name,about:'ผลงาน อสม.',head:look.head,icon:look.icon,color:look.color,soft:look.soft,scope:scope+(filter?` · เฉพาะ${filter.label}`:''),
+  period:child?'รอบไตรมาสปัจจุบัน':`${thaiDay(periodStart)} - ${thaiDay(day)}`,asOf:thaiTime(countedAt),target,done,percent:target?Math.round(done*1000/target)/10:0,
+  levels:LEVELS.map(l=>({...l,count:all.filter(r=>r.level.key===l.key).length})),rows:names?rows:[],showCommunity:new Set(rows.map(r=>r.community)).size>1,
+  foot:child?'เกณฑ์ภาคสนามไตรมาสนี้ เฉพาะบ้านที่มี อสม. ไม่ใช่ KPI HDC ทางการ':'เฉพาะงานในบ้านที่มี อสม. รับผิดชอบ ไม่ใช่ KPI HDC ทางการ'};
 }
 const ROW=70,sectionHeight=s=>118+s.rows.length*ROW+(s.note?44:0)+16;
 function drawResult(c,k,m){
@@ -216,18 +254,21 @@ function drawResult(c,k,m){
 }
 export function drawPicture(model,sprite=null){
  const rows=Math.ceil((model.jobs?.length||0)/2);
- const height=model.style==='result'?470+model.sections.reduce((n,s)=>n+sectionHeight(s)+26,0)+(model.hidden?184:150):model.jobs?290+rows*560+130:600+model.rows.length*88+250;
+ const height=model.style==='people'?(model.rows.length?850+model.rows.length*PERSON+32:808)+170:model.style==='result'?470+model.sections.reduce((n,s)=>n+sectionHeight(s)+26,0)+(model.hidden?184:150):model.jobs?290+rows*560+130:600+model.rows.length*88+250;
  const canvas=document.createElement('canvas');canvas.width=W;canvas.height=height;
  const c=canvas.getContext('2d'),k=kit(c,sprite);
  c.fillStyle='#eaf3ff';c.fillRect(0,0,W,height);header(c,k,model);
- (model.style==='result'?drawResult:model.jobs?drawOverview:drawRank)(c,k,model);footer(k,model,height-(model.hidden?106:72));
+ (model.style==='people'?drawPeople:model.style==='result'?drawResult:model.jobs?drawOverview:drawRank)(c,k,model);footer(k,model,height-(model.hidden?106:72));
  return canvas;
 }
 function loadSprite(){
  return new Promise(resolve=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=()=>resolve(null);i.src=new URL('./today-icons-3d.webp',import.meta.url).href;});
 }
 export async function makePicture(data,options){
- const model=options.results?resultModel(options.results,options):pictureModel(data,options);
+ return picture(options.results?resultModel(options.results,options):pictureModel(data,options));
+}
+export const makePeoplePicture=options=>picture(peopleModel(options));
+async function picture(model){
  const canvas=drawPicture(model,await loadSprite());
  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
  if(!blob)throw new Error('สร้างภาพไม่สำเร็จ');
@@ -236,6 +277,7 @@ export async function makePicture(data,options){
  return {model,blob,url,alt:describe(model)};
 }
 export function describe(m){
+ if(m.style==='people')return `ผลงาน อสม. ${m.title} ${m.scope} ทำแล้ว ${num(m.done)} จาก ${num(m.target)} งาน (${pct(m.percent)}) · ${m.levels.map(l=>`${l.label} ${num(l.count)} คน`).join(', ')}`;
  if(m.style==='result')return `${m.title} ${m.scope} ${m.period} · มีผลแล้ว ${num(m.screened)} จาก ${num(m.target)} คน · `+m.sections.map(s=>`${s.title}: ${s.rows.map(r=>`${r.label} ${r.text||num(r.n)+' คน'}`).join(', ')}`).join(' · ');
  const line=j=>`${j.name} ${j.target==null?'ยังไม่มีข้อมูล':`ทำแล้ว ${num(j.done)} จาก ${num(j.target)} คน (${pct(j.percent)}) เหลือ ${num(j.left)} คน`}`;
  return `${m.title} ${m.scope} ${m.period} · ${(m.jobs||[m.job]).map(line).join(' · ')}`;

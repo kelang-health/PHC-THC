@@ -23,6 +23,6 @@ assert.equal(pictureModel(old,{type:'ncd'}).limited,false);assert.equal(pictureM
 const f={...data,communities:[{key:'a',community:'ชุมชนหนึ่ง',field_available:true,tasks:[{task_type:'followup_bp',target:4,complete:4,partial:0,due:0}]}]};
 assert.equal(pictureModel(f,{type:'followup_bp',style:'overview'}).style,'rank');
 assert.equal(pictureModel(f,{type:'followup_bp',community:'a'}).jobs.length,1);
-assert.deepEqual([80,79.9,50,49.9,null].map(p=>level(p).key),['good','mid','mid','low','none']);
+assert.deepEqual([0,50,50.1,80,80.6,89.96,90,100,null].map(p=>level(p).key),['help','help','follow','follow','near','near','pass','pass','none']);
 assert(!canPicture('houses'));assert.throws(()=>pictureModel(data,{type:'houses'}));assert.throws(()=>pictureModel(data,{type:'ncd',community:'x'}));
 console.log('PASS summary picture');

@@ -1,0 +1,86 @@
+// Work per volunteer: all jobs together or one job, four levels, and a picture for LINE.
+// "All jobs" uses the report already on the page. One job is asked for once, only when chosen.
+import {JOBS,OVERVIEW,LEVELS,level,makePeoplePicture} from './summary-picture-v279.mjs?v=2.0.289';
+import {sharedCall} from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>Number(v||0).toLocaleString('th-TH');
+export const MAX_NAMES=40;
+const css=`.vp289{display:grid;gap:12px;margin:14px}.vp289 label{display:grid;gap:5px;font-weight:700}.vp289 select{min-height:48px;padding:8px 10px;border:1px solid #adcfc3;border-radius:10px;font:inherit;background:#fff;max-width:100%}.vp289-pick{display:flex;gap:12px;flex-wrap:wrap}.vp289-levels{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.vp289-levels button{display:grid;gap:2px;min-height:64px;padding:8px 10px;border:2px solid var(--bar);border-radius:14px;background:var(--soft);color:var(--ink);font:inherit;text-align:left;cursor:pointer}.vp289-levels b{font-size:1.05rem}.vp289-levels small{color:#3d5149}.vp289-levels button[aria-pressed=true]{box-shadow:0 0 0 3px var(--bar)}.vp289 p{margin:0}.vp289-level{display:inline-block;padding:3px 10px;border-radius:20px;font-weight:700;white-space:nowrap}.vp289-make{justify-self:start;min-height:48px}.vp289-picture{display:grid;gap:12px;justify-items:center;padding:14px;border-radius:16px;background:#f5fbf8}.vp289-picture[hidden]{display:none}.vp289-picture img{width:min(100%,420px);height:auto;border-radius:14px;box-shadow:0 6px 20px #1c2b4a2e}.vp289-picture div{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}.vp289-picture button{min-height:48px}.vp289-picture [aria-pressed=true]{background:#126f61;color:#fff}.vp289-warn{padding:10px 14px;border-radius:12px;background:#fff4d6;color:#6b4a00;font-weight:700}@media(max-width:700px){.vp289-pick label{width:100%}.vp289-levels{grid-template-columns:1fr 1fr}.vp289-make{justify-self:stretch}}`;
+
+// Rows of the table. taskRows = [volunteer_pid, job, target, complete, partial]
+export function progressRows(volunteers,job,taskRows){
+ const known=new Map((volunteers||[]).map(v=>[Number(v.volunteer_pid),v]));
+ const rows=job
+  ?taskRows.filter(r=>r[1]===job).map(([pid,,target,complete,partial])=>({pid:Number(pid),name:known.get(Number(pid))?.display_name||'อสม. (รอรีเฟรชรายชื่อ)',community:known.get(Number(pid))?.community||'',target,complete,partial}))
+  :[...known.values()].map(v=>({pid:Number(v.volunteer_pid),name:v.display_name,community:v.community||'',target:Number(v.target||0),complete:Number(v.complete||0),partial:Number(v.partial||0)}));
+ // The real share decides the level: 89.96% shows as 90.0 but is not yet a pass.
+ return rows.filter(r=>r.target>0).map(r=>({...r,due:r.target-r.complete-r.partial,share:r.complete*100/r.target,level:level(r.complete*100/r.target)}))
+  .sort((a,b)=>a.share-b.share||String(a.name).localeCompare(String(b.name),'th'));
+}
+
+export function mountVolunteerProgress(panel,{client,profile,dashboard,wide,openWorkList}){
+ if(!panel)return;
+ if(!document.getElementById('vp289-style')){const s=document.createElement('style');s.id='vp289-style';s.textContent=css;document.head.append(s);}
+ const admin=profile.role==='admin',body=panel.querySelector('[data-vp-body]'),tools=panel.querySelector('[data-vp-tools]');
+ const communities=[...new Set((dashboard.volunteers||[]).map(v=>v.community).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'th'));
+ let job='',community='',chosen='',taskRows=null,countedAt=null,names=true,ticket=0;
+ tools.innerHTML=wide?`<div class="vp289"><div class="vp289-pick"><label>เลือกงาน<select data-vp-job><option value="">รวมทุกงาน</option>${OVERVIEW.map(k=>`<option value="${k}">${esc(JOBS[k].name)}</option>`).join('')}</select></label>${admin?`<label>ชุมชน<select data-vp-community><option value="">ทุกชุมชน</option>${communities.map(c=>`<option>${esc(c)}</option>`).join('')}</select></label>`:''}</div>
+<div class="vp289-levels" role="group" aria-label="เลือกดูตามระดับ"></div><p data-vp-status role="status"></p><button type="button" class="primary vp289-make" data-vp-make>ทำภาพส่ง LINE</button><div class="vp289-picture" data-vp-picture hidden></div></div>`
+  :profile.role==='staff'?'<p class="field200-note">ดูทุกคนและทำภาพส่ง LINE ได้ที่ปุ่ม "ชุมชนของฉัน" ด้านบน</p>':'';
+ const $=s=>tools.querySelector(s),box=$('[data-vp-picture]'),status=$('[data-vp-status]');
+ const inCommunity=()=>progressRows(dashboard.volunteers,job,taskRows).filter(r=>!community||r.community===community);
+ const closePicture=()=>{ticket++;if(box){box.hidden=true;box.replaceChildren();}};
+ function draw(){
+  const all=inCommunity(),rows=chosen?all.filter(r=>r.level.key===chosen):all;
+  body.innerHTML=rows.map(r=>`<tr><td><strong>${esc(r.name)}</strong></td><td>${esc(r.community||'—')}</td><td>${num(r.target)}</td><td>${num(r.complete)}</td><td>${num(r.partial)}</td><td>${num(r.due)}</td><td><strong>${r.share.toFixed(1)}%</strong></td><td><span class="vp289-level" style="background:${r.level.soft};color:${r.level.ink}">${r.level.mark} ${r.level.label}</span></td><td><button type="button" class="field200-open" data-volunteer="${r.pid}">ดูงาน</button></td></tr>`).join('')||`<tr><td colspan="9" class="field200-empty">${chosen?'ไม่มี อสม. ในระดับนี้':'ไม่มีข้อมูล อสม.'}</td></tr>`;
+  body.querySelectorAll('[data-volunteer]').forEach(b=>b.onclick=()=>openWorkList({volunteer_pid:Number(b.dataset.volunteer),task_type:job}));
+  if(!wide)return;
+  const levels=$('.vp289-levels');levels.innerHTML=LEVELS.map(l=>`<button type="button" data-level="${l.key}" aria-pressed="${chosen===l.key}" style="--bar:${l.color};--soft:${l.soft};--ink:${l.ink}"><b>${l.mark} ${l.label}</b><span>${num(all.filter(r=>r.level.key===l.key).length)} คน</span><small>${l.range}</small></button>`).join('');
+  levels.querySelectorAll('button').forEach(b=>b.onclick=()=>{const key=b.dataset.level;chosen=chosen===key?'':key;closePicture();draw();levels.querySelector(`[data-level="${key}"]`)?.focus();});
+  status.textContent=chosen?`แสดง ${num(rows.length)} จาก ${num(all.length)} คน · กดระดับเดิมอีกครั้งเพื่อดูทั้งหมด`:`อสม. ${num(all.length)} คน · กดที่ระดับเพื่อดูเฉพาะกลุ่ม`;
+ }
+ async function picture(){
+  const mine=++ticket,all=inCommunity(),rows=chosen?all.filter(r=>r.level.key===chosen):all;
+  if(!all.length){status.textContent='ไม่มีข้อมูลสำหรับทำภาพ';return;}
+  if(names&&(!rows.length||rows.length>MAX_NAMES)){
+   if(!rows.length){status.textContent='ไม่มี อสม. ในระดับนี้';return;}
+   status.textContent=`มี ${num(rows.length)} คน ภาพหนึ่งใส่ชื่อได้ ${MAX_NAMES} คน กรุณาเลือกชุมชนหรือเลือกระดับก่อน`;return;
+  }
+  const button=$('[data-vp-make]');button.disabled=true;
+  try{
+   const made=await makePeoplePicture({job,rows,all,names,filter:names?LEVELS.find(l=>l.key===chosen):null,scope:community||(admin?'ทุกชุมชน':profile.community||'ชุมชนของฉัน'),
+    periodStart:dashboard.period_start,countedAt:job?countedAt:dashboard.snapshot_generated_at||dashboard.fetched_at||new Date().toISOString()});
+   if(mine!==ticket||!box.isConnected)return;
+   const file=new File([made.blob],`PRB_VHV_${job||'all'}_${new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Bangkok'})}.png`,{type:'image/png'}),canShare=!!navigator.canShare?.({files:[file]});
+   const make=(text,kind,fn)=>{const b=document.createElement('button');b.type='button';b.className=kind;b.textContent=text;b.onclick=fn;return b;};
+   const kinds=document.createElement('div'),actions=document.createElement('div'),warn=document.createElement('p'),img=new Image();
+   kinds.setAttribute('role','group');kinds.setAttribute('aria-label','เลือกแบบภาพ');
+   for(const [value,text] of [[true,'มีชื่อ อสม.'],[false,'ไม่มีชื่อ']]){const b=make(text,'secondary',()=>{names=value;picture();});b.setAttribute('aria-pressed',String(names===value));kinds.append(b);}
+   warn.className='vp289-warn';warn.textContent=names?'ภาพนี้มีชื่อและร้อยละของแต่ละคน ควรส่งในแชตส่วนตัว ถ้าส่งกลุ่มรวมให้เลือก "ไม่มีชื่อ"':'ภาพนี้ไม่มีชื่อบุคคล ส่งในกลุ่มรวมได้';
+   // The file is ready before the tap: iPhone only opens the share sheet straight from a tap.
+   if(canShare)actions.append(make('ส่งภาพเข้า LINE','primary',()=>navigator.share({files:[file]}).catch(e=>{if(e?.name!=='AbortError')status.textContent='เปิดหน้าส่งภาพไม่ได้ กรุณาบันทึกภาพแล้วแนบใน LINE';})));
+   actions.append(make('บันทึกภาพ',canShare?'secondary':'primary',()=>{const a=document.createElement('a');a.href=made.url;a.download=file.name;document.body.append(a);a.click();a.remove();}));
+   img.src=made.url;img.alt=made.alt;box.replaceChildren(kinds,warn,actions,img);box.hidden=false;box.scrollIntoView?.({block:'nearest'});
+  }catch{if(mine===ticket)status.textContent='สร้างภาพไม่สำเร็จ กรุณาลองใหม่';}
+  finally{button.disabled=false;}
+ }
+ if(wide){
+  $('[data-vp-make]').onclick=picture;
+  if(admin)$('[data-vp-community]').onchange=e=>{community=e.target.value;closePicture();draw();};
+  $('[data-vp-job]').onchange=async e=>{
+   const want=e.target.value;closePicture();
+   if(want&&!taskRows){
+    const select=e.target;select.disabled=true;$('[data-vp-make]').disabled=true;status.textContent='กำลังโหลดยอดแยกงาน…';
+    try{
+     // A failed answer throws, so it is not remembered.
+     const data=await sharedCall(`field-volunteer-tasks-v289:${profile.user_id}`,async()=>{const r=await client.rpc('field_volunteer_tasks_v289');if(r.error||!Array.isArray(r.data?.rows))throw r.error||new Error('no rows');return r.data;},300000);
+     taskRows=data.rows;countedAt=data.counted_at;
+    }catch{if(select.isConnected){select.value=job;draw();status.textContent='โหลดยอดแยกงานไม่สำเร็จ กรุณาเลือกใหม่อีกครั้ง';}return;}
+    finally{select.disabled=false;$('[data-vp-make]').disabled=false;}
+    if(!select.isConnected)return;
+   }
+   job=want;draw();
+  };
+ }
+ draw();
+}

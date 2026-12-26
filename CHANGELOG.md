@@ -1,3 +1,10 @@
+## Cloud v2.0.289 - 2026-12-26
+
+- Work page, results per volunteer: choose all jobs together or one job, and tap a level to see only that group. Four levels, the same as the Local report: up to 50%, over 50 to 80%, over 80 but under 90%, and 90% or more. Each has a colour, a mark and a word.
+- A picture for LINE from that table, with names for a private chat or without names for a group. Admins pick a community; community leaders make it for their own community. The picture is made on the phone and nothing is stored.
+- The community picture uses the same four levels instead of three.
+- Migration 20261226002539: one read-only function with the numbers per volunteer and job, for admins and community leaders. It is asked only when one job is chosen. No target, result or permission is changed.
+
 ## Cloud v2.0.288 - 2026-12-25
 
 - Houses, household detail, screening and the overview note use plain words instead of JHCIS register codes such as "type 2": a person named in the house register but not living there now reads as exactly that. Admin pages keep the codes. Wording only; counts, targets and the database are unchanged.

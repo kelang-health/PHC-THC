@@ -1,0 +1,56 @@
+// Synthetic names only. Real modules in a real browser: roles, totals, levels, one load, picture, phone width.
+const assert=require('node:assert/strict'),http=require('node:http'),fs=require('node:fs'),path=require('node:path');
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright'),root=path.resolve(__dirname,'..');
+const types={'.mjs':'text/javascript','.js':'text/javascript','.webp':'image/webp','.css':'text/css'};
+const csp=(fs.readFileSync(path.join(root,'index.html'),'utf8').match(/Content-Security-Policy"\s+content="([^"]+)"/)||[])[1];
+const server=http.createServer((q,r)=>{const p=new URL(q.url,'http://x').pathname;
+ if(p==='/'){r.setHeader('Content-Type','text/html; charset=utf-8');return r.end(`<!doctype html><html lang="th"><head>${csp?`<meta http-equiv="Content-Security-Policy" content="${csp}">`:''}<meta name="viewport" content="width=device-width"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/field-mobile.css"></head><body class="app-ready"><main><section class="card" data-portal-panel="work"><div data-field200-host></div></section></main></body></html>`);}
+ if(p==='/shared-runtime-v2035.mjs'){r.setHeader('Content-Type','text/javascript');return r.end(`const kept=new Map();export const invalidateShared=()=>{},getSharedProfile=async()=>window.fixture.profile,getSharedSupabase=async()=>({rpc:(n,a)=>window.fixture.rpc(n,a)}),bindPortalActivation=(k,f)=>f(),isPortalViewActive=()=>true,sharedCall=async(k,f,t)=>{if(kept.has(k))return kept.get(k);const v=await f();if(t>=300000)kept.set(k,v);return v;};`);}
+ const f=path.join(root,p.slice(1));if(!fs.existsSync(f)){r.writeHead(404);return r.end();}r.setHeader('Content-Type',types[path.extname(f)]||'text/plain');r.end(fs.readFileSync(f));});
+(async()=>{
+ await new Promise(d=>server.listen(0,'127.0.0.1',d));
+ const browser=await chromium.launch(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{channel:'chrome'});
+ try{for(const [role,width] of [['staff',390],['admin',1280]]){
+  const page=await browser.newPage({viewport:{width,height:900}}),errors=[];page.setDefaultTimeout(8000);
+  page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(/Content Security/i.test(m.text()))errors.push(m.text());});
+  await page.goto(`http://127.0.0.1:${server.address().port}/`);
+  // The whole Work page is the real one; only the signed-in person and the server answers are made up.
+  const mount=wide=>page.evaluate(async({role,wide})=>{
+   window.M=await import('/volunteer-progress-v289.mjs');window.calls=0;window.lists=[];
+   const done=[0,10,11,16,17,18,20],volunteers=Array.from({length:role==='admin'?70:14},(_,i)=>({volunteer_pid:i+1,display_name:'นางทดสอบ นามสมมติ '+(i+1),community:role==='admin'&&i%2?'ชุมชนสอง':'ชุมชนหนึ่ง',target:20,complete:done[i%7],partial:i%7===0?1:0,due:0}));
+   window.fixture={profile:{role,user_id:role,active:true,community:'ชุมชนหนึ่ง'},rpc:async(n,a)=>{
+    if(n==='report_snapshot_v2033')return {data:{period_start:'2026-10-01',snapshot_generated_at:'2026-12-26T00:00:00Z',scope_label:'ทดสอบ',tasks:[],communities:[],volunteers}};
+    if(n==='field_volunteer_tasks_v289'){window.calls++;if(window.fail)return {error:{message:'offline'}};return {data:{counted_at:'2026-12-26T01:00:00Z',rows:[[1,'ncd',10,10,0],[2,'ncd',10,8,1],[2,'growth',2,0,0],[99,'ncd',4,1,0]]}};}
+    if(/^field_work_list/.test(n)){window.lists.push(a);return {data:[]};}
+    return {data:[]};}};
+   localStorage.setItem('phc.field.scope',wide?'community':'self');localStorage.setItem('phc.care.scope',wide?'community':'self');
+   window.__PHC_FIELD_WORK_V200__=false;await (await import('/field-work-reporting-v200.mjs')).initFieldWorkReportingV200();
+  },{role,wide}).then(()=>page.locator('[data-vp-body] tr').first().waitFor());
+  if(role==='staff'){await mount(false);assert.equal(await page.locator('[data-vp-tools] select').count(),0);assert.match(await page.locator('[data-vp-tools]').innerText(),/ชุมชนของฉัน/);await page.reload();}
+  await mount(true);
+  const n=role==='admin'?10:2,row=page.locator('[data-vp-body] tr'),lv=k=>page.locator(`[data-level=${k}]`),make=page.locator('[data-vp-make]'),st=page.locator('[data-vp-status]');
+  assert.equal(await row.count(),n*7);assert.equal(await page.evaluate(()=>calls),0,'all jobs costs no request');
+  for(const [k,c] of [['help',2],['follow',2],['near',1],['pass',2]])assert.match(await lv(k).innerText(),new RegExp(`\\n${c*n} คน`),k);
+  assert.equal(await page.locator('[data-vp-community]').count(),role==='admin'?1:0);
+  if(role==='admin'){await make.click();assert.match(await st.innerText(),/ใส่ชื่อได้ 40 คน/);await page.selectOption('[data-vp-community]','ชุมชนสอง');assert.equal(await row.count(),35);}
+  await make.click();const box=page.locator('[data-vp-picture]');await box.locator('img').waitFor();
+  assert.match(await box.innerText(),/แชตส่วนตัว/);assert(await box.locator('img').evaluate(i=>i.decode().then(()=>i.naturalWidth===1080)));
+  if(process.env.SHOT){fs.writeFileSync(`${process.env.SHOT}-${role}.png`,Buffer.from((await box.locator('img').getAttribute('src')).split(',')[1],'base64'));await page.screenshot({path:`${process.env.SHOT}-${role}-page.png`,fullPage:role==='staff'});}
+  const tall=await box.locator('img').evaluate(i=>i.naturalHeight);
+  await box.getByText('ไม่มีชื่อ',{exact:true}).click();await page.waitForFunction(h=>document.querySelector('[data-vp-picture] img').naturalHeight<h,tall);
+  assert.match(await box.innerText(),/ไม่มีชื่อบุคคล/);
+  if(process.env.SHOT)fs.writeFileSync(`${process.env.SHOT}-${role}-noname.png`,Buffer.from((await box.locator('img').getAttribute('src')).split(',')[1],'base64'));
+  await lv('near').click();assert.equal(await box.isHidden(),true,'an old picture never stays beside a new choice');assert.equal(await lv('near').getAttribute('aria-pressed'),'true');await lv('near').click();
+  await page.evaluate(()=>window.fail=true);await page.selectOption('[data-vp-job]','ncd');await st.getByText('ไม่สำเร็จ').waitFor();assert.equal(await page.locator('[data-vp-job]').inputValue(),'');
+  await page.evaluate(()=>window.fail=false);if(role==='admin')await page.selectOption('[data-vp-community]','');
+  await page.selectOption('[data-vp-job]','ncd');await page.waitForFunction(()=>document.querySelectorAll('[data-vp-body] tr').length===3);
+  assert.match(await row.nth(0).innerText(),/รอรีเฟรช/);assert.match(await row.nth(1).innerText(),/ต้องติดตาม/);
+  await page.selectOption('[data-vp-job]','growth');assert.equal(await row.count(),1);await page.selectOption('[data-vp-job]','child_development');assert.match(await row.innerText(),/ไม่มีข้อมูล/);
+  assert.equal(await page.evaluate(()=>calls),2,'one failed, one kept');
+  await page.selectOption('[data-vp-job]','ncd');await row.nth(1).locator('button').click();assert.deepEqual(await page.evaluate(()=>[lists[0].p_volunteer_pid,lists[0].p_task_type]),[2,'ncd']);
+  await page.locator('.field200-close').click();
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no sideways scroll');
+  assert.equal(await page.evaluate(()=>M.progressRows([{volunteer_pid:1,display_name:'a',target:10000,complete:8996}],'',null)[0].level.key),'near');
+  assert.deepEqual(errors,[]);console.log('PASS volunteer progress',role,width);
+ }}finally{await browser.close();server.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;server.close();});

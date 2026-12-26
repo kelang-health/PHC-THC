@@ -1,4 +1,4 @@
-import {plain} from './plain-words-v276.mjs?v=2.0.288';
+import {plain} from './plain-words-v276.mjs?v=2.0.289';
 const titles={growth:'น้ำหนัก / ส่วนสูง',child_development:'พัฒนาการเด็ก'};
 const states={due:['งานค้าง','#a51d2c','#fff1f2'],partial:['ลงไม่ครบ','#805100','#fff3c4'],complete:['ครบแล้ว','#076344','#e1faed'],complete_late:['ครบแล้ว · นอกช่วง','#076344','#e1faed']};
 export async function openChildList(client,task,scope,owner){
