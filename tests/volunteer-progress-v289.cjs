@@ -50,6 +50,8 @@ const server=http.createServer((q,r)=>{const p=new URL(q.url,'http://x').pathnam
   await page.evaluate(()=>{HTMLCanvasElement.prototype.toBlob=f=>f(null);});await box.getByText('มีชื่อ อสม.',{exact:true}).click();await st.getByText('สร้างภาพไม่สำเร็จ').waitFor();
   assert.deepEqual(await at(),{img:false,buttons:0,hidden:true});assert.equal(await make.isEnabled(),true);
   await page.evaluate(()=>{HTMLCanvasElement.prototype.toBlob=window.realBlob;});await make.click();await box.locator('img').waitFor();
+  // Boxes added above later do not push the button down, and it is there once.
+  assert.equal(await page.evaluate(async()=>{const p=document.querySelector('[data-portal-panel=work]');for(let i=0;i<3;i++){p.insertAdjacentHTML('afterbegin','<div style="height:600px">x</div>');await new Promise(r=>setTimeout(r));}return p.firstElementChild.matches('[data-vp-jump]')&&document.querySelectorAll('[data-vp-jump]').length;}),1);
   await page.evaluate(()=>scrollTo(0,0));await page.locator('[data-vp-jump]').click();await page.waitForFunction(()=>{const t=document.querySelector('[data-volunteer-progress]').getBoundingClientRect().top;return t>=0&&t<200;});
   await lv('near').click();assert.equal(await box.isHidden(),true,'an old picture never stays beside a new choice');assert.equal(await lv('near').getAttribute('aria-pressed'),'true');await lv('near').click();
   await page.evaluate(()=>window.fail=true);await page.selectOption('[data-vp-job]','ncd');await st.getByText('ไม่สำเร็จ').waitFor();assert.equal(await page.locator('[data-vp-job]').inputValue(),'');

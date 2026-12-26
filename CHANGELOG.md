@@ -1,3 +1,7 @@
+## Cloud v2.0.291 - 2026-12-26
+
+- Work page: the button to the results per volunteer is now the first thing on the page. In 2.0.290 it sat under the admin operations box, almost two screens down. No database change.
+
 ## Cloud v2.0.290 - 2026-12-26
 
 - Picture for LINE: when the kind of picture is changed, the old picture and its share button disappear at once, so one with names cannot be sent by mistake while the new one is drawn. The icons are loaded once.

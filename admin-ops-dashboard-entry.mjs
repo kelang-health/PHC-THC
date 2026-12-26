@@ -1,6 +1,6 @@
 import {mountAdminDashboard} from './admin-ops-dashboard.mjs?v=240';
 import {getSharedSupabase} from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
-import {waitingRows} from './member-waiting-v2261.mjs?v=2.0.290';
+import {waitingRows} from './member-waiting-v2261.mjs?v=2.0.291';
 import {SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY} from './admin-ops-config-v234.mjs';
 const client = await getSharedSupabase(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 const denied=(status)=>Object.assign(new Error('Dashboard unavailable'),{status});

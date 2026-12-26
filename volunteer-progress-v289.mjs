@@ -1,11 +1,11 @@
 // Work per volunteer: all jobs together or one job, four levels, and a picture for LINE.
 // "All jobs" uses the report already on the page. One job is asked for once, only when chosen.
-import {JOBS,OVERVIEW,LEVELS,level,makePeoplePicture} from './summary-picture-v279.mjs?v=2.0.290';
+import {JOBS,OVERVIEW,LEVELS,level,makePeoplePicture} from './summary-picture-v279.mjs?v=2.0.291';
 import {sharedCall} from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=v=>Number(v||0).toLocaleString('th-TH');
 export const MAX_NAMES=40;
-const css=`.vp289{display:grid;gap:12px;margin:14px}.vp289 label{display:grid;gap:5px;font-weight:700}.vp289 select{min-height:48px;padding:8px 10px;border:1px solid #adcfc3;border-radius:10px;font:inherit;background:#fff;max-width:100%}.vp289-pick{display:flex;gap:12px;flex-wrap:wrap}.vp289-levels{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.vp289-levels button{display:grid;gap:2px;min-height:64px;padding:8px 10px;border:2px solid var(--bar);border-radius:14px;background:var(--soft);color:var(--ink);font:inherit;text-align:left;cursor:pointer}.vp289-levels b{font-size:1.05rem}.vp289-levels small{color:#3d5149}.vp289-levels button[aria-pressed=true]{box-shadow:0 0 0 3px var(--bar)}.vp289 p{margin:0}[data-volunteer-progress]{scroll-margin-top:84px}.vp289-jump{justify-self:start;min-height:48px}.vp289-level{display:inline-block;padding:3px 10px;border-radius:20px;font-weight:700;white-space:nowrap}.vp289-make{justify-self:start;min-height:48px}.vp289-picture{display:grid;gap:12px;justify-items:center;padding:14px;border-radius:16px;background:#f5fbf8}.vp289-picture[hidden]{display:none}.vp289-picture img{width:min(100%,420px);height:auto;border-radius:14px;box-shadow:0 6px 20px #1c2b4a2e}.vp289-picture div{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}.vp289-picture button{min-height:48px}.vp289-picture [aria-pressed=true]{background:#126f61;color:#fff}.vp289-warn{padding:10px 14px;border-radius:12px;background:#fff4d6;color:#6b4a00;font-weight:700}@media(max-width:700px){.vp289-jump{justify-self:stretch}.vp289-pick label{width:100%}.vp289-levels{grid-template-columns:1fr 1fr}.vp289-make{justify-self:stretch}}`;
+const css=`.vp289{display:grid;gap:12px;margin:14px}.vp289 label{display:grid;gap:5px;font-weight:700}.vp289 select{min-height:48px;padding:8px 10px;border:1px solid #adcfc3;border-radius:10px;font:inherit;background:#fff;max-width:100%}.vp289-pick{display:flex;gap:12px;flex-wrap:wrap}.vp289-levels{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.vp289-levels button{display:grid;gap:2px;min-height:64px;padding:8px 10px;border:2px solid var(--bar);border-radius:14px;background:var(--soft);color:var(--ink);font:inherit;text-align:left;cursor:pointer}.vp289-levels b{font-size:1.05rem}.vp289-levels small{color:#3d5149}.vp289-levels button[aria-pressed=true]{box-shadow:0 0 0 3px var(--bar)}.vp289 p{margin:0}[data-volunteer-progress]{scroll-margin-top:84px}.vp289-jump{display:block;min-height:48px;margin:0 0 12px}.vp289-level{display:inline-block;padding:3px 10px;border-radius:20px;font-weight:700;white-space:nowrap}.vp289-make{justify-self:start;min-height:48px}.vp289-picture{display:grid;gap:12px;justify-items:center;padding:14px;border-radius:16px;background:#f5fbf8}.vp289-picture[hidden]{display:none}.vp289-picture img{width:min(100%,420px);height:auto;border-radius:14px;box-shadow:0 6px 20px #1c2b4a2e}.vp289-picture div{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}.vp289-picture button{min-height:48px}.vp289-picture [aria-pressed=true]{background:#126f61;color:#fff}.vp289-warn{padding:10px 14px;border-radius:12px;background:#fff4d6;color:#6b4a00;font-weight:700}@media(max-width:700px){.vp289-jump{width:100%}.vp289-pick label{width:100%}.vp289-levels{grid-template-columns:1fr 1fr}.vp289-make{justify-self:stretch}}`;
 
 // Rows of the table. taskRows = [volunteer_pid, job, target, complete, partial]
 export function progressRows(volunteers,job,taskRows){
@@ -18,6 +18,7 @@ export function progressRows(volunteers,job,taskRows){
   .sort((a,b)=>a.share-b.share||String(a.name).localeCompare(String(b.name),'th'));
 }
 
+let keepFirst=null;
 export function mountVolunteerProgress(panel,{client,profile,dashboard,wide,openWorkList}){
  if(!panel)return;
  if(!document.getElementById('vp289-style')){const s=document.createElement('style');s.id='vp289-style';s.textContent=css;document.head.append(s);}
@@ -67,8 +68,13 @@ export function mountVolunteerProgress(panel,{client,profile,dashboard,wide,open
   finally{if(mine===ticket||box.hidden)button.disabled=false;}
  }
  if(wide){
-  const jump=document.querySelector('[data-vp-jump]');
-  if(jump)jump.onclick=()=>{panel.scrollIntoView({block:'start'});$('[data-vp-job]').focus({preventScroll:true});};
+  // Other parts of the page add their own boxes above this one, so the button keeps itself first.
+  const page=panel.closest('[data-portal-panel="work"]'),jump=document.createElement('button');
+  jump.type='button';jump.className='secondary vp289-jump';jump.dataset.vpJump='';jump.textContent='ผลงานราย อสม. และภาพส่ง LINE';
+  jump.onclick=()=>{panel.scrollIntoView({block:'start'});$('[data-vp-job]')?.focus({preventScroll:true});};
+  keepFirst?.disconnect();page.prepend(jump);
+  keepFirst=new MutationObserver(()=>{if(!jump.isConnected)keepFirst.disconnect();else if(page.firstElementChild!==jump)page.prepend(jump);});
+  keepFirst.observe(page,{childList:true});
   $('[data-vp-make]').onclick=picture;
   if(admin)$('[data-vp-community]').onchange=e=>{community=e.target.value;closePicture();draw();};
   $('[data-vp-job]').onchange=async e=>{
