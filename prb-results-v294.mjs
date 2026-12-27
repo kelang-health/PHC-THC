@@ -16,7 +16,7 @@ const icon=i=>paint(el('i',{class:'prb-job-icon','aria-hidden':'true'}),'backgro
 export async function open(first='',where=''){
  const p=await me();if(!['staff','user'].includes(p?.role))return;
  const chair=p.role==='staff',at=chair&&where?{scope:where,pid:null}:scopeOf(p),wide=at.scope==='community';
- const s=openSheet(wide?'วิเคราะห์ผลคัดกรองชุมชน':at.scope==='volunteer'?'ผลคัดกรองของ อสม. ที่เลือก':'ผลคัดกรองบ้านที่ฉันดูแล',{note:'เห็นเฉพาะ'+scopeText(p,at)}),args={p_scope:at.scope,p_owner_pid:at.pid};
+ const s=openSheet(wide?'วิเคราะห์ผลคัดกรองชุมชน':at.scope==='volunteer'?'ผลคัดกรองของ อสม. ที่เลือก':'ผลคัดกรองบ้านที่ฉันดูแล',{note:'เห็นเฉพาะ'+(wide?'ชุมชนที่ท่านดูแล'+(p.community?' · '+p.community:''):scopeText(p,at))}),args={p_scope:at.scope,p_owner_pid:at.pid};
  if(!FLAGS.serverReady)return add(s.body,say('empty','ต้องเปิดใช้ส่วนฐานข้อมูลก่อน จึงยังไม่มีตัวเลขให้แสดง'));
  let d=null;
  const count=(job,item,g)=>d.rows.reduce((n,r)=>n+(r[0]===job&&r[1]===item&&(g==null||r[2]===g)?Number(r[3]):0),0);
