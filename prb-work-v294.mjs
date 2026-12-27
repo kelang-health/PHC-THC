@@ -14,7 +14,9 @@ export const myHouses=p=>legacy(`my-household-cards-v2039:${p.user_id}:${p.volun
 export const noPoint=h=>h.latitude==null||h.longitude==null;
 
 const person=r=>({source_pcucode:r.source_pcucode,source_pid:r.source_pid,display_name:r.display_name,house_id:r.house_id||null,house_no:r.house_no,community:r.community,volunteer_pid:r.volunteer_pid??null,owner_known:'volunteer_pid' in r});
-const fromFollowup=r=>({key:'followup:'+r.id,kind:'followup',task_type:r.followup_type,label:'ติดตามผล'+(r.domain_code?domainText(r.domain_code):'คัดกรอง'),reason:r.summary||'พบผลที่ต้องติดตาม',priority:r.priority,due_on:null,since:String(r.created_at||'').slice(0,10),...person(r),buckets:r.priority==='red'?['urgent']:[]});
+// A 9-domain result that the system did not mark red is something to watch, not a task: volunteers never close it.
+export const isWatch=r=>(r.buckets||[]).includes('watch');
+const nine=r=>r.followup_type==='elderly9',fromFollowup=r=>({key:'followup:'+r.id,kind:'followup',task_type:r.followup_type,label:(nine(r)?(r.priority==='red'?'ส่งต่อเจ้าหน้าที่ · ':'เฝ้าระวัง · '):'ติดตามผล')+(r.domain_code?domainText(r.domain_code):'คัดกรอง'),reason:r.summary||'พบผลที่ต้องติดตาม',priority:r.priority,due_on:null,since:String(r.created_at||'').slice(0,10),...person(r),buckets:r.priority==='red'?['urgent']:nine(r)?['watch']:[]});
 const fromRepeat=r=>({key:'repeat:'+r.source_screen_id,kind:'repeat',task_type:r.kind,label:r.kind==='bp'?'วัดความดันซ้ำ':'เจาะน้ำตาลซ้ำ',
  reason:r.kind==='bp'?`ครั้งก่อน ${r.sbp??'–'}/${r.dbp??'–'} มม.ปรอท`:`ครั้งก่อน ${r.glucose_mg_dl??'–'} มก./ดล.${r.glucose_type==='fasting'?' (งดอาหาร)':r.glucose_type==='random'?' (ไม่งดอาหาร)':''}`,priority:null,due_on:r.due_on,since:r.screened_on,...person(r),buckets:r.due_on===today()?['today']:[]});
 // The follow-up list is sorted with the urgent rows first, so reading stops at the first row that is not urgent.
@@ -52,7 +54,7 @@ export async function loadBucket(p,at,bucket,offset=0){
  else if(bucket==='follow'||bucket==='all'){
   const f=[];for(let o=0;o<1000;o+=50){const page=await ask(p,at,'screening_followup_worklist_v2195',{...scopeArgs(at),p_limit:50,p_offset:o})||[];f.push(...page.map(fromFollowup));if(page.length<50||f.length>=offset+PAGE*2)break;}
   const r=(await repeatRows(p,at,{all:true})).rows,rank=x=>x.buckets.includes('urgent')?0:x.buckets.includes('today')?2:x.due_on?3:4;
-  rows=[...f,...r].sort((a,b)=>rank(a)-rank(b)||String(a.due_on||'9').localeCompare(String(b.due_on||'9')));
+  rows=[...f.filter(x=>!isWatch(x)),...r].sort((a,b)=>rank(a)-rank(b)||String(a.due_on||'9').localeCompare(String(b.due_on||'9')));
  }
  return {rows:rows.slice(offset,offset+PAGE),total:rows.length,counts:count(rows)};
 }

@@ -1,3 +1,4 @@
+import {FLAGS} from './prb-flags-v294.mjs?v=2.0.294';
 import {mountVisits} from './daily-presence-v245.mjs?v=2.0.294';
 import { openFollowupCenter } from './screening-followup-center-v2213.mjs?v=2.0.294';
 import { getSharedSupabase, getSharedProfile, sharedCall, invalidateShared, bindPortalActivation, isPortalViewActive } from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
@@ -222,8 +223,12 @@ function simplifyOverview(host,d){
   today.querySelector('[data-care60-health="due"]').remove(); // same count as the NCD work card above
   const homes=today.querySelector('[data-care60-open]'),follow=today.querySelector('[data-care60-followup]');
   if(!(Number(d.missing_coordinates)+Number(d.review_houses)>0))homes.remove();
-  if(Number(d.followup_open)>0)follow.innerHTML=`ติดตามอาการหลังคัดกรอง ${num(d.followup_open)} เคส ›`;else follow.remove();
-  today.querySelector('h3').textContent='งานติดตาม';
+  // Most of these are 9-domain results to keep an eye on, not tasks. With the results page they open sorted by group.
+  const sorted=FLAGS.phase1&&FLAGS.serverReady;
+  if(!(Number(d.followup_open)>0))follow.remove();
+  else if(sorted){follow.className='prb-watch-bar';follow.textContent='ผลคัดกรองผู้สูงอายุ 9 ด้าน: ปกติ เสี่ยง ส่งต่อ ›';}
+  else follow.textContent=`เฝ้าระวังผลคัดกรองที่พบความเสี่ยง ${num(d.followup_open)} เรื่อง ›`;
+  today.querySelector('h3').textContent='เรื่องที่ควรดูต่อ';
   const more=document.createElement('details');more.className='vhv-more';
   more.innerHTML=`<summary><span>ดูข้อมูลเพิ่มเติม<small>ผลงานและประชากร${profile.role==='staff'?'ในขอบเขตที่เลือก':'ที่ฉันดูแล'}</small></span></summary>`;
   more.append(head.querySelector('p:last-child'),...root.querySelectorAll(':scope>[data-ov="metrics"],:scope>[data-ov="people"]'));
@@ -321,7 +326,7 @@ function render(d){
     b.onclick=()=>openChildList(supabase,b.dataset.childTask,roleScope(),ownerPid);
   }
   host.querySelectorAll('[data-care60-health]').forEach(b=>b.onclick=()=>openHealth(b.dataset.care60Health||'all',''));
-  host.querySelector('[data-care60-followup]')?.addEventListener('click',openFollowups);
+  host.querySelector('[data-care60-followup]')?.addEventListener('click',e=>e.currentTarget.classList.contains('prb-watch-bar')?import('./prb-today-v294.mjs?v=2.0.294').then(m=>m.openResults('elderly9')).catch(openFollowups):openFollowups());
   const loadAssignment=async()=>{
     const section=host.querySelector('[data-assignment]');if(!section)return;
     const rs=roleScope();let a;

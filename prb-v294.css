@@ -116,3 +116,6 @@ html:not([data-prb-bar=new]) #portal-nav :is([data-portal-view=follow],[data-por
 .prb-result{grid-template-columns:14px minmax(0,1fr);column-gap:10px;min-height:56px}.prb-result i{grid-row:1/3;width:14px;border-radius:7px;border:1px solid #0003}.prb-none{color:#3f574f}
 /* "follow" and "more" are opened from the overview page, so that button stays lit there. */
 html:not([data-prb-bar=new]) #portal #portal-nav:has(:is([data-portal-view=follow],[data-portal-view=more]).active) [data-portal-view=overview]{background:#15543a;color:#fff;box-shadow:inset 0 -4px #94e2ad}
+.prb-three{border-top:1px solid #cfe3dc;padding:10px 0}.prb-three>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:6px}
+.prb-three .prb-pick{min-height:56px;padding:6px 4px;text-align:center;justify-items:center;border-bottom-width:5px}.prb-three .prb-pick strong{font-size:1.25em}.prb-three .prb-pick:disabled{opacity:.6}
+.care60 button.prb-watch-bar{background:#fff8d2!important;color:#5c4400!important;border-color:#e3cf7a!important}

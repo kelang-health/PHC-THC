@@ -59,7 +59,7 @@ await db.exec(grab('20261006225910_care_followup_overview_v2195.sql','private.sc
 await db.exec(grab('20260917193000_jhcis_authoritative_verification_v2050.sql','private.health_can_access_house'));
 await db.exec(grab('20260909090000_health_ncd_module.sql','private.health_can_access_person'));
 const names=async()=>(await db.query("select count(*)::int n from pg_proc")).rows[0].n,before=await names();
-await db.exec(read('proposed/prb-v294.sql'));
+const install=async()=>{for(const n of [1,2,3])await db.transaction(t=>t.exec(read(`proposed/prb-v294-${n}.sql`)));};await install();
 const uid=i=>db.query('select md5($1)::uuid::text u',[String(i)]).then(r=>r.rows[0].u);
 const as=async(i,fn)=>{await db.query("select set_config('test.uid',$1,false)",[i?await uid(i):'']);await db.exec('set role authenticated');try{return await fn();}finally{await db.exec('reset role');}};
 const call=async(sql,args=[])=>(await db.query('select public.'+sql+' v',args)).rows[0].v;
@@ -68,15 +68,15 @@ const house=i=>db.query("select md5($1)::uuid::text u",['h'+i]).then(r=>r.rows[0
 const ok=n=>console.log('ok  ',n);
 
 const u=await as(3,()=>call("prb_today_v294('community',null)"));
-assert.equal(u.scope,'self');assert.deepEqual(u.buckets.urgent,{tasks:1,people:1,houses:1});assert.equal(u.buckets.overdue.tasks,1);assert.equal(u.buckets.today.tasks,1);assert.equal(u.buckets.unscreened.tasks,2);assert.equal(u.buckets.all.tasks,6);assert.equal(u.buckets.all.people,2);assert.equal(u.coord_missing,1);
+assert.equal(u.scope,'self');assert.deepEqual(u.buckets.urgent,{tasks:1,people:1,houses:1});assert.equal(u.buckets.overdue.tasks,1);assert.equal(u.buckets.today.tasks,1);assert.equal(u.buckets.unscreened.tasks,2);assert.equal(u.buckets.all.tasks,5);assert.equal(u.buckets.watch.tasks,1,'a 9-domain result that is not red is watched, not a task');assert.equal(u.buckets.all.people,2);assert.equal(u.coord_missing,1);
 ok('volunteer: counts, own houses only even when asking for the community');
-for(const [who,scope] of [[3,'self'],[2,'self'],[2,'community'],[5,'community'],[1,'all']])for(const b of ['urgent','overdue','today','unscreened','all']){
+for(const [who,scope] of [[3,'self'],[2,'self'],[2,'community'],[5,'community'],[1,'all']])for(const b of ['urgent','overdue','today','unscreened','all','watch']){
  const t=await as(who,()=>call('prb_today_v294($1,null)',[scope])),l=await as(who,()=>call('prb_today_list_v294($1,null,$2,100,0)',[scope,b]));
  assert.equal(l.total,t.buckets[b].tasks);assert.equal(l.rows.length,l.total);assert.equal(new Set(l.rows.map(r=>r.key)).size,l.total);}
 ok('every count equals its list, no row twice');
 const c=await as(2,()=>call("prb_today_list_v294('community',null,'all',100,0)"));assert.ok(c.rows.every(r=>r.community==='A'));assert.deepEqual(c.rows.map(r=>r.rank),[...c.rows.map(r=>r.rank)].sort());
 assert.equal((await as(1,()=>call("prb_today_v294('all',null)"))).buckets.overdue.tasks,2);
-assert.equal((await as(2,()=>call("prb_today_v294('volunteer',101)"))).buckets.all.tasks,6);
+assert.equal((await as(2,()=>call("prb_today_v294('volunteer',101)"))).buckets.all.tasks,5);
 await denied(as(2,()=>call("prb_today_v294('volunteer',102)")));await denied(as(6,()=>call('prb_today_v294()')));await denied(as(0,()=>call('prb_today_v294()')));await denied(as(5,()=>call("prb_today_v294('self',null)")),/SCOPE_NOT_READY/);
 ok('chair stays in the community; closed and signed-out accounts are refused');
 await db.exec('set role anon');await denied(call('prb_today_v294()'));await db.exec('reset role');
@@ -118,10 +118,20 @@ let seen=0;for(const [job,item,g,n] of res.rows){const l=await as(2,()=>call('pr
 const risk=await as(2,()=>call("prb_results_list_v294('ncd','bp','risk')"));assert.deepEqual([risk.rows[0].source_pid,risk.rows[0].volunteer,risk.rows[0].detail],[20,'หนึ่ง','BP at risk · 134/86'],'latest record wins');assert.equal((await as(2,()=>call("prb_results_list_v294('elderly9','people','found')"))).rows[0].detail,'depression,oral');
 await db.exec("update public.houses set house_no='9/2' where id=md5('h5')::uuid");const byHouse=(await as(2,()=>call("prb_results_list_v294('ncd','progress','waiting')"))).rows.map(r=>r.house_no);assert.deepEqual(byHouse,[...byHouse].sort((a,b)=>parseInt(a)-parseInt(b)),'9/2 comes before 10');assert.equal(byHouse[0],'9/2');
 const two=async o=>(await as(2,()=>call("prb_results_list_v294('ncd','progress','waiting',1,$1)",[o]))).rows[0].source_pid;assert.notEqual(await two(0),await two(1));
+// A volunteer gets the same page for the houses in their own care, whatever scope or person is asked for.
+{const pid=(await db.query('select volunteer_pid from public.profiles where user_id=$1',[(await db.query("select user_id from public.profiles where role='user' and volunteer_pid=101")).rows[0].user_id])).rows[0].volunteer_pid;assert.equal(Number(pid),101);
+ const mine=await as(3,()=>call('prb_results_v294()')),same=await as(3,()=>call("prb_results_v294('community',102)"));assert.deepEqual(mine.rows,same.rows,'scope cannot be widened');
+ const own=new Set((await db.query("select p.source_pid from public.health_persons p join public.houses h on h.source_pcucode=p.house_pcucode and h.hcode=p.hcode where h.volunteer_pid=101")).rows.map(r=>Number(r.source_pid)));let n=0;
+ for(const [job,item,g,c] of mine.rows){const l=await as(3,()=>call('prb_results_list_v294($1,$2,$3)',[job,item,g]));assert.equal(l.total,c);for(const r of l.rows)assert.ok(own.has(r.source_pid),'own houses only');n+=c;}assert.ok(n>0);ok('a volunteer sees results of own houses only');}
+// Refer = marked red by the system and still open. Closing it brings the person back to "at risk".
+{await db.exec("insert into public.screening_followups(source_pcucode,source_pid,followup_type,domain_code,priority) values('06116',26,'elderly9','depression','red')");
+ const num=async(item,g)=>((await as(2,()=>call('prb_results_v294()'))).rows.find(r=>r[0]==='elderly9'&&r[1]===item&&r[2]===g)||[])[3]||0;
+ assert.deepEqual([await num('people','refer'),await num('people','found'),await num('depression','refer'),await num('oral','observation')],[1,0,1,1]);
+ await db.exec("update public.screening_followups set status='done' where source_pid=26");assert.deepEqual([await num('people','refer'),await num('people','found'),await num('depression','observation')],[0,1,1]);await db.exec('delete from public.screening_followups where source_pid=26');ok('normal, at risk and refer follow what is stored');}
 await db.exec('rollback');
-for(const i of [0,1,3,6]){await denied(as(i,()=>call('prb_results_v294()')));await denied(as(i,()=>call("prb_results_list_v294('ncd','bp','risk')")));}await denied(as(2,()=>db.query('select * from private.prb_results_v294()')));ok('results by group: every number equals its list, own community only, chairs only');
+for(const i of [0,1,6]){await denied(as(i,()=>call('prb_results_v294()')));await denied(as(i,()=>call("prb_results_list_v294('ncd','bp','risk')")));}await denied(as(2,()=>db.query("select * from private.prb_results_v294('community',null)")));ok('results by group: every number equals its list, own community only');
 const digest=async()=>{await db.exec('set role service_role');try{return await call('prb_admin_digest_v294()');}finally{await db.exec('reset role');}};const dg=await digest(),home=await as(1,()=>call("prb_today_v294('all',null)"));
 assert.deepEqual([dg.urgent,dg.overdue,dg.today,dg.coord_missing],[home.buckets.urgent.tasks,home.buckets.overdue.tasks,home.buckets.today.tasks,home.coord_missing],'same numbers as the officer home page');assert.deepEqual(Object.keys(dg).sort(),['as_of','coord_missing','no_volunteer','overdue','review_open','today','urgent']);for(const [k,v] of Object.entries(dg))if(k!=='as_of')assert.equal(typeof v,'number',k);
 for(const i of [1,2,3])await denied(as(i,()=>call('prb_admin_digest_v294()')));assert.equal((await db.query("select coalesce(nullif(current_setting('request.jwt.claims',true),''),'none') c")).rows[0].c.includes('authenticated'),false,'no officer identity is left behind');ok('Telegram totals: service only, same as the home page, numbers only');
 const ins=await as(1,()=>call('prb_insight_v294()'));assert.equal(ins.communities.length,2);assert.equal(ins.communities[0].groups[0].n,null,'small group is hidden');assert.equal(ins.trend.month[0][2],null);assert.deepEqual(Object.keys(ins.trend).sort(),['month','quarter','year']);for(const [k,r] of Object.entries(ins.trend))assert.ok(r.length>0&&r.every(x=>/^\d{4}-\d\d$/.test(x[0])),k);assert.ok(ins.trend.year.every(x=>x[0].endsWith('-10')),'fiscal year starts in October');assert.ok(ins.trend.quarter.every(x=>/-(01|04|07|10)$/.test(x[0])));assert.equal(typeof ins.communities[0].repeat_open,'number');await denied(as(2,()=>call('prb_insight_v294()')));ok('area analysis: officers only, small groups hidden');
-await db.exec(read('proposed/prb-v294-rollback.sql'));assert.equal(await names(),before);assert.equal((await db.query("select count(*)::int n from pg_class where relname like 'prb\\_%'")).rows[0].n,0);assert.equal((await db.query('select count(*)::int n from public.screening_followups')).rows[0].n,3);await db.exec(read('proposed/prb-v294.sql'));ok('rollback removes only the new parts and it can be installed again');
+await db.exec(read('proposed/prb-v294-rollback.sql'));assert.equal(await names(),before);assert.equal((await db.query("select count(*)::int n from pg_class where relname like 'prb\\_%'")).rows[0].n,0);assert.equal((await db.query('select count(*)::int n from public.screening_followups')).rows[0].n,3);await install();ok('rollback removes only the new parts and it can be installed again');

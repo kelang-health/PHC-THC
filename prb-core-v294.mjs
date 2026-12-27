@@ -80,5 +80,5 @@ export const closeSheets=()=>document.querySelectorAll('.prb-sheet').forEach(s=>
 export const say=(kind,text,retry)=>el('div',{class:'prb-state '+kind,role:kind==='bad'?'alert':'status'},el('p',{text}),retry?el('button',{type:'button',class:'prb-btn',text:'ลองใหม่',onclick:retry}):null);
 
 // Status is always an icon and a word; the colour only helps.
-export const TAGS={urgent:['!','เร่งด่วน','red'],overdue:['⏰','เลยกำหนด','orange'],today:['●','ครบกำหนดวันนี้','orange'],unscreened:['◐','ยังไม่คัดกรอง','yellow'],done:['✓','ครบแล้ว','green'],empty:['○','บ้านว่าง','grey'],coord:['⌖','ตรวจพิกัด','purple'],follow:['↻','ติดตามต่อ','blue'],nobody:['?','ไม่มีผู้ดูแล','blue']};
+export const TAGS={urgent:['!','เร่งด่วน','red'],overdue:['⏰','เลยกำหนด','orange'],today:['●','ครบกำหนดวันนี้','orange'],unscreened:['◐','ยังไม่คัดกรอง','yellow'],done:['✓','ครบแล้ว','green'],empty:['○','บ้านว่าง','grey'],coord:['⌖','ตรวจพิกัด','purple'],follow:['↻','ติดตามต่อ','blue'],watch:['◉','เฝ้าระวัง','yellow'],nobody:['?','ไม่มีผู้ดูแล','blue']};
 export const tag=k=>{const [i,t,c]=TAGS[k]||TAGS.follow;return el('span',{class:'prb-tag '+c},el('i',{'aria-hidden':'true',text:i}),t);};

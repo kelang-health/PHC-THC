@@ -1,7 +1,7 @@
 // One household page: what each member still needs, a guided home visit, and a summary before leaving.
 // Nothing is saved for the whole house. Each person opens their own existing form and is confirmed first.
 import {client,FLAGS,TAGS,add,canManage,dayText,dueText,el,esc,fill,me,num,openSheet,rpc,say,tag,timeText,troubleText} from './prb-core-v294.mjs?v=2.0.294';
-import {loadHouseTasks} from './prb-work-v294.mjs?v=2.0.294';
+import {isWatch,loadHouseTasks} from './prb-work-v294.mjs?v=2.0.294';
 import {startTask} from './prb-today-v294.mjs?v=2.0.294';
 import {openPersonHistory} from './prb-person-v294.mjs?v=2.0.294';
 let visit=null,now=null;
@@ -24,7 +24,7 @@ document.addEventListener('phc:house-detail-rendered',async e=>{
  const box=el('section',{class:'prb-visit',data:{prbVisit:'1'}});root.querySelector('.hq31-modal-head')?.insertAdjacentElement('afterend',box);
  const key=`prb294:visit:${p.user_id}:${houseId}`,house=data.house||{},members=data.members||[];
  let tasks=null,failed='';
- const of=m=>tasks?tasks.filter(t=>t.source_pcucode===m.source_pcucode&&Number(t.source_pid)===Number(m.source_pid)):known(m);
+ const all=m=>tasks?tasks.filter(t=>t.source_pcucode===m.source_pcucode&&Number(t.source_pid)===Number(m.source_pid)):known(m),of=m=>all(m).filter(t=>!isWatch(t));
  visit={key,houseId,members,house,data:store.get(key),draw};draw();
  if(FLAGS.serverReady)try{tasks=(await loadHouseTasks(p,houseId)).rows||[];}catch(err){failed=troubleText(err);}
  if(box.isConnected)draw();
@@ -32,7 +32,7 @@ document.addEventListener('phc:house-detail-rendered',async e=>{
   if(!box.isConnected)return;const v=visit?.key===key?visit.data:null,left=members.reduce((n,m)=>n+of(m).length,0);
   const has=Number.isFinite(parseFloat(house.latitude))&&Number.isFinite(parseFloat(house.longitude)),checked=has&&house.review_required!==true;
   fill(box,
-   el('div',{class:'prb-visit-top'},el('p',{},el('b',{text:has?(checked?'✓ มีพิกัดบ้าน':'⌖ มีพิกัด แต่ต้องตรวจ'):'⌖ ยังไม่มีพิกัด'}),el('br'),tasks?`งานค้าง ${num(left)} งาน · ${num(new Set(tasks.map(idOf)).size)} คน`:`งานที่ทราบ ${num(left)} งาน (เฉพาะเบาหวาน ความดัน) งานอื่นเห็นเมื่อเปิดรายคน`),
+   el('div',{class:'prb-visit-top'},el('p',{},el('b',{text:has?(checked?'✓ มีพิกัดบ้าน':'⌖ มีพิกัด แต่ต้องตรวจ'):'⌖ ยังไม่มีพิกัด'}),el('br'),tasks?`งานค้าง ${num(left)} งาน · ${num(new Set(tasks.filter(t=>!isWatch(t)).map(idOf)).size)} คน`:`งานที่ทราบ ${num(left)} งาน (เฉพาะเบาหวาน ความดัน) งานอื่นเห็นเมื่อเปิดรายคน`),
     has?el('a',{class:'prb-btn',href:`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(house.latitude+','+house.longitude)}`,target:'_blank',rel:'noopener noreferrer',text:'นำทางไปบ้านนี้'}):null),
    FLAGS.serverReady&&has?pinHistory(houseId):null,
    failed?el('p',{class:'prb-note warn',text:'งานค้างรายคน: '+failed}):null,
@@ -40,10 +40,11 @@ document.addEventListener('phc:house-detail-rendered',async e=>{
     :el('div',{class:'prb-list'},el('p',{class:'prb-count',text:`กำลังเยี่ยม · เริ่ม ${timeText(v.at)}`}),...members.map(m=>person(m,v)),el('button',{type:'button',class:'prb-btn main wide',text:'สรุปและจบการเยี่ยม',onclick:()=>summary(v)})));
  }
  function person(m,v){
-  const state=v.done[idOf(m)],mine=of(m);
+  const state=v.done[idOf(m)],mine=of(m),watch=all(m).filter(isWatch);
   return el('article',{class:'prb-task',data:{visitPerson:idOf(m)}},el('strong',{text:m.display_name||'ไม่ระบุชื่อ'}),el('span',{text:[m.age_years!=null&&num(m.age_years)+' ปี',about(m)].filter(Boolean).join(' · ')}),
    ...(state?[el('p',{class:'prb-note'+(state.state==='queued'?' warn':''),text:state.state==='queued'?'รอส่ง: เก็บในเครื่องนี้ ยังไม่ถึงระบบ':state.state==='missed'?'ไม่พบตัววันนี้ (ยังไม่ได้แจ้งเจ้าหน้าที่)':`✓ บันทึกแล้ว ${state.label||''}`})]:[]),
    ...mine.map(t=>el('p',{},...(t.buckets||[]).filter(b=>TAGS[b]).map(tag),' ',el('b',{text:t.label}),` · ${t.reason}`,t.due_on?el('span',{class:'prb-due',text:' · '+dueText(t.due_on)}):null)),
+   watch.length?el('p',{class:'prb-watch'},tag('watch'),' ',watch.map(t=>t.label.replace(/^เฝ้าระวัง · /,'')).join(', ')):null,
    mine.length?null:el('p',{text:tasks?'ไม่มีงานค้างในระบบ':'ยังไม่ทราบงานค้างทั้งหมดของคนนี้'}),
    el('div',{class:'prb-row'},...(mine.length&&tasks?mine:[{...m,kind:'screen',label:'คัดกรองตามวัย',key:idOf(m)}]).map(t=>el('button',{type:'button',class:'prb-btn main',text:t.kind==='screen'?'บันทึก: '+t.label:'ทำงาน: '+t.label,onclick:async()=>{now=idOf(m);if(!await startTask({...t,house_no:house.house_no,community:house.community},p))now=null;}})),
     el('button',{type:'button',class:'prb-btn',text:'ดูประวัติ',onclick:()=>openPersonHistory({...m,house_no:house.house_no},{over:true})}),

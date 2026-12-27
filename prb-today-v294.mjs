@@ -1,6 +1,6 @@
 // First page: what to do today, and the list behind every number.
 import {FLAGS,TAGS,add,canManage,client,closeSheets,dayText,dueText,el,esc,fill,hasOwnWork,known,me,nav,num,openSheet,refreshWork,rpc,say,scopeOf,scopeText,share,tag,timeText,troubleText} from './prb-core-v294.mjs?v=2.0.294';
-import {PAGE,countRows,countText,loadBucket,loadToday,myHouses,noPoint,repeatIsWholeCommunity} from './prb-work-v294.mjs?v=2.0.294';
+import {PAGE,countRows,countText,isWatch,loadBucket,loadToday,myHouses,noPoint,repeatIsWholeCommunity} from './prb-work-v294.mjs?v=2.0.294';
 import {bindPortalActivation,isPortalViewActive} from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 const host=document.getElementById('prb-home');
 const HINT={urgent:'ผลคัดกรองที่ระบบจัดเป็นเร่งด่วนอยู่แล้ว',overdue:'วัดซ้ำที่เลยวันกำหนด',today:'วัดซ้ำที่ครบกำหนดวันนี้',unscreened:'ยังไม่มีผลในรอบนี้'};
@@ -19,7 +19,7 @@ export async function startTask(row,p){
 }
 export const openHouse=id=>document.dispatchEvent(new CustomEvent('phc:open-house-detail',{detail:{houseId:id}}));
 
-const NEXT={screen:'คัดกรองตามแบบของช่วงวัย แล้วดูผล',repeat:'วัดซ้ำตามวันกำหนด งานจะปิดตามเงื่อนไขเดิมของระบบ',followup:'เปิดอ่านผลเดิม แล้วบันทึกการติดตามเรื่องนี้'};
+const NEXT={screen:'คัดกรองตามแบบของช่วงวัย แล้วดูผล',watch:'สังเกตเมื่อไปเยี่ยม เจ้าหน้าที่เห็นผลแล้ว อสม. ไม่ต้องปิดเรื่องเอง',refer:'แจ้งเจ้าหน้าที่ทันที เจ้าหน้าที่เป็นผู้ปิดเรื่อง',repeat:'วัดซ้ำตามวันกำหนด งานจะปิดตามเงื่อนไขเดิมของระบบ',followup:'เปิดอ่านผลเดิม แล้วบันทึกการติดตามเรื่องนี้'};
 const STATUS={open:'เปิดงาน',in_progress:'กำลังติดตาม',done:'ปิดงาน',cancelled:'ยกเลิก'};
 function history(row){
  const box=el('details',{},el('summary',{text:'ประวัติสถานะ'}));
@@ -37,9 +37,9 @@ export function taskCard(row,p){
   el('p',{},el('b',{text:row.label}),` · ${row.reason||'ไม่ระบุเหตุ'}`),
   el('p',{text:'ผู้รับผิดชอบ: '+owner(row,p)}),
   el('p',{class:'prb-due',text:row.kind==='screen'?'ภายในรอบคัดกรองปัจจุบัน':row.due_on?dueText(row.due_on):row.since?`แจ้งเมื่อ ${dayText(row.since)} · ไม่มีวันกำหนดในระบบ`:'ไม่มีวันกำหนดในระบบ'}),
-  el('p',{},el('b',{text:'ขั้นถัดไป: '}),NEXT[row.kind]||NEXT.followup),
+  el('p',{},el('b',{text:'ขั้นถัดไป: '}),row.kind==='followup'&&row.task_type==='elderly9'?NEXT[isWatch(row)?'watch':'refer']:NEXT[row.kind]||NEXT.followup),
   row.kind==='followup'&&FLAGS.serverReady?history(row):null,
-  el('div',{class:'prb-row'},el('button',{type:'button',class:'prb-btn main',text:'ทำงานนี้',onclick:()=>startTask(row,p)}),row.house_id?el('button',{type:'button',class:'prb-btn',text:'เปิดบ้านนี้',onclick:()=>openHouse(row.house_id)}):null));
+  el('div',{class:'prb-row'},el('button',{type:'button',class:'prb-btn main',text:row.kind==='followup'&&row.task_type==='elderly9'?'ดูผลเดิม':'ทำงานนี้',onclick:()=>startTask(row,p)}),row.house_id?el('button',{type:'button',class:'prb-btn',text:'เปิดบ้านนี้',onclick:()=>openHouse(row.house_id)}):null));
 }
 const TITLES={urgent:'งานเร่งด่วน',overdue:'งานเลยกำหนด',today:'ครบกำหนดวันนี้',unscreened:'ยังไม่คัดกรอง',all:'งานวันนี้เรียงตามความเร่งด่วน',repeat:'วัดความดัน น้ำตาลซ้ำ',follow:'งานที่ต้องติดตาม'};
 export async function openBucket(bucket,{title}={}){
@@ -89,12 +89,14 @@ export async function openAppointments(){
 export async function openMap(){if(FLAGS.phase3&&FLAGS.fieldMap){const m=await import('./prb-map-v294.mjs?v=2.0.294');return m.openFieldMap();}if(nav('communities'))document.dispatchEvent(new Event('phc:open-community-map'));}
 
 const TITLE='งานที่ถึงกำหนด';
+export const openResults=async(job,where)=>(await import('./prb-results-v294.mjs?v=2.0.294')).open(typeof job==='string'?job:'',where);
 // Pages with nothing to show before the database part is installed have no door until then.
 // Doors to pages that are not in the known menu bar. They stay even while the numbers load or fail.
 function doors(p){
  const go=(t,data,onclick)=>el('button',{type:'button',class:'prb-btn',data,text:t,onclick}),chair=(t,name,open)=>go(t,{chair:name},async()=>(await open()).open());
- const list=[...(FLAGS.newBar?[]:[go('ติดตาม',{go:'follow'},()=>nav('follow')),go('เมนูเพิ่มเติม',{go:'more'},()=>nav('more'))]),
-  ...(p.role==='staff'&&FLAGS.phase2?[chair('ภาพรวมสำหรับประธาน','board',()=>import('./prb-board-v294.mjs?v=2.0.294')),FLAGS.serverReady?chair('วิเคราะห์ผลคัดกรองชุมชน','results',()=>import('./prb-results-v294.mjs?v=2.0.294')):null,FLAGS.serverReady?chair('คุณภาพข้อมูลชุมชนของเรา','quality',()=>import('./prb-quality-v294.mjs?v=2.0.294')):null]:[])];
+ const mine=()=>go('ผลคัดกรองบ้านที่ฉันดูแล',{go:'results'},openResults),list=[...(FLAGS.newBar?[]:[go('ติดตาม',{go:'follow'},()=>nav('follow')),go('เมนูเพิ่มเติม',{go:'more'},()=>nav('more'))]),
+  ...(p.role==='user'&&FLAGS.serverReady?[mine()]:[]),
+  ...(p.role==='staff'&&FLAGS.phase2?[chair('ภาพรวมสำหรับประธาน','board',()=>import('./prb-board-v294.mjs?v=2.0.294')),FLAGS.serverReady?go('วิเคราะห์ผลคัดกรองชุมชน',{chair:'results'},()=>openResults('','community')):null,FLAGS.serverReady?chair('คุณภาพข้อมูลชุมชนของเรา','quality',()=>import('./prb-quality-v294.mjs?v=2.0.294')):null]:[])];
  return list.length?el('nav',{class:'prb-home prb-row prb-doors','aria-label':'เมนูอื่น'},...list):null;
 }
 function draw(p,d){

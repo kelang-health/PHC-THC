@@ -1,6 +1,6 @@
 // "Follow-up" page. Phase 1 gathers the existing centres; phase 2 adds the joined list with reasons.
 import {FLAGS,canManage,client,el,fill,me,num,openSheet,say,scopeOf,scopeText,troubleText} from './prb-core-v294.mjs?v=2.0.294';
-import {openAppointments,openBucket,openMap,openPlaces} from './prb-today-v294.mjs?v=2.0.294';
+import {openAppointments,openBucket,openMap,openPlaces,openResults} from './prb-today-v294.mjs?v=2.0.294';
 import {loadToday,repeatIsWholeCommunity} from './prb-work-v294.mjs?v=2.0.294';
 import {bindPortalActivation,isPortalViewActive} from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 const host=document.getElementById('prb-follow');let ticket=0;
@@ -13,8 +13,9 @@ async function draw(){
   el('section',{},el('h3',{text:'ทำต่อ'}),
    pick('งานเรียงตามความเร่งด่วน','รวมงานติดตามและวัดซ้ำ',()=>openBucket('all')),
    pick('วัดความดัน น้ำตาลซ้ำ',wide?'รายการนี้นับทั้งชุมชน':'ดูวันกำหนดและผลครั้งก่อน',()=>centre('ncd')),
-   pick('ผู้สูงอายุ 9 ด้าน','ประเด็นที่คัดกรองแล้วพบความเสี่ยง',()=>centre('elderly9')),
    pick('พัฒนาการเด็กและเรื่องอื่น','งานติดตามที่เปิดค้างอยู่',()=>centre('other'))),
+  el('section',{},el('h3',{text:'เฝ้าระวัง'}),
+   pick('ผลคัดกรองผู้สูงอายุ 9 ด้าน','ดูว่าใคร ปกติ เสี่ยง หรือส่งต่อ แยกรายด้าน',()=>FLAGS.serverReady&&p.role!=='admin'?openResults('elderly9'):centre('elderly9'))),
   el('section',{},el('h3',{text:'นัดและเยี่ยมบ้าน'}),
    pick('นัดหมาย วัคซีน และบริการ','แจ้งวันนัด ขอเปลี่ยนวัน ติดต่อไม่ได้',openAppointments),
    FLAGS.fieldMap?pick('บ้านที่ต้องไป','แผนที่และรายการบ้าน',openMap):null),

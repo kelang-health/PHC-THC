@@ -89,15 +89,15 @@ async function openSearch(){
 const press=sel=>{const b=$(sel);if(b){b.click();return true;}return false;};
 const inWork=(sel,name)=>{nav('work');let n=0;const t=setInterval(()=>{const b=$(sel);if(b){clearInterval(t);b.scrollIntoView({block:'center'});b.focus?.({preventScroll:true});if(b.matches('button,summary'))b.click();}else if(++n>30){clearInterval(t);openSheet(name).body.append(say('empty',`ยังไม่พบ “${name}” ในหน้าผลงาน หน้าอาจยังโหลดไม่เสร็จหรือบัญชีนี้ไม่มีสิทธิ์ กรุณาลองอีกครั้ง`));}},250);};
 const MORE=[
- ['งานชุมชน',[['ชุมชน','ภาพรวม แผนที่ และทะเบียนครัวเรือน',()=>nav('communities')],['แผนที่งาน','บ้านที่ต้องไป เรียงตามความเร่งด่วน',openMap,null,'fieldMap'],['ทะเบียน อสม.','รายชื่อและภาระงาน',()=>nav('volunteers'),['admin']],['ภาพรวมสำหรับประธาน','ความครอบคลุมและภาระงานราย อสม.',()=>feature('board'),['staff'],'phase2'],['วิเคราะห์ผลคัดกรองชุมชน','แยกตามผล แล้วกดดูรายชื่อ',()=>feature('results'),['staff'],'serverReady'],['คุณภาพข้อมูลชุมชนของเรา','ช่วยกันตรวจรายการซ้ำ ตกหล่น หรือผู้ดูแลไม่ตรง',()=>feature('quality'),['admin','staff'],'phase2 serverReady']]],
+ ['งานชุมชน',[['ชุมชน','ภาพรวม แผนที่ และทะเบียนครัวเรือน',()=>nav('communities')],['แผนที่งาน','บ้านที่ต้องไป เรียงตามความเร่งด่วน',openMap,null,'fieldMap'],['ทะเบียน อสม.','รายชื่อและภาระงาน',()=>nav('volunteers'),['admin']],['ภาพรวมสำหรับประธาน','ความครอบคลุมและภาระงานราย อสม.',()=>feature('board'),['staff'],'phase2'],['วิเคราะห์ผลคัดกรองชุมชน','แยกตามผล แล้วกดดูรายชื่อ',()=>feature('results','','community'),['staff'],'serverReady'],['ผลคัดกรองบ้านที่ฉันดูแล','ปกติ เสี่ยง ส่งต่อ แล้วกดดูรายชื่อ',()=>feature('results'),['user'],'serverReady'],['คุณภาพข้อมูลชุมชนของเรา','ช่วยกันตรวจรายการซ้ำ ตกหล่น หรือผู้ดูแลไม่ตรง',()=>feature('quality'),['admin','staff'],'phase2 serverReady']]],
  ['ผลงานและรายงาน',[['ผลงาน','สรุปงาน รายงาน ภาพส่ง LINE และ Excel',()=>nav('work')],['วิเคราะห์พื้นที่','แนวโน้มและความครอบคลุมรายชุมชน',()=>feature('insight'),['admin'],'phase4 serverReady'],['ศูนย์ติดตามงานและความปลอดภัย','หน้าสำหรับเจ้าหน้าที่',()=>press('#admin-ops-entry'),['admin']],['ประวัติอบรม','จำนวนและชั่วโมงอบรม',()=>inWork('[data-training-v2077] summary,[data-training-v2077]','ประวัติอบรม')]]],
  ['บริการ',[['นัดหมายและจองบริการ','ดู จอง หรือแจ้งผลตามสิทธิ์',openAppointments]]],
  ['บัญชีของฉัน',[['เชื่อม LINE','รับข่าวและเข้าสู่ระบบด้วย LINE',()=>inWork('[data-phc190-line-link],[data-line-link],.phc190-line-self','LINE ของฉัน')],['เปลี่ยนรหัสผ่าน','',()=>press('#change-password')],['ออกจากระบบ','ใช้ทุกครั้งเมื่อใช้เครื่องร่วมกับผู้อื่น',()=>press('#logout')]]],
  ['ตั้งค่าและคู่มือ',[['ตัวหนังสือใหญ่','กดเปิดหรือปิด ระบบจำไว้ให้',()=>setText(root.dataset.prbText!=='large')],['คู่มือย่อ','ขั้นตอนของทุกหน้า',openManual],['สถานะการส่งข้อมูล','ดูคิวรอส่ง',()=>chip.click()]]]
 ];
-async function feature(name){
+async function feature(name,...args){
  const file={board:'prb-board-v294.mjs',results:'prb-results-v294.mjs',quality:'prb-quality-v294.mjs',insight:'prb-insight-v294.mjs'}[name];
- try{(await import(`./${file}?v=2.0.294`)).open();}catch{openSheet('เปิดไม่สำเร็จ').body.append(say('bad','โหลดหน้านี้ไม่สำเร็จ กรุณาตรวจอินเทอร์เน็ตแล้วลองใหม่'));}
+ try{(await import(`./${file}?v=2.0.294`)).open(...args);}catch{openSheet('เปิดไม่สำเร็จ').body.append(say('bad','โหลดหน้านี้ไม่สำเร็จ กรุณาตรวจอินเทอร์เน็ตแล้วลองใหม่'));}
 }
 function drawMore(){
  const host=$('#prb-more');if(!host||!person)return;
