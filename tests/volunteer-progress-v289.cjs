@@ -21,20 +21,23 @@ const server=http.createServer((q,r)=>{const p=new URL(q.url,'http://x').pathnam
    // Split over two jobs: all jobs must be their sum, never the older figure (1) in the report.
    volunteers.forEach((v,i)=>{const d=done[i%7];tasks.push([v.volunteer_pid,'elderly9',15,Math.min(d,15),i%7===0?1:0],[v.volunteer_pid,'child_development',5,Math.max(0,d-15),0]);});
    window.fixture={profile:{role,user_id:role,active:true,community:'ชุมชนหนึ่ง'},rpc:async(n,a)=>{
-    if(n==='report_snapshot_v2033')return {data:{period_start:'2026-10-01',snapshot_generated_at:'2026-12-26T00:00:00Z',scope_label:'ทดสอบ',tasks:[],communities:[],volunteers}};
+    if(n==='report_snapshot_v2033')return {data:{period_start:'2026-10-01',snapshot_generated_at:'2026-12-26T00:00:00Z',scope_label:'ทดสอบ',tasks:[{task_type:'elderly9',task_label:'ผู้สูงอายุ 9 ด้าน',target:1000,complete:500,partial:100,due:400},{task_type:'ncd',task_label:'คัดกรองเบาหวาน ความดัน',target:200,complete:50,partial:0,due:150}],communities:[],volunteers}};
     if(n==='field_volunteer_tasks_v289'){window.calls++;if(window.fail)return {error:{message:'offline'}};return {data:{counted_at:'2026-12-26T01:00:00Z',rows:tasks.concat(window.extra||[])}};}
     if(/^field_work_list/.test(n)){window.lists.push(a);return {data:[]};}
     return {data:[]};}};
    localStorage.setItem('phc.field.scope',wide?'community':'self');localStorage.setItem('phc.care.scope',wide?'community':'self');
    window.__PHC_FIELD_WORK_V200__=false;await (await import('/field-work-reporting-v200.mjs')).initFieldWorkReportingV200();
   },{role,wide}).then(()=>page.locator('[data-vp-body] [data-volunteer], [data-vp-retry]').first().waitFor());
-  if(role==='staff'){await mount(false);assert.equal(await page.locator('[data-vp-tools] select, [data-vp-jump]').count(),0);await page.locator('[data-vp-body] [data-volunteer]').first().waitFor();assert.match(await page.locator('[data-vp-tools]').innerText(),/ชุมชนของฉัน/);await page.reload();}
-  await mount(true);
+  if(role==='staff'){await mount(false);assert.equal(await page.locator('[data-vp-tools] select, [data-vp-jobs], [data-vp-jump]').count(),0);await page.locator('[data-vp-body] [data-volunteer]').first().waitFor();assert.match(await page.locator('[data-vp-tools]').innerText(),/ชุมชนของฉัน/);await page.reload();}
+  await mount(true);const pick=k=>page.locator(`[data-vp-jobs] [data-task="${k}"]`).click();
+  // Every job has its number at once, a missing or empty job is said in words, and the total is the jobs added up.
+  const tile=k=>page.locator(`[data-vp-jobs] [data-task="${k}"]`);assert.deepEqual(await page.locator('[data-vp-jobs] button').evaluateAll(b=>b.map(x=>x.dataset.task)),['','ncd','growth','child_development','elderly9']);
+  assert.match(await tile('elderly9').innerText(),/เสร็จ 500 จาก 1,000 · ค้าง 500 \(ทำบางส่วน 100\)[\s\S]*50\.0%/);assert.match(await tile('').innerText(),/เสร็จ 550 จาก 1,200/);assert.match(await tile('growth').innerText(),/ไม่มีกลุ่มเป้าหมาย/);assert.doesNotMatch(await page.locator('[data-volunteer-progress]').innerText(),/elderly9|growth|undefined|NaN/);assert.match(await page.locator('[data-vp-basis]').innerText(),/ยังไม่มี อสม\./);
   const n=role==='admin'?10:2,row=page.locator('[data-vp-body] tr'),lv=k=>page.locator(`[data-level=${k}]`),make=page.locator('[data-vp-make]'),st=page.locator('[data-vp-status]');
   assert.equal(await row.count(),n*7);assert.equal(await page.evaluate(()=>calls),1,'one request');
   for(const [k,c] of [['help',2],['follow',2],['near',1],['pass',2]])assert.match(await lv(k).innerText(),new RegExp(`\\n${c*n} คน`),k);
   assert.equal(await page.locator('[data-vp-community]').count(),role==='admin'?1:0);
-  if(role==='admin'){await make.click();assert.match(await st.innerText(),/ใส่ชื่อได้ 40 คน/);await page.selectOption('[data-vp-community]','ชุมชนสอง');assert.equal(await row.count(),35);}
+  if(role==='admin'){await make.click();assert.match(await st.innerText(),/ใส่ชื่อได้ 40 คน/);await page.selectOption('[data-vp-community]','ชุมชนสอง');assert.equal(await row.count(),35);assert.match(await tile('elderly9').innerText(),/จาก 525 /);assert.match(await page.locator('[data-vp-basis]').innerText(),/เฉพาะชุมชนสอง/);}
   await make.click();const box=page.locator('[data-vp-picture]');await box.locator('img').waitFor();
   assert.match(await box.innerText(),/แชตส่วนตัว/);assert(await box.locator('img').evaluate(i=>i.decode().then(()=>i.naturalWidth===1080)));
   if(process.env.SHOT){fs.writeFileSync(`${process.env.SHOT}-${role}.png`,Buffer.from((await box.locator('img').getAttribute('src')).split(',')[1],'base64'));await page.screenshot({path:`${process.env.SHOT}-${role}-page.png`,fullPage:role==='staff'});}
@@ -64,11 +67,12 @@ const server=http.createServer((q,r)=>{const p=new URL(q.url,'http://x').pathnam
   // One job, and a failed load that never shows the older figures.
   await page.reload();await page.evaluate(()=>{window.fail=true;window.extra=[[1,'ncd',10,10,0],[2,'ncd',10,8,1],[2,'growth',2,0,0],[99,'ncd',4,1,0]];});await mount(true);
   assert.match(await row.innerText(),/ไม่สำเร็จ/);assert.equal(await make.isDisabled(),true);await page.evaluate(()=>window.fail=false);await page.locator('[data-vp-retry]').click();await page.locator('[data-vp-body] [data-volunteer]').first().waitFor();
-  await page.selectOption('[data-vp-job]','ncd');await page.waitForFunction(()=>document.querySelectorAll('[data-vp-body] tr').length===3);
+  await pick('ncd');await page.waitForFunction(()=>document.querySelectorAll('[data-vp-body] tr').length===3);
   assert.match(await row.nth(0).innerText(),/รอรีเฟรช/);assert.match(await row.nth(1).innerText(),/ต้องติดตาม/);
-  await page.selectOption('[data-vp-job]','growth');assert.equal(await row.count(),1);
+  assert.equal(await tile('ncd').getAttribute('aria-pressed'),'true');await page.locator('[data-vp-list]').click();assert.equal(await page.evaluate(()=>lists.pop().p_task_type),'ncd');await page.locator('.field200-close').click();
+  await pick('growth');assert.equal(await row.count(),1);
   assert.equal(await page.evaluate(()=>calls),2,'one failed, one kept');
-  await page.selectOption('[data-vp-job]','ncd');await row.nth(1).locator('button').click();assert.deepEqual(await page.evaluate(()=>[lists[0].p_volunteer_pid,lists[0].p_task_type]),[2,'ncd']);
+  await pick('ncd');await page.evaluate(()=>{lists=[];});await row.nth(1).locator('button').click();assert.deepEqual(await page.evaluate(()=>[lists[0].p_volunteer_pid,lists[0].p_task_type]),[2,'ncd']);
   await page.locator('.field200-close').click();
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no sideways scroll');
   assert.equal(await page.evaluate(()=>M.progressRows([{volunteer_pid:1,display_name:'a'}],'',[[1,'ncd',9000,8000,0],[1,'growth',1000,996,0]])[0].level.key),'near');

@@ -26,7 +26,7 @@ async function run(){
  `});
  await p.evaluate(async()=>{await initFieldWorkReportingV200();await window.enter()});
  const btn=p.locator('[data-task=child_development]');
- assert.match(await btn.locator('xpath=ancestor::tr').innerText(),/ค้างรวม 51/);
+ assert.match(await btn.innerText(),/ค้าง 51 \(ทำบางส่วน 1\)[\s\S]*นอกช่วง 1/);
  await btn.click();
  const rows=p.locator('[data-field-list-body] tr');
  assert.equal(await rows.count(),50);
