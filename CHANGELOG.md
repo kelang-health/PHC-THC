@@ -1,3 +1,7 @@
+## Cloud v2.0.300 - 2026-12-27
+
+- Overview groups and the lists of homebound, bedridden and disabled people: 3D pictures in the style of the task cards take the place of the plain symbols (`people-icons-3d.webp`, one file for all eleven). The pictures are decorative; the words still carry the meaning. No count, button, right or database change.
+
 ## Cloud v2.0.299 - 2026-12-27
 
 - Overview, every role: the age groups, the dependent and disabled groups and the sick groups stand open again in one box under the tasks. They were behind "more information" (volunteers, community leaders) or in the "people" tab (officers). Ages and dependent groups open their lists as before; the sick groups show totals only, as before.
