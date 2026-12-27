@@ -1,8 +1,8 @@
 {
   "schema": 2,
   "hash_mode": "sha256_lf_normalized",
-  "latest_version": "20261226002539",
-  "migration_count": 343,
+  "latest_version": "20261227074751",
+  "migration_count": 346,
   "migrations": [
     {
       "version": "20260908121831",
@@ -2061,6 +2061,24 @@
       "name": "field_volunteer_tasks_v289",
       "filename": "20261226002539_field_volunteer_tasks_v289.sql",
       "sha256": "444ccce0c2ed4e206f0722757997271e950d510155bd2c93e126c06cc4ff4bd7"
+    },
+    {
+      "version": "20261227074419",
+      "name": "prb_tasks_v294",
+      "filename": "20261227074419_prb_tasks_v294.sql",
+      "sha256": "f771e56b00108c21699e623c0579b115b8e3716b4a56a7f67375768446c71dc8"
+    },
+    {
+      "version": "20261227074634",
+      "name": "prb_reviews_v294",
+      "filename": "20261227074634_prb_reviews_v294.sql",
+      "sha256": "a8a6f00128e4a99d000d3324b85869ad343a01f67c119967113b5f9a184842d6"
+    },
+    {
+      "version": "20261227074751",
+      "name": "prb_results_v294",
+      "filename": "20261227074751_prb_results_v294.sql",
+      "sha256": "e33e10945ebcda3b857033cd13f0c270b3ee5130d3fa037e47500636ad44804d"
     }
   ]
 }

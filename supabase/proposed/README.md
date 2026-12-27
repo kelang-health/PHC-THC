@@ -1,13 +1,14 @@
-# Proposed database part of v294 — NOT INSTALLED
+# Database part of v294
 
-`prb-v294-1.sql`, `-2.sql`, `-3.sql` (run in this order) only add new objects (private tables, functions, one trigger). It changes no existing table, function, right or row.
-`prb-v294-rollback.sql` removes exactly those objects. Export the `private.prb_*` tables first if they hold history to keep.
+Installed on 27 Dec 2026 with the owner's permission, as three additive migrations in `supabase/migrations/`:
+`20261227074419_prb_tasks_v294.sql`, `20261227074634_prb_reviews_v294.sql`, `20261227074751_prb_results_v294.sql`.
+They add private tables, functions and one trigger. No existing table, function, right or row was changed.
 
-Order when the owner approves: backup → run in a separate test project → the three parts as new migrations → check with one account of each role →
-set `serverReady:true` in `prb-flags-v294.mjs`. To go back: set it to `false` first, then (only if needed) run the rollback.
+To go back: set `serverReady:false` in `prb-flags-v294.mjs`. Only if the objects must go too: export the `private.prb_*` tables that hold history,
+then run `prb-v294-rollback.sql`, which removes exactly those objects.
 
-`prb_admin_digest_v294()` returns totals only, for the service role only. `supabase/proposed/daily-admin-summary.ts` (the changed copy; the file in `supabase/functions` is still the earlier one) adds them to the officers' Telegram
-summary; without this SQL the message stays as it is today. The changed function is NOT deployed. Compare it with the live one first, then use `dry_run`.
+Still only proposed, NOT deployed: `daily-admin-summary.ts` (the changed copy; the file in `supabase/functions` is the one in use). It adds the totals of
+`prb_admin_digest_v294()` (service role only, no names) to the officers' Telegram summary. Compare it with the live one first, then use `dry_run`.
 There is no automatic LINE sending (owner's decision, message quota).
 
-Tested only in PGlite with made-up rows: `tests/prb-v294/sql.test.mjs`.
+Tests with made-up rows: `tests/prb-v294/sql.test.mjs` (PGlite).

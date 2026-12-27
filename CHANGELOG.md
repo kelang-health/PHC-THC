@@ -1,3 +1,10 @@
+## Cloud v2.0.295 - 2026-12-27
+
+- Results of the 9-domain screening of older people are now sorted, not followed up: normal, at risk (keep an eye on) or refer. A result the system did not mark urgent is no longer in any task count. "Refer" is only what the system already marked urgent; no health rule is new.
+- Volunteers get a results page for the houses in their own care (diabetes and blood pressure, child growth and development, 9 domains). The community leader has the same page for the community and can switch to their own houses.
+- The database part is installed (three additive migrations): overdue counts, one list for all jobs, data quality, status history of a follow-up, results by group, area analysis for officers. No existing table, right or row was changed. `serverReady:false` in `prb-flags-v294.mjs` brings back the screens of 2.0.294.
+- Nothing is sent by itself: the Telegram summary is the same as before, and there is no LINE sending.
+
 ## Cloud v2.0.294 - 2026-12-27
 
 - Overview page, under the task cards: a box with urgent tasks and tasks due today, and one list sorted by urgency. Dust, booking, the picture cards and the menu bar stay as they were.

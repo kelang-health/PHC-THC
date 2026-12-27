@@ -59,7 +59,7 @@ await db.exec(grab('20261006225910_care_followup_overview_v2195.sql','private.sc
 await db.exec(grab('20260917193000_jhcis_authoritative_verification_v2050.sql','private.health_can_access_house'));
 await db.exec(grab('20260909090000_health_ncd_module.sql','private.health_can_access_person'));
 const names=async()=>(await db.query("select count(*)::int n from pg_proc")).rows[0].n,before=await names();
-const install=async()=>{for(const n of [1,2,3])await db.transaction(t=>t.exec(read(`proposed/prb-v294-${n}.sql`)));};await install();
+const install=async()=>{for(const n of ['20261227074419_prb_tasks','20261227074634_prb_reviews','20261227074751_prb_results'])await db.transaction(t=>t.exec(read(`migrations/${n}_v294.sql`)));};await install();
 const uid=i=>db.query('select md5($1)::uuid::text u',[String(i)]).then(r=>r.rows[0].u);
 const as=async(i,fn)=>{await db.query("select set_config('test.uid',$1,false)",[i?await uid(i):'']);await db.exec('set role authenticated');try{return await fn();}finally{await db.exec('reset role');}};
 const call=async(sql,args=[])=>(await db.query('select public.'+sql+' v',args)).rows[0].v;
