@@ -16,7 +16,7 @@ exports.start=async({root=process.env.PRB_ROOT||path.resolve(__dirname,'../..'),
     :/leaflet@1\.9\.4\/dist\/leaflet\.js/.test(r.request().url())?r.fulfill({contentType:'text/javascript',body:process.env.LEAFLET?fs.readFileSync(process.env.LEAFLET,'utf8'):'window.L=undefined;'})
     :process.env.LEAFLET&&/leaflet\.css/.test(r.request().url())?r.fulfill({contentType:'text/css',body:fs.readFileSync(process.env.LEAFLET.replace(/js$/,'css'),'utf8')}):r.abort());
    if(server)await context.route(u=>/prb-flags-v294\.mjs/.test(u.href),async r=>r.fulfill({contentType:'text/javascript',body:fs.readFileSync(path.join(root,'prb-flags-v294.mjs'),'utf8').replace(/serverReady:false/,'serverReady:true')}));
-   if(off)await context.route(u=>/prb-flags-v294\.mjs/.test(u.href),async r=>r.fulfill({contentType:'text/javascript',body:fs.readFileSync(path.join(root,'prb-flags-v294.mjs'),'utf8').replace(/:true/g,':false')}));
+   if(off)await context.route(u=>/prb-flags-v294\.mjs/.test(u.href),async r=>r.fulfill({contentType:'text/javascript',body:fs.readFileSync(path.join(root,'prb-flags-v294.mjs'),'utf8').replace(/(phase\d):true/g,(m,k)=>off===true||off.includes(k)?k+':false':m)}));
    await context.addInitScript(id=>{if(sessionStorage.fixture)return;sessionStorage.fixture='1';if(id)localStorage.setItem('sb-test-auth-token',id);},who);
    if(init)await context.addInitScript(init);
    const page=await context.newPage();page.setDefaultTimeout(9000);page.on('pageerror',e=>errors.push(`${who} ${width}: ${e.message}`));

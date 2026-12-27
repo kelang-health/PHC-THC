@@ -144,7 +144,8 @@ if(FLAGS.phase1)window.PHCBackGuardV294=e=>{
  }
  if(inForm)touched.clear();
  if(e.state?.prbBase){guarded=false;history.back();return true;}
- goingBack=true;setTimeout(()=>{remember();const y=places.get(activeKey)||0;let n=0;const go=()=>{scrollTo(0,y);if(goingBack&&Math.abs(scrollY-y)>4&&++n<24)setTimeout(go,120);else goingBack=false;};go();},30);
+ goingBack=true;setTimeout(()=>{remember();const y=places.get(activeKey)||0;let n=0,held=0;const go=()=>{if(!goingBack)return;held=Math.abs(scrollY-y)>4?0:held+1;scrollTo(0,y);if(held<8&&++n<32)setTimeout(go,120);else goingBack=false;};go();},30);
+ // (Late content can move the page, so the place must hold still for a moment. Any touch by the user ends this.)
  return false;
 };
 addEventListener('click',e=>{
@@ -181,4 +182,4 @@ if(FLAGS.phase1){
  (await client()).auth.onAuthStateChange((event,s)=>{if(event==='SIGNED_OUT'||(person&&s?.user&&s.user.id!==person.user_id)){person=null;places.clear();touched.clear();closeSheets();root.classList.remove('prb-has-sheet');$('#prb-home')?.replaceChildren();$('#prb-more')?.replaceChildren();$('#prb-follow')?.replaceChildren();if(s)setTimeout(start);}});
  start();
 }else $('#prb-bar')?.remove();
-for(const ev of ['touchstart','wheel'])addEventListener(ev,()=>{goingBack=false;},{passive:true});
+for(const ev of ['touchstart','wheel','keydown','pointerdown'])addEventListener(ev,()=>{goingBack=false;},{passive:true,capture:true});
