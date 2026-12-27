@@ -17,7 +17,12 @@ export async function startTask(row,p){
  const {openFollowupCenter}=await import('./screening-followup-center-v2213.mjs?v=2.0.298');
  await openFollowupCenter(await client(),{...scopeOf(p),ownerPid:scopeOf(p).pid,exact:p.role==='staff'},row.kind==='repeat'?'ncd':row.task_type==='elderly9'?'elderly9':'other');return true;
 }
-export const openHouse=id=>document.dispatchEvent(new CustomEvent('phc:open-house-detail',{detail:{houseId:id}}));
+// Just after the page opens, the house window may not be listening yet: keep asking for a moment, then say so.
+export function openHouse(id,until=Date.now()+4000){
+ const detail={houseId:id,handled:false};document.dispatchEvent(new CustomEvent('phc:open-house-detail',{detail}));
+ if(detail.handled)return;
+ if(Date.now()<until)setTimeout(()=>openHouse(id,until),100);else alert('หน้าบ้านยังโหลดไม่เสร็จ กรุณาลองใหม่');
+}
 
 const NEXT={screen:'คัดกรองตามแบบของช่วงวัย แล้วดูผล',watch:'สังเกตเมื่อไปเยี่ยม เจ้าหน้าที่เห็นผลแล้ว อสม. ไม่ต้องปิดเรื่องเอง',refer:'แจ้งเจ้าหน้าที่ทันที เจ้าหน้าที่เป็นผู้ปิดเรื่อง',repeat:'วัดซ้ำตามวันกำหนด งานจะปิดตามเงื่อนไขเดิมของระบบ',followup:'เปิดอ่านผลเดิม แล้วบันทึกการติดตามเรื่องนี้'};
 const STATUS={open:'เปิดงาน',in_progress:'กำลังติดตาม',done:'ปิดงาน',cancelled:'ยกเลิก'};

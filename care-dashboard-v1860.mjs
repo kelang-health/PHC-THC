@@ -83,6 +83,7 @@ function injectStyle(){if($('#care-dashboard-v1860-style'))return;const s=docume
 .care60-next{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.care60-next button{min-height:82px;border:1px solid #d5e4de;border-radius:15px;background:#fff8df;color:#5f4b13;font:inherit;font-weight:900;padding:10px;cursor:pointer}.care60-next button.bad{background:#fff0ed;color:#8b372d}.care60-next button.map{background:#eef6f3;color:#1c5f53}.care60-note{font-size:.86rem;color:#687b75;line-height:1.45}.care60-source{padding:10px 12px;border-radius:12px;background:#f3f8f6}.care60-section-head{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}.care60-section-head small{color:#687b75}.care60-hdc{padding:13px;border:1px solid #d9e5e0;border-radius:16px;background:#fbfdfc}.care60-ref-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.care60-ref-card{padding:11px;border:1px solid #d5e4de;border-radius:14px;background:#fff}.care60-ref-card small{display:block;color:#60736d;line-height:1.3}.care60-ref-card strong{display:block;margin-top:5px;font-size:1.08rem}.care60-ref-card b{display:block;margin-top:2px;color:#0b6f60;font-size:1.12rem}
 .care60-special-overlay{position:fixed;inset:0;z-index:10040;background:rgba(16,38,34,.52);display:grid;place-items:center;padding:16px}.care60-special-modal{width:min(720px,100%);max-height:min(82vh,760px);overflow:auto;background:#fff;border-radius:20px;padding:16px;box-shadow:0 20px 60px rgba(0,0,0,.24);display:grid;gap:11px}.care60-special-modal-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;position:sticky;top:-16px;background:#fff;padding:4px 0 8px;z-index:2}.care60-special-modal-head h3{margin:2px 0 0}.care60-special-modal-head h3 span{font-size:.9rem;color:#60736d}.care60-special-modal-head small{color:#60736d}.care60-special-modal-head button{width:44px;height:44px;border:0;border-radius:12px;background:#eaf3ef;color:#17312d;font-size:1.7rem;cursor:pointer}.care60-special-search{width:100%;min-height:46px;border:1px solid #cfe0d9;border-radius:12px;padding:9px 12px;font:inherit}.care60-special-list{display:grid;gap:8px}.care60-special-person{border:1px solid #dce8e3;border-radius:13px;padding:10px 12px;background:#fbfdfc}.care60-special-person b,.care60-special-person small{display:block}.care60-special-person small{margin-top:3px;color:#60736d;line-height:1.35}.care60-special-empty,.care60-special-loading{padding:24px;text-align:center;color:#60736d}.care60-owner{display:flex;align-items:center;gap:8px;width:100%;font-weight:850;color:#385a52}.care60-owner select{min-height:48px;min-width:260px;border:1px solid #cfe0d9;border-radius:12px;background:#fff;padding:8px 11px;font:inherit}.care60-next button small{display:block;margin-top:5px;font-weight:700;line-height:1.35}.care60-followup-modal{position:fixed;inset:0;z-index:5000;background:rgba(12,33,29,.46);display:grid;align-items:end;padding:14px}.care60-followup-sheet{width:min(720px,100%);max-height:min(82vh,760px);margin:0 auto;background:#fff;border-radius:22px 22px 16px 16px;box-shadow:0 18px 60px rgba(0,0,0,.25);display:grid;grid-template-rows:auto auto minmax(0,1fr);overflow:hidden;padding-bottom:max(10px,env(safe-area-inset-bottom))}.care60-followup-head{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:16px 16px 10px;border-bottom:1px solid #e1ebe7}.care60-followup-head h3{margin:0;font-size:1.12rem}.care60-followup-head button{border:0;background:#edf5f2;color:#245e53;border-radius:12px;min-width:44px;min-height:44px;font:inherit;font-weight:900;cursor:pointer}.care60-followup-count{padding:9px 16px;color:#637871;background:#f8fbfa;font-size:.88rem}.care60-followup-list{overflow:auto;padding:10px 14px 16px;display:grid;gap:9px}.care60-followup-card{border:1px solid #e2dfd8;border-left:5px solid #e1ae24;border-radius:14px;padding:11px 12px;background:#fff}.care60-followup-card.red{border-left-color:#c9382e;background:#fff8f7}.care60-followup-card.orange{border-left-color:#e18427;background:#fffaf3}.care60-followup-card strong{display:block;color:#213d37}.care60-followup-card small{display:block;color:#687b75;line-height:1.4;margin-top:4px}.care60-followup-empty{padding:28px 16px;text-align:center;color:#687b75}
 @media(max-width:700px){.care60{gap:12px}.care60-head h2{font-size:1.25rem}.care60-scope{width:100%;display:grid;grid-template-columns:repeat(3,1fr)}.care60-scope button{min-height:56px;font-size:.95rem;padding:7px}.care60-owner{display:grid}.care60-owner select{width:100%;min-width:0}.care60-kpis{grid-template-columns:1fr 1fr}.care60-kpi{min-height:94px;padding:12px}.care60-kpi strong{font-size:1.5rem}.care60-stage-grid{grid-template-columns:1fr 1fr}.care60-stage{min-height:105px;font-size:1.02rem}.care60-stage:last-child{grid-column:1/-1}.care60-special{grid-template-columns:1fr 1fr 1fr}.care60-special article{padding:9px 5px}.care60-special small{font-size:.82rem}.care60-next{grid-template-columns:1fr}.care60-next button{min-height:68px;font-size:1.05rem}.care60-ref-grid{grid-template-columns:1fr 1fr}.care60-ref-card{min-height:88px}}
+.care60-people{gap:5px!important;padding:13px 12px!important;border:1px solid #cfe2da!important;border-radius:17px!important;background:#fff!important}.care60-people h3,.care60-people p{margin:0!important}.care60-people [data-care-diagnosed]{display:grid;gap:5px}.care60-people h4{margin:7px 0 0!important;font-size:1.02rem;color:#17312d}.care60-group{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,5.6rem),1fr));gap:8px}.care60-group.five{grid-template-columns:repeat(auto-fit,minmax(min(100%,3.4rem),1fr));gap:5px}.care60-group.five>*{padding:8px 1px}.care60-group.five small{font-size:.84rem}.care60-group.five strong{font-size:1.02rem;overflow-wrap:normal;letter-spacing:-.03em}.care60-group>*{display:grid;justify-items:center;align-content:start;gap:1px;min-width:0;min-height:80px;margin:0;padding:7px 4px;border:1px solid #cfe2da;border-radius:15px;background:#fff;color:#17312d;font:inherit;text-align:center;overflow-wrap:anywhere}.care60-group>button{cursor:pointer}.care60-group>button:hover,.care60-group>button:focus-visible{border-color:#0b6f60;box-shadow:0 0 0 2px #0b6f6033}.care60-group>article{background:#f7faf9;border-style:dashed}.care60-group .ico{font-size:1.6rem;line-height:1.15}.care60-group strong{font-size:1.3rem;line-height:1.3}.care60-group small{font-size:.88rem;line-height:1.35;color:#3d5149}.care60-people .care60-basis{font-size:.88rem;line-height:1.5;color:#4a5f58}
 `;document.head.appendChild(s);}
 function setVersion(){const e=$('.login-version');if(e)e.textContent=`Cloud v${VERSION}`;}
 async function loadProfile(){return getSharedProfile(supabase);}
@@ -204,12 +205,10 @@ function arrangeAdminToday(host,d){
   document.dispatchEvent(new Event('phc:care-overview-rendered'));
 }
 function simplifyOverview(host,d){
-  const root=host.querySelector('.care60'),head=root.querySelector('.care60-head'),today=root.querySelector('[data-ov="today"].care60-section');
+  const root=host.querySelector('.care60'),head=root.querySelector('.care60-head'),people=root.querySelector('.care60-people'),today=root.querySelector('[data-ov="today"].care60-section');
   root.querySelectorAll('.care60-note,.care60-status-legend').forEach(e=>e.remove());
   root.querySelector('.child-progress+small')?.remove();
-  root.querySelectorAll('[data-care60-special] small').forEach(e=>{e.textContent=e.textContent.replace(' · ADL ล่าสุด','');});
   root.querySelector('.care60-progress-head small').textContent='ความก้าวหน้าการคัดกรอง NCD';
-  root.querySelector('[data-care-diagnosed]>p').textContent='นับคนไม่ซ้ำ';
   const bar=$('#overview-tabs'),scopes=head.querySelector('.care60-scope');
   if(bar&&scopes){
     const focused=bar.contains(document.activeElement);
@@ -230,11 +229,11 @@ function simplifyOverview(host,d){
   else follow.textContent=`เฝ้าระวังผลคัดกรองที่พบความเสี่ยง ${num(d.followup_open)} เรื่อง ›`;
   today.querySelector('h3').textContent='เรื่องที่ควรดูต่อ';
   const more=document.createElement('details');more.className='vhv-more';
-  more.innerHTML=`<summary><span>ดูข้อมูลเพิ่มเติม<small>ผลงานและประชากร${profile.role==='staff'?'ในขอบเขตที่เลือก':'ที่ฉันดูแล'}</small></span></summary>`;
+  more.innerHTML=`<summary><span>ดูข้อมูลเพิ่มเติม<small>ผลงานเด็กและการคัดกรอง${profile.role==='staff'?'ในขอบเขตที่เลือก':'ที่ฉันดูแล'}</small></span></summary>`;
   more.append(head.querySelector('p:last-child'),...root.querySelectorAll(':scope>[data-ov="metrics"],:scope>[data-ov="people"]'));
   more.ontoggle=openOverviewParts;
   head.remove();
-  root.replaceChildren(...(today.querySelector('button')?[today]:[]),actions,more);
+  root.replaceChildren(people,...(today.querySelector('button')?[today]:[]),actions,more);
 }
 
 async function updateDiagnosedCounts(section){
@@ -248,12 +247,33 @@ async function updateDiagnosedCounts(section){
     );
     if(error||!data)throw error||new Error('Missing diagnosis counts');
     for(const key of ['ht_only','dm_only','both']){
-      section.querySelector(`[data-diagnosed-count="${key}"]`).textContent=`${num(data[key])} คน`;
+      section.querySelector(`[data-diagnosed-count="${key}"]`).textContent=known(data[key]);
     }
-    section.querySelector('[data-diagnosed-status]').textContent='';
+    section.querySelector('[data-diagnosed-status]').textContent='นับคนไม่ซ้ำ ตามทะเบียนจาก JHCIS';
   }catch{
     section.querySelector('[data-diagnosed-status]').textContent='โหลดยอดผู้ป่วยไม่ได้';
   }
+}
+
+// Who is in care, in three groups, open on the overview for every role. A number the server did not send is a dash, never 0.
+const known=v=>v==null||v===''?'—':num(v);
+function peopleGroups(d){
+  const tile=(attr,icon,value,label)=>`<button type="button" ${attr}><span class="ico" aria-hidden="true">${icon}</span><strong>${known(value)}</strong><small>${label}</small></button>`;
+  return `<section class="care60-section care60-people" data-ov="today people"><h3>${profile.role==='user'?'คนที่ฉันดูแล':'ประชากรในความดูแล'} แยกตามกลุ่ม</h3>
+    <p>${profile.role==='admin'?'ทุกชุมชน':esc(currentScopeLabelV20135())} · ${known(d.service_people??d.people)} คน</p>
+    <h4>กลุ่มวัย</h4><div class="care60-group five">${[['เด็กปฐมวัย','👶',d.early_child,'0–5 ปี'],['เด็กวัยเรียน','🎒',d.school_age,'วัยเรียน'],['วัยรุ่นและเยาวชน','🧑',d.youth,'วัยรุ่น'],['วัยทำงาน','👷',d.working_age,'ทำงาน'],['ผู้สูงอายุ','👴',d.older_people,'สูงอายุ']].map(([k,i,v,l])=>tile(`data-care60-stage="${k}"`,i,v,l)).join('')}</div>
+    <h4>กลุ่มพึ่งพิงและพิการ</h4><div class="care60-group">${tile('data-care60-special="homebound"','🏠',d.homebound_people,'ติดบ้าน')}${tile('data-care60-special="bedridden"','🛏️',d.bedridden_people,'ติดเตียง')}${tile('data-care60-special="disabled"','♿',d.disabled_people,'พิการ')}</div>
+    <p class="care60-basis">ติดบ้าน ติดเตียง ตามผลประเมิน ADL ล่าสุด${d.adl_assessed_people==null?'':` · ประเมินแล้ว ${num(d.adl_assessed_people)} คน`}</p>
+    <div data-care-diagnosed><h4>กลุ่มป่วย</h4><div class="care60-group">${[['ht_only','🫀','ความดันสูง อย่างเดียว'],['dm_only','🩸','เบาหวาน อย่างเดียว'],['both','💊','เป็นทั้งสองโรค']].map(([k,i,l])=>`<article><span class="ico" aria-hidden="true">${i}</span><strong data-diagnosed-count="${k}">—</strong><small>${l}</small></article>`).join('')}</div>
+    <p class="care60-basis" role="status" data-diagnosed-status>กำลังโหลดยอดผู้ป่วย…</p></div>
+  </section>`;
+}
+// The sick counts are a request of their own: asked when the box comes near the screen, once for each drawing.
+let peopleSeen=null;
+function whenPeopleSeen(host){
+  peopleSeen?.disconnect();const box=host.querySelector('[data-care-diagnosed]');if(!box)return;
+  peopleSeen=new IntersectionObserver(list=>{if(!list.some(x=>x.isIntersecting))return;peopleSeen.disconnect();if(box.isConnected)void updateDiagnosedCounts(box);},{rootMargin:'200px'});
+  peopleSeen.observe(box);
 }
 
 function render(d){
@@ -287,29 +307,8 @@ function render(d){
     ${profile.role==='admin'?`<div class="care60-note" data-ov="metrics">ยอดนี้นับว่า “คัดกรองแล้วหรือยัง” ส่วนการ์ด “ผล NCD เสี่ยงขึ้นไป” ในแท็บงานวันนี้นับคนที่ตรวจแล้วพบผลระดับเสี่ยงขึ้นไป จึงไม่ใช่ตัวเลขชุดเดียวกัน</div>`:''}
     <div class="care60-note care60-source" data-ov="metrics people">${profile.role==='admin'?'ตัวเลขรายบุคคลใช้ JHCIS/J-Report แบบอ่านอย่างเดียว · ฐานประชากรปฏิบัติงาน = JHCIS Type 1 และ 3 เท่านั้น · สถานะอยู่จริง/คุณภาพข้อมูลติดตามแยกต่างหาก · HDC ใช้เป็นตัวเลขอ้างอิงทางการ':'นับเฉพาะคนที่อยู่จริงในพื้นที่ · ข้อมูลจาก JHCIS'}</div>
     <div class="care60-status-legend" data-ov="today" aria-label="ความหมายของสีสถานะ"><span class="green"><i></i>ปกติ / สำเร็จ</span><span class="yellow"><i></i>ต้องติดตาม</span><span class="orange"><i></i>ควรตรวจ / เร่งดำเนินการ</span><span class="red"><i></i>เร่งด่วน / เสี่ยงสูง</span></div>
-    <section class="care60-section" data-ov="people"><h3>กลุ่มประชากรที่ต้องดูแล</h3><div class="care60-stage-grid">
-      <button class="care60-stage" data-care60-stage="เด็กปฐมวัย"><span class="ico">👶</span><strong>${num(d.early_child)}</strong><small>เด็ก 0–5 ปี</small></button>
-      <button class="care60-stage" data-care60-stage="เด็กวัยเรียน"><span class="ico">🎒</span><strong>${num(d.school_age)}</strong><small>วัยเรียน</small></button>
-      <button class="care60-stage" data-care60-stage="วัยรุ่นและเยาวชน"><span class="ico">🧑</span><strong>${num(d.youth)}</strong><small>วัยรุ่น/เยาวชน</small></button>
-      <button class="care60-stage" data-care60-stage="วัยทำงาน"><span class="ico">👷</span><strong>${num(d.working_age)}</strong><small>วัยทำงาน</small></button>
-      <button class="care60-stage" data-care60-stage="ผู้สูงอายุ"><span class="ico">👴</span><strong>${num(d.older_people)}</strong><small>ผู้สูงอายุ</small></button>
-    </div></section>
-    <section class="care60-section" data-ov="people"><h3>กลุ่มดูแลเป็นพิเศษ</h3><div class="care60-special">
-      <button type="button" data-care60-special="disabled"><span class="ico">♿</span><strong>${num(d.disabled_people)}</strong><small>พิการ</small></button>
-      <button type="button" data-care60-special="homebound"><span class="ico">🏠</span><strong>${num(d.homebound_people)}</strong><small>ติดบ้าน · ADL ล่าสุด</small></button>
-      <button type="button" data-care60-special="bedridden"><span class="ico">🛏️</span><strong>${num(d.bedridden_people)}</strong><small>ติดเตียง · ADL ล่าสุด</small></button>
-    </div><div class="care60-note">ADL ล่าสุดที่พบ ${num(d.adl_assessed_people)} คน · ติดสังคม ${num(d.social_people)} คน · ใช้รหัส SPECIALPP 1B1280/1B1281/1B1282 ตามนิยาม HDC</div></section>
+    ${peopleGroups(d)}
     ${hdcBlock}
-    <section class="care60-section" data-ov="people" data-care-diagnosed>
-      <h3>ผู้ป่วยที่มีประวัติวินิจฉัย</h3>
-      <p>ตามทะเบียนที่เชื่อมจาก JHCIS · นับคนไม่ซ้ำ</p>
-      <div class="care60-special">
-        <article><strong data-diagnosed-count="ht_only">—</strong><p>ความดันโลหิตสูงอย่างเดียว</p></article>
-        <article><strong data-diagnosed-count="dm_only">—</strong><p>เบาหวานอย่างเดียว</p></article>
-        <article><strong data-diagnosed-count="both">—</strong><p>เบาหวานและความดันโลหิตสูง</p></article>
-      </div>
-      <p role="status" data-diagnosed-status>กำลังโหลดยอดผู้ป่วย…</p>
-    </section>
     ${showAssignment?'<section class="care60-section" data-ov="people" data-assignment><h3>ความครอบคลุมผู้รับผิดชอบ</h3><p role="status">กำลังโหลด…</p></section>':''}
     ${profile.role==='admin'?'<section class="care60-section" data-ov="usage" data-daily-presence></section>':''}
 
@@ -342,11 +341,12 @@ function render(d){
   host.querySelectorAll('[data-care60-special]').forEach(b=>b.onclick=()=>openSpecialPeopleV20135(b.dataset.care60Special));
   overviewOpened.clear();
   overviewLoaders={
-    people:()=>{void updateDiagnosedCounts(host.querySelector('[data-care-diagnosed]'));void loadAssignment();},
+    people:()=>{void loadAssignment();},
     metrics:()=>{void refreshChildCounts(host);}
   };
   if(profile.role==='admin')overviewLoaders.usage=()=>mountVisits(host.querySelector('[data-daily-presence]'),supabase);
   openOverviewParts();
+  whenPeopleSeen(host);
 }
 function reloadCareScope(){
   if(simpleOverview()){
