@@ -1,10 +1,12 @@
 // Dust (PM2.5) card at the top of the overview. The phone reads public data directly, so nothing goes through Supabase.
-// Ground station of the Pollution Control Department in ต.พระบาท first; the GISTDA estimate only when that one is missing or old.
+// Ground station of the Pollution Control Department in ต.พระบาท first. When it is missing or old, the backups are asked together:
+// the GISTDA estimate, then the Open-Meteo (CAMS) model. Only the fixed point of the sub-district is sent, never the user's place.
 import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from './config.js?v=2.0.297';
 import {getSharedSupabase} from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 
 export const AIR4THAI='https://air4thai.pcd.go.th/forweb/getAQI_JSON.php?stationID=37t';
 export const GISTDA='https://pm25.gistda.or.th/rest/pred/getPm25byLocation?lat=18.28&lng=99.50';
+export const OPENMETEO='https://air-quality-api.open-meteo.com/v1/air-quality?latitude=18.28&longitude=99.50&hourly=pm2_5&timezone=Asia%2FBangkok&past_days=1&forecast_days=1';
 const KEEP=30*60000,OLD=3*3600000,SAVED='phc.pm25.v273';
 // Thai 24-hour PM2.5 levels (Pollution Control Department, 2023).
 export const LEVELS=[
@@ -29,12 +31,22 @@ export function fromGistda(j,now){
  const [value,time]=j?.data?.pm25||[];
  return reading(value??null,String(time).replace(/(\.\d+)?Z$/,''),'ค่าประมาณ ต.พระบาท · GISTDA',now);
 }
-export async function loadDust(get,now){
- for(const [url,parse] of [[AIR4THAI,fromAir4Thai],[GISTDA,fromGistda]]){
-  try{const found=parse(await get(url),now);if(found)return found;}catch{}
- }
- return null;
+// The levels are for a 24-hour average, so the hourly model figures are averaged. Too few hours give no figure.
+export function fromOpenMeteo(j,now){
+ const past=(j?.hourly?.time||[]).map((t,i)=>[t,j.hourly.pm2_5?.[i]]).filter(([t,v])=>Date.parse(t+':00+07:00')<=now&&typeof v==='number'&&v>=0).slice(-24);
+ if(past.length<18||now-Date.parse(past[0][0]+':00+07:00')>27*3600000)return null;
+ return reading(past.reduce((sum,[,v])=>sum+v,0)/past.length,past.at(-1)[0]+':00','ค่าประมาณจากแบบจำลอง พื้นที่กว้างรอบลำปาง เฉลี่ย 24 ชม. · Open-Meteo.com (CAMS)',now);
 }
+export async function loadDust(get,now){
+ const ask=async([url,parse])=>{try{return parse(await get(url),now);}catch{return null;}};
+ const main=await ask([AIR4THAI,fromAir4Thai]);
+ if(main)return main;
+ // Asked at the same time so that the wait stays short; the order still decides which one is shown.
+ const backup=(await Promise.all([[GISTDA,fromGistda],[OPENMETEO,fromOpenMeteo]].map(ask))).find(Boolean);
+ return backup?{...backup,backup:true}:null;
+}
+// A failed round does not throw away an earlier reading that is still recent.
+export const newest=(fresh,kept,now)=>fresh||(kept&&now-kept.at<=OLD?kept:null);
 async function getJson(url){
  const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),8000);
  try{
@@ -56,10 +68,10 @@ const when=at=>new Date(at).toLocaleString('th-TH',{day:'numeric',month:'short',
 export function cardHtml(found){
  const l=found&&level(found.value);
  const head=l
-  ?`<i aria-hidden="true">${l.icon}</i><span><b>ฝุ่น PM2.5 ${l.name}</b><span>${l.advice}</span></span><strong>${found.value}<small>มคก./ลบ.ม.</small></strong>`
-  :'<i aria-hidden="true">❔</i><span><b>ฝุ่น PM2.5 ไม่มีข้อมูลล่าสุด</b><span>เชื่อมต่อแหล่งข้อมูลไม่ได้ หรือข้อมูลเก่าเกิน 3 ชั่วโมง</span></span><strong>–</strong>';
+  ?`<i aria-hidden="true">${l.icon}</i><span><b>ฝุ่น PM2.5 ${l.name}</b><span>${l.advice}</span></span><strong>${found.value}<small>มคก./ลบ.ม.${found.backup?'<br>ค่าประมาณ':''}</small></strong>`
+  :'<i aria-hidden="true">❔</i><span><b>ฝุ่น PM2.5 ไม่มีข้อมูลล่าสุด</b><span>ลองแหล่งหลักและแหล่งสำรองแล้ว ยังไม่ได้ค่าในช่วง 3 ชั่วโมงนี้</span></span><strong>–</strong>';
  return `<summary>${head}</summary><div><ul>${LEVELS.map(x=>`<li style="border-color:${x.edge}"><b>${x.icon} ${x.range} ${x.name}</b>${x.advice}</li>`).join('')}</ul>`+
-  `<p>${found?`${found.source} · ข้อมูลเวลา ${when(found.at)}`:'จะลองใหม่เมื่อเปิดหน้านี้อีกครั้ง'}</p><p>คำแนะนำเบื้องต้น กลุ่มเสี่ยง ได้แก่ เด็กเล็ก หญิงตั้งครรภ์ ผู้สูงอายุ ผู้ป่วยโรคหัวใจและทางเดินหายใจ</p></div>`;
+  `<p>${found?`${found.backup?'แหล่งหลักยังไม่มีข้อมูล จึงใช้แหล่งสำรอง · ':''}${found.source} · ข้อมูลเวลา ${when(found.at)}`:'จะลองใหม่เมื่อเปิดหน้านี้อีกครั้ง'}</p><p>คำแนะนำเบื้องต้น กลุ่มเสี่ยง ได้แก่ เด็กเล็ก หญิงตั้งครรภ์ ผู้สูงอายุ ผู้ป่วยโรคหัวใจและทางเดินหายใจ</p></div>`;
 }
 export function paint(card,found){
  const l=found&&level(found.value);
@@ -84,9 +96,10 @@ async function start(){
   if(Date.now()-checked<KEEP){if(!document.getElementById('pm25-card'))show();return;}
   busy=true;
   try{
-   found=await loadDust(getJson,Date.now());tried=true;
+   const fresh=await loadDust(getJson,Date.now());tried=true;
+   found=newest(fresh,found,Date.now());
    // A failed read is retried on the next visit; a good one is kept for 30 minutes.
-   if(found){checked=Date.now();try{localStorage.setItem(SAVED,JSON.stringify({checked,found}));}catch{}}
+   if(fresh){checked=Date.now();try{localStorage.setItem(SAVED,JSON.stringify({checked,found}));}catch{}}
    show();
   }finally{busy=false;}
  };
@@ -95,7 +108,7 @@ async function start(){
   signedIn=Boolean(session?.user);
   if(!signedIn){document.getElementById('pm25-card')?.remove();return;}
   // Outside the auth callback, and after other modules have cleared their part of the box.
-  setTimeout(()=>{if(Date.now()-checked<KEEP)show();else refresh();},0);
+  setTimeout(()=>{if(newest(null,found,Date.now()))show();refresh();},0);
  });
  document.addEventListener('visibilitychange',refresh);
  // A page left open still refreshes, and turns grey when the reading gets old.
