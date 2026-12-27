@@ -1,5 +1,5 @@
 // "Follow-up" page. Phase 1 gathers the existing centres; phase 2 adds the joined list with reasons.
-import {FLAGS,client,el,me,num,openSheet,say,scopeOf,scopeText,troubleText,canManage} from './prb-core-v294.mjs?v=2.0.293';
+import {FLAGS,canManage,client,el,fill,me,num,openSheet,say,scopeOf,scopeText,troubleText} from './prb-core-v294.mjs?v=2.0.293';
 import {openAppointments,openBucket,openMap,openPlaces} from './prb-today-v294.mjs?v=2.0.293';
 import {loadToday,repeatIsWholeCommunity} from './prb-work-v294.mjs?v=2.0.293';
 import {bindPortalActivation,isPortalViewActive} from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
@@ -21,6 +21,6 @@ async function draw(){
   el('section',{data:{part:'requests'}},el('h3',{text:'รอแก้ไขหรือรอตรวจ'}),
    ...(at.scope==='self'?[pick('บ้านที่ไม่มีพิกัด','ปักหมุดที่หน้าบ้าน',()=>openPlaces('missing')),pick('พิกัดที่ต้องตรวจ','ตรวจให้ตรงหน้าบ้าน',()=>openPlaces('review'))]:[]),
    pick('คำขอที่ส่งไว้','บ้านและสมาชิก รวมรายการที่ถูกส่งกลับ',async()=>{const m=await import('./prb-requests-v294.mjs?v=2.0.293');m.open();})));
- host.replaceChildren(box);
+ fill(host,box);
 }
 if(FLAGS.phase1){bindPortalActivation('follow',draw);document.addEventListener('phc:care-scope-changed',()=>{if(isPortalViewActive('follow'))draw();});}

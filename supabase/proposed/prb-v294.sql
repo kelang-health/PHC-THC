@@ -286,6 +286,19 @@ begin
   return v;
 end $$;
 
+-- Member requests one has sent (or, for a chair, those of the community) with the officer's reason. Read only.
+create function public.prb_member_requests_v294(p_limit integer default 50) returns jsonb
+language plpgsql stable security definer set search_path='' as $$
+declare v_role text:=private.current_role(); v_key text:=private.community_key(private.current_community());
+begin
+  if v_role is null then raise exception 'AUTH_REQUIRED' using errcode='42501'; end if;
+  return coalesce((select jsonb_agg(to_jsonb(x) order by x.status='needs_correction' desc,x.created_at desc) from (
+    select r.id,r.house_id,h.house_no,h.community,r.full_name,r.status,r.review_note,r.linked_person_id is not null linked,r.created_at
+    from public.household_member_requests r join public.houses h on h.id=r.house_id
+    where r.submitted_by=(select auth.uid()) or (v_role='staff' and coalesce(v_key,'')<>'' and private.community_key(h.community)=v_key)
+    order by r.status='needs_correction' desc,r.created_at desc limit least(greatest(coalesce(p_limit,50),1),100)) x),'[]');
+end $$;
+
 -- Only an officer moves an item on, and always with a reason when it goes back or closes.
 create function public.prb_review_set_v294(p_id uuid,p_status text,p_note text default '') returns jsonb
 language plpgsql volatile security definer set search_path='' as $$

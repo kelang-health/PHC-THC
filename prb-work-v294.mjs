@@ -13,7 +13,7 @@ const careSummary=(p,at)=>legacy(`report-snapshot:care-v2195:${at.scope}:${at.pi
 export const myHouses=p=>legacy(`my-household-cards-v2039:${p.user_id}:${p.volunteer_pid}`,()=>raw('my_household_cards_v1860'),60000);
 export const noPoint=h=>h.latitude==null||h.longitude==null;
 
-const person=r=>({source_pcucode:r.source_pcucode,source_pid:r.source_pid,display_name:r.display_name,house_id:r.house_id||null,house_no:r.house_no,community:r.community,volunteer_pid:r.volunteer_pid??null});
+const person=r=>({source_pcucode:r.source_pcucode,source_pid:r.source_pid,display_name:r.display_name,house_id:r.house_id||null,house_no:r.house_no,community:r.community,volunteer_pid:r.volunteer_pid??null,owner_known:'volunteer_pid' in r});
 const fromFollowup=r=>({key:'followup:'+r.id,kind:'followup',task_type:r.followup_type,label:'ติดตามผล'+(r.domain_code?domainText(r.domain_code):'คัดกรอง'),reason:r.summary||'พบผลที่ต้องติดตาม',priority:r.priority,due_on:null,since:String(r.created_at||'').slice(0,10),...person(r),buckets:r.priority==='red'?['urgent']:[]});
 const fromRepeat=r=>({key:'repeat:'+r.source_screen_id,kind:'repeat',task_type:r.kind,label:r.kind==='bp'?'วัดความดันซ้ำ':'เจาะน้ำตาลซ้ำ',
  reason:r.kind==='bp'?`ครั้งก่อน ${r.sbp??'–'}/${r.dbp??'–'} มม.ปรอท`:`ครั้งก่อน ${r.glucose_mg_dl??'–'} มก./ดล.${r.glucose_type==='fasting'?' (งดอาหาร)':r.glucose_type==='random'?' (ไม่งดอาหาร)':''}`,priority:null,due_on:r.due_on,since:r.screened_on,...person(r),buckets:r.due_on===today()?['today']:[]});

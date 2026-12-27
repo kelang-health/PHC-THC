@@ -54,6 +54,10 @@ export function troubleText(e){
 export const nav=view=>{const b=document.querySelector(`#portal-nav [data-portal-view="${view}"]:not([hidden])`);b?.click();return Boolean(b);};
 export function el(tag,props={},...kids){const e=document.createElement(tag);for(const [k,v] of Object.entries(props)){if(v==null)continue;if(k==='class')e.className=v;else if(k==='text')e.textContent=v;else if(k.startsWith('on'))e[k]=v;else if(k==='data')Object.assign(e.dataset,v);else if(v===true)e.setAttribute(k,'');else if(v!==false)e.setAttribute(k,v);}e.append(...kids.filter(x=>x!=null&&x!==false));return e;}
 
+// replaceChildren and append would print the word "null"; these skip empty parts.
+const real=k=>k.filter(x=>x!=null&&x!==false&&x!=='');
+export const add=(node,...kids)=>node.append(...real(kids)),fill=(node,...kids)=>node.replaceChildren(...real(kids));
+
 // A full-height page over the current one. The phone's back button closes it first (see prb-shell).
 let sheets=0;
 export function openSheet(title,{note='',onClose,over=false}={}){

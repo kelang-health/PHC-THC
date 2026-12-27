@@ -1,5 +1,5 @@
 // First page: what to do today, and the list behind every number.
-import {FLAGS,TAGS,closeSheets,dueText,el,esc,known,me,nav,num,openSheet,refreshWork,say,scopeOf,scopeText,share,tag,timeText,troubleText,client,canManage,hasOwnWork,dayText} from './prb-core-v294.mjs?v=2.0.293';
+import {FLAGS,TAGS,add,canManage,client,closeSheets,dayText,dueText,el,esc,fill,hasOwnWork,known,me,nav,num,openSheet,refreshWork,rpc,say,scopeOf,scopeText,share,tag,timeText,troubleText} from './prb-core-v294.mjs?v=2.0.293';
 import {PAGE,countRows,countText,loadBucket,loadToday,myHouses,noPoint,repeatIsWholeCommunity} from './prb-work-v294.mjs?v=2.0.293';
 import {bindPortalActivation,isPortalViewActive} from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 const host=document.getElementById('prb-home');
@@ -11,13 +11,23 @@ export async function startTask(row,p){
  if(!confirm(`กำลังจะทำงานของ\n${row.display_name||'ไม่ระบุชื่อ'}\nบ้าน ${row.house_no||'ไม่ระบุ'}${row.community?' · '+row.community:''}\nงาน: ${row.label}\n\nใช่คนนี้หรือไม่`))return false;
  if(row.kind==='screen'){
   const open=window.PHCFiveFeatures190?.openAgeScreening;if(!open){alert('แบบคัดกรองยังโหลดไม่เสร็จ กรุณารอสักครู่แล้วกดใหม่');return false;}
-  await open(row.source_pcucode,row.source_pid,row.display_name);return true;
+  const child={growth:'growth',child_development:'development'}[row.task_type];
+  await open(row.source_pcucode,row.source_pid,row.display_name,null,child?{entry:child,development:child==='development'}:null);return true;
  }
  const {openFollowupCenter}=await import('./screening-followup-center-v2213.mjs?v=2.0.293');
  await openFollowupCenter(await client(),{...scopeOf(p),ownerPid:scopeOf(p).pid,exact:p.role==='staff'},row.kind==='repeat'?'ncd':row.task_type==='elderly9'?'elderly9':'other');return true;
 }
 export const openHouse=id=>document.dispatchEvent(new CustomEvent('phc:open-house-detail',{detail:{houseId:id}}));
 
+const NEXT={screen:'คัดกรองตามแบบของช่วงวัย แล้วดูผล',repeat:'วัดซ้ำตามวันกำหนด งานจะปิดตามเงื่อนไขเดิมของระบบ',followup:'เปิดอ่านผลเดิม แล้วบันทึกการติดตามเรื่องนี้'};
+const STATUS={open:'เปิดงาน',in_progress:'กำลังติดตาม',done:'ปิดงาน',cancelled:'ยกเลิก'};
+function history(row){
+ const box=el('details',{},el('summary',{text:'ประวัติสถานะ'}));
+ box.addEventListener('toggle',async()=>{if(!box.open||box.dataset.done)return;box.dataset.done='1';const w=say('wait','กำลังโหลด…');box.append(w);
+  try{const d=await rpc('prb_followup_history_v294',{p_followup_id:row.key.slice(9)});w.replaceWith(el('ul',{},el('li',{text:'เริ่มติดตาม '+dayText(d.created_at)}),...(d.rows||[]).filter(r=>r.from).map(r=>el('li',{text:`${timeText(r.at)} · ${STATUS[r.to]||r.to} · โดย ${r.by}`}))));}catch(e){w.replaceWith(say('bad',troubleText(e)));delete box.dataset.done;}});
+ return box;
+}
+const owner=(row,p)=>row.owner_known===false?(p.role==='user'?'ฉัน':'อสม. ประจำบ้าน (ดูชื่อในหน้าบ้าน)'):row.volunteer_pid==null?(p.role==='user'?'ฉัน':'ยังไม่มี อสม. ประธานดูแลแทน'):Number(row.volunteer_pid)===Number(p.volunteer_pid)?'ฉัน':row.volunteer_name||'อสม. ประจำบ้าน';
 export function taskCard(row,p){
  const kinds=row.buckets?.filter(b=>TAGS[b])||[];
  return el('article',{class:'prb-task',data:{key:row.key}},
@@ -25,7 +35,10 @@ export function taskCard(row,p){
   el('strong',{text:row.display_name||'ไม่ระบุชื่อ'}),
   el('span',{text:`บ้าน ${row.house_no||'ไม่ระบุ'}${row.community?' · '+row.community:''}`}),
   el('p',{},el('b',{text:row.label}),` · ${row.reason||'ไม่ระบุเหตุ'}`),
+  el('p',{text:'ผู้รับผิดชอบ: '+owner(row,p)}),
   el('p',{class:'prb-due',text:row.kind==='screen'?'ภายในรอบคัดกรองปัจจุบัน':row.due_on?dueText(row.due_on):row.since?`แจ้งเมื่อ ${dayText(row.since)} · ไม่มีวันกำหนดในระบบ`:'ไม่มีวันกำหนดในระบบ'}),
+  el('p',{},el('b',{text:'ขั้นถัดไป: '}),NEXT[row.kind]||NEXT.followup),
+  row.kind==='followup'&&FLAGS.serverReady?history(row):null,
   el('div',{class:'prb-row'},el('button',{type:'button',class:'prb-btn main',text:'ทำงานนี้',onclick:()=>startTask(row,p)}),row.house_id?el('button',{type:'button',class:'prb-btn',text:'เปิดบ้านนี้',onclick:()=>openHouse(row.house_id)}):null));
 }
 const TITLES={urgent:'งานเร่งด่วน',overdue:'งานเลยกำหนด',today:'ครบกำหนดวันนี้',unscreened:'ยังไม่คัดกรอง',all:'งานวันนี้เรียงตามความเร่งด่วน',repeat:'วัดความดัน น้ำตาลซ้ำ',follow:'งานที่ต้องติดตาม'};
@@ -37,37 +50,37 @@ export async function openBucket(bucket,{title}={}){
  const info=el('p',{class:'prb-count',role:'status'}),list=el('div',{class:'prb-list'}),more=el('button',{type:'button',class:'prb-btn wide',text:'ดูเพิ่ม',hidden:true});
  let offset=0,rows=[];
  async function page(){
-  more.disabled=true;if(!offset)list.replaceChildren(say('wait','กำลังโหลดรายการ…'));
+  more.disabled=true;if(!offset)fill(list,say('wait','กำลังโหลดรายการ…'));
   try{
-   const d=await loadBucket(p,at,bucket,offset);if(!sheet.open)return;if(!offset)list.replaceChildren();
+   const d=await loadBucket(p,at,bucket,offset);if(!sheet.open)return;if(!offset)fill(list,);
    rows.push(...d.rows);list.append(...d.rows.map(r=>taskCard(r,p)));offset+=d.rows.length;more.hidden=offset>=d.total;more.disabled=false;
    info.textContent=d.total>rows.length?`แสดง ${num(rows.length)} จาก ${num(d.total)} งาน`:countText(d.counts||countRows(rows));
-   if(!d.total)list.replaceChildren(say('empty',bucket==='all'?'ไม่มีงานเร่งด่วนหรือวัดซ้ำในขอบเขตนี้ ดูงานคัดกรองที่หน้าสุขภาพ':'ไม่มีงานในรายการนี้'));
-  }catch(e){if(!sheet.open)return;if(!offset)list.replaceChildren(say('bad',troubleText(e),page));else more.disabled=false;}
+   if(!d.total)fill(list,say('empty',bucket==='all'?'ไม่มีงานเร่งด่วนหรือวัดซ้ำในขอบเขตนี้ ดูงานคัดกรองที่หน้าสุขภาพ':'ไม่มีงานในรายการนี้'));
+  }catch(e){if(!sheet.open)return;if(!offset)fill(list,say('bad',troubleText(e),page));else more.disabled=false;}
  }
- more.onclick=page;sheet.body.append(info,list,more);
- if(bucket==='all'&&!FLAGS.serverReady)sheet.body.append(el('button',{type:'button',class:'prb-btn wide',text:'งานคัดกรองที่ยังไม่ทำ',onclick:()=>openUnscreened(p)}));
+ more.onclick=page;add(sheet.body,info,list,more);
+ if(bucket==='all'&&!FLAGS.serverReady)add(sheet.body,el('button',{type:'button',class:'prb-btn wide',text:'งานคัดกรองที่ยังไม่ทำ',onclick:()=>openUnscreened(p)}));
  await page();
 }
 // Existing lists, one per kind of screening, opened with the rule that made the number.
 async function openUnscreened(p){
- const at=scopeOf(p),sheet=openSheet('ยังไม่คัดกรอง',{note:`ขอบเขต: ${scopeText(p,at)} · คนหนึ่งคนอาจมีหลายงาน`});sheet.body.append(say('wait','กำลังโหลด…'));
+ const at=scopeOf(p),sheet=openSheet('ยังไม่คัดกรอง',{note:`ขอบเขต: ${scopeText(p,at)} · คนหนึ่งคนอาจมีหลายงาน`});add(sheet.body,say('wait','กำลังโหลด…'));
  try{
   const d=await loadToday(p);if(!sheet.open)return;const left=(d.byType||[]).filter(t=>Number(t.due)+Number(t.partial)>0);
-  sheet.body.replaceChildren(...(left.length?left.map(t=>el('button',{type:'button',class:'prb-pick',onclick:async()=>{
+  fill(sheet.body,...(left.length?left.map(t=>el('button',{type:'button',class:'prb-pick',onclick:async()=>{
    if(['ncd','elderly9'].includes(t.task_type)){sheet.close();closeSheets();document.documentElement.classList.remove('prb-has-sheet');window.PHCSetHealthIntentV2058?.({filter:t.task_type==='ncd'?'due':'elderly_due'});nav('health');}
    else{const {openChildList}=await import('./child-list-v239.mjs?v=2.0.293');openChildList(await client(),t.task_type,at.scope,at.pid);}
   }},el('b',{text:t.task_label}),el('span',{text:`เหลือ ${num(Number(t.due)+Number(t.partial))} จาก ${num(t.target)} คน ›`}))):[say('empty','คัดกรองครบแล้วในขอบเขตนี้')]));
- }catch(e){if(sheet.open)sheet.body.replaceChildren(say('bad',troubleText(e)));}
+ }catch(e){if(sheet.open)fill(sheet.body,say('bad',troubleText(e)));}
 }
 export async function openPlaces(kind){
  const p=await me();if(!p)return;const at=scopeOf(p);
  if(at.scope!=='self'){nav('communities');return;}
- const sheet=openSheet(kind==='missing'?'บ้านที่ยังไม่มีพิกัด':'บ้านที่ต้องตรวจพิกัด',{note:'ขอบเขต: บ้านที่ฉันดูแล · หน่วยเป็นหลัง'});sheet.body.append(say('wait','กำลังโหลด…'));
+ const sheet=openSheet(kind==='missing'?'บ้านที่ยังไม่มีพิกัด':'บ้านที่ต้องตรวจพิกัด',{note:'ขอบเขต: บ้านที่ฉันดูแล · หน่วยเป็นหลัง'});add(sheet.body,say('wait','กำลังโหลด…'));
  try{
   const rows=(await myHouses(p)).filter(h=>kind==='missing'?noPoint(h):!noPoint(h)&&h.review_required);if(!sheet.open)return;
-  sheet.body.replaceChildren(el('p',{class:'prb-count',text:num(rows.length)+' หลัง'}),...(rows.length?rows.map(h=>el('article',{class:'prb-task'},tag('coord'),el('strong',{text:'บ้าน '+(h.house_no||'ไม่ระบุ')}),el('span',{text:h.community||''}),el('p',{text:kind==='missing'?'ยังไม่มีพิกัดในระบบ':h.review_reason||'ระบบตั้งไว้ให้ตรวจพิกัด'}),el('div',{class:'prb-row'},el('button',{type:'button',class:'prb-btn main',text:'ปักหมุด / ตรวจพิกัด',onclick:()=>document.dispatchEvent(new CustomEvent('phc:open-field-house',{detail:{houseId:h.id}}))}),el('button',{type:'button',class:'prb-btn',text:'เปิดบ้านนี้',onclick:()=>openHouse(h.id)})))):[say('empty','ไม่มีบ้านในรายการนี้')]));
- }catch(e){if(sheet.open)sheet.body.replaceChildren(say('bad',troubleText(e)));}
+  fill(sheet.body,el('p',{class:'prb-count',text:num(rows.length)+' หลัง'}),...(rows.length?rows.map(h=>el('article',{class:'prb-task'},tag('coord'),el('strong',{text:'บ้าน '+(h.house_no||'ไม่ระบุ')}),el('span',{text:h.community||''}),el('p',{text:kind==='missing'?'ยังไม่มีพิกัดในระบบ':h.review_reason||'ระบบตั้งไว้ให้ตรวจพิกัด'}),el('div',{class:'prb-row'},el('button',{type:'button',class:'prb-btn main',text:'ปักหมุด / ตรวจพิกัด',onclick:()=>document.dispatchEvent(new CustomEvent('phc:open-field-house',{detail:{houseId:h.id}}))}),el('button',{type:'button',class:'prb-btn',text:'เปิดบ้านนี้',onclick:()=>openHouse(h.id)})))):[say('empty','ไม่มีบ้านในรายการนี้')]));
+ }catch(e){if(sheet.open)fill(sheet.body,say('bad',troubleText(e)));}
 }
 export async function openAppointments(){
  const b=document.getElementById('svc-entry');if(b)return b.click();
@@ -80,7 +93,7 @@ function draw(p,d){
  const b=d.buckets||{},cell=(kind,title,n,unit,sub,action)=>{const off=n==null;return el('button',{type:'button',class:`prb-kpi ${kind}${n===0?' zero':''}${off?' off':''}`,data:{kpi:kind},onclick:action},el('span',{class:'prb-kpi-name'},el('i',{'aria-hidden':'true',text:TAGS[kind]?.[0]||'⌖'}),title),el('strong',{text:off?'ยังไม่มีข้อมูล':num(n)+' '+unit}),el('small',{text:sub}));};
  const sub=k=>b[k]==null?(k==='overdue'&&!FLAGS.serverReady?'รอเปิดใช้ส่วนฐานข้อมูล':'โหลดไม่ได้ กดเพื่อลองใหม่'):b[k].people!=null&&b[k].tasks?`${num(b[k].people)} คน · ${num(b[k].houses)} หลัง`:HINT[k];
  const pct=share(d.done,d.target),wide=repeatIsWholeCommunity(p,d.at);
- host.replaceChildren(el('section',{class:'prb-home','aria-label':'งานวันนี้'},
+ fill(host,el('section',{class:'prb-home','aria-label':'งานวันนี้'},
   el('h2',{text:'งานวันนี้'}),
   el('p',{class:'prb-scope'},el('b',{text:scopeText(p,d.at)}),el('br'),`ข้อมูล ณ ${timeText(d.as_of)}`),
   el('button',{type:'button',class:'prb-start',onclick:()=>openBucket('all')},el('span',{text:'เริ่มงานวันนี้'}),el('small',{text:'เรียงงานเร่งด่วนและวันกำหนดให้แล้ว'})),
@@ -100,13 +113,13 @@ const explainOverdue=()=>openSheet('งานเลยกำหนด').body.app
 export async function render(force=false){
  if(!FLAGS.phase1||!host)return;
  const mine=++ticket,p=await me();if(mine!==ticket||!isPortalViewActive('overview'))return;
- if(!p||p.role==='admin'){host.replaceChildren();shown='';return;}
+ if(!p||p.role==='admin'){fill(host,);shown='';return;}
  const at=scopeOf(p),id=p.user_id+at.scope+at.pid;
  if(force){refreshWork();(await import('./prb-core-v294.mjs?v=2.0.293')).invalidateShared('report-snapshot:');}
- if(shown!==id){host.replaceChildren(el('section',{class:'prb-home'},el('h2',{text:'งานวันนี้'}),say('wait','กำลังรวมงานของคุณ…')));shown=id;}
+ if(shown!==id){fill(host,el('section',{class:'prb-home'},el('h2',{text:'งานวันนี้'}),say('wait','กำลังรวมงานของคุณ…')));shown=id;}
  else host.firstElementChild?.setAttribute('aria-busy','true');
  try{const d=await loadToday(p);if(mine!==ticket)return;draw(p,d);}
- catch(e){if(mine===ticket)host.replaceChildren(el('section',{class:'prb-home'},el('h2',{text:'งานวันนี้'}),say('bad',troubleText(e),()=>render(true))));}
+ catch(e){if(mine===ticket)fill(host,el('section',{class:'prb-home'},el('h2',{text:'งานวันนี้'}),say('bad',troubleText(e),()=>render(true))));}
 }
 if(FLAGS.phase1){
  bindPortalActivation('overview',()=>render());

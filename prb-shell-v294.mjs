@@ -1,6 +1,6 @@
 // The frame around every page: five-button bar, save/queue status, large text, page help, search,
 // "my work / community" switch, and a back button that keeps the place and never drops a form in progress.
-import {FLAGS,canManage,client,closeSheets,el,esc,hasOwnWork,me,nav,num,openSheet,rpc,say,scopeOf,scopeText,setScope,sharedCall,timeText,troubleText} from './prb-core-v294.mjs?v=2.0.293';
+import {FLAGS,add,canManage,client,closeSheets,el,esc,fill,hasOwnWork,me,nav,num,openSheet,rpc,say,scopeOf,scopeText,setScope,sharedCall,timeText,troubleText} from './prb-core-v294.mjs?v=2.0.293';
 import {queueCount,queuePanel} from './field-queue-v227.mjs?v=2.0.293';
 import {HELP,CREDIT} from './prb-help-v294.mjs?v=2.0.293';
 import {openAppointments,openHouse,openMap} from './prb-today-v294.mjs?v=2.0.293';
@@ -25,7 +25,7 @@ function drawChip(){
  else if(off){kind='off';text='ไม่มีเน็ต';}
  else if(last?.state==='saved'&&Date.now()-lastAt<120000){kind='done';text='บันทึกสำเร็จ';}
  if(off&&pending)text+=' · ไม่มีเน็ต';
- chip.dataset.kind=kind;chip.replaceChildren(el('i',{'aria-hidden':'true',text:{ok:'●',send:'↑',bad:'✕',wait:'⏳',off:'○',done:'✓'}[kind]}),text);
+ chip.dataset.kind=kind;fill(chip,el('i',{'aria-hidden':'true',text:{ok:'●',send:'↑',bad:'✕',wait:'⏳',off:'○',done:'✓'}[kind]}),text);
 }
 async function countQueue(){if(!person)return;try{pending=await queueCount(person.user_id);}catch{pending=0;}drawChip();}
 document.addEventListener('prb:save-state',e=>{last=e.detail;lastAt=Date.now();if(last.state==='queued')last=null;countQueue();drawChip();if(e.detail.state==='saved')setTimeout(drawChip,120500);});
@@ -35,11 +35,11 @@ for(const ev of ['online','offline'])window.addEventListener(ev,()=>{drawChip();
 const OFFLINE_OK='คัดกรองเบาหวาน ความดัน · น้ำหนัก ส่วนสูง · พัฒนาการเด็ก · ผู้สูงอายุ 9 ด้าน · วัดซ้ำความดัน น้ำตาล';
 chip.onclick=async()=>{
  if(!person)return;const s=openSheet('สถานะการส่งข้อมูล',{note:navigator.onLine===false?'ตอนนี้ไม่มีอินเทอร์เน็ต':'ตอนนี้ต่ออินเทอร์เน็ตอยู่'});
- if(last)s.body.append(el('p',{class:'prb-note'+(last.state==='failed'?' warn':''),text:`${last.label||'รายการล่าสุด'}: ${{saved:'เซิร์ฟเวอร์รับแล้ว ถ้ายอดยังไม่เปลี่ยน กรุณารอสักครู่แล้วกดอ่านยอดใหม่ ไม่ต้องบันทึกซ้ำ',failed:'ส่งไม่สำเร็จ กรุณาตรวจแบบบันทึกหรือคิวด้านล่าง',sending:'กำลังส่ง กรุณารอ'}[last.state]||''}`}));
- const box=el('details',{class:'prb-queue pending',open:true});box.dataset.owner=person.user_id;s.body.append(box);
+ if(last)add(s.body,el('p',{class:'prb-note'+(last.state==='failed'?' warn':''),text:`${last.label||'รายการล่าสุด'}: ${{saved:'เซิร์ฟเวอร์รับแล้ว ถ้ายอดยังไม่เปลี่ยน กรุณารอสักครู่แล้วกดอ่านยอดใหม่ ไม่ต้องบันทึกซ้ำ',failed:'ส่งไม่สำเร็จ กรุณาตรวจแบบบันทึกหรือคิวด้านล่าง',sending:'กำลังส่ง กรุณารอ'}[last.state]||''}`}));
+ const box=el('details',{class:'prb-queue pending',open:true});box.dataset.owner=person.user_id;add(s.body,box);
  const draw=()=>queuePanel(box,client_,person?.user_id).catch(()=>{box.textContent='ตรวจคิวในเครื่องไม่ได้ กรุณาเปิดใช้พื้นที่จัดเก็บของเบราว์เซอร์';});
  const client_=await client();document.addEventListener('prb:pending',draw);const old=s.close;s.close=()=>{document.removeEventListener('prb:pending',draw);old();};await draw();
- s.body.append(el('div',{class:'prb-card'},el('h3',{text:'บันทึกได้แม้ไม่มีเน็ต'}),el('p',{text:OFFLINE_OK}),el('h3',{text:'ต้องมีเน็ตก่อนกรอก'}),el('p',{text:'แจ้งเพิ่มบ้านหรือสมาชิก · ปักหมุดบ้าน · นัดหมาย · อนุมัติคำขอ · เชื่อม LINE'}),el('p',{class:'prb-note warn',text:'อย่าล้างข้อมูลเบราว์เซอร์ขณะยังมีรายการรอส่ง ข้อมูลในคิวจะหาย'})));
+ add(s.body,el('div',{class:'prb-card'},el('h3',{text:'บันทึกได้แม้ไม่มีเน็ต'}),el('p',{text:OFFLINE_OK}),el('h3',{text:'ต้องมีเน็ตก่อนกรอก'}),el('p',{text:'แจ้งเพิ่มบ้านหรือสมาชิก · ปักหมุดบ้าน · นัดหมาย · อนุมัติคำขอ · เชื่อม LINE'}),el('p',{class:'prb-note warn',text:'อย่าล้างข้อมูลเบราว์เซอร์ขณะยังมีรายการรอส่ง ข้อมูลในคิวจะหาย'})));
 };
 // Forms that cannot wait offline say so before anyone starts typing.
 const ONLINE_ONLY='.myh-modal:not([hidden]) .myh-modal-card,[data-field22]:not([hidden]) .wf22-modal-card,.phc190-overlay .phc190-modal:has([data-phc190-member-form],form[data-member-request]),#svc-dialog[open] .body';
@@ -56,52 +56,52 @@ function drawBar(){
 }
 function drawMode(){
  if(!mode)return;const p=person;
- if(!canManage(p)){mode.hidden=true;mode.replaceChildren();return;}
+ if(!canManage(p)){mode.hidden=true;fill(mode,);return;}
  const at=scopeOf(p),manage=at.scope!=='self';mode.hidden=false;root.dataset.prbMode=manage?'community':'mine';
  const b=(on,text,small,fn,off)=>el('button',{type:'button','aria-pressed':String(on),disabled:off,onclick:fn},el('b',{text}),el('small',{text:small}));
- mode.replaceChildren(...(hasOwnWork(p)?[b(!manage,'งานของฉัน','บ้านที่ฉันดูแล',()=>{if(manage)setScope('self');})]:[]),b(manage,'บริหารชุมชน',at.scope==='volunteer'?'กำลังดูราย อสม.':'ทั้งชุมชนของฉัน',()=>{if(!manage)setScope('community');}));
+ fill(mode,...(hasOwnWork(p)?[b(!manage,'งานของฉัน','บ้านที่ฉันดูแล',()=>{if(manage)setScope('self');})]:[]),b(manage,'บริหารชุมชน',at.scope==='volunteer'?'กำลังดูราย อสม.':'ทั้งชุมชนของฉัน',()=>{if(!manage)setScope('community');}));
 }
 document.addEventListener('phc:care-scope-changed',()=>setTimeout(drawMode));
 function openHelp(view=currentView()){
  const h=HELP[view]||HELP.overview,s=openSheet('วิธีใช้: '+h.title);
- s.body.append(el('ol',{class:'prb-steps'},...h.steps.map(t=>el('li',{text:t}))),...(h.tips||[]).map(t=>el('p',{class:'prb-note',text:t})),el('button',{type:'button',class:'prb-btn wide',text:'เปิดคู่มือทั้งหมด',onclick:openManual}),el('p',{class:'prb-credit'},...CREDIT.flatMap((t,i)=>i?[el('br'),t]:[t])));
+ add(s.body,el('ol',{class:'prb-steps'},...h.steps.map(t=>el('li',{text:t}))),...(h.tips||[]).map(t=>el('p',{class:'prb-note',text:t})),el('button',{type:'button',class:'prb-btn wide',text:'เปิดคู่มือทั้งหมด',onclick:openManual}),el('p',{class:'prb-credit'},...CREDIT.flatMap((t,i)=>i?[el('br'),t]:[t])));
 }
-function openManual(){const s=openSheet('คู่มือย่อ');for(const h of Object.values(HELP))s.body.append(el('details',{class:'prb-card'},el('summary',{text:h.title}),el('ol',{class:'prb-steps'},...h.steps.map(t=>el('li',{text:t})))));s.body.append(el('p',{class:'prb-credit'},...CREDIT.flatMap((t,i)=>i?[el('br'),t]:[t])));}
+function openManual(){const s=openSheet('คู่มือย่อ');for(const h of Object.values(HELP))add(s.body,el('details',{class:'prb-card'},el('summary',{text:h.title}),el('ol',{class:'prb-steps'},...h.steps.map(t=>el('li',{text:t})))));add(s.body,el('p',{class:'prb-credit'},...CREDIT.flatMap((t,i)=>i?[el('br'),t]:[t])));}
 async function openSearch(){
  const p=await me();if(!p)return;const s=openSheet('ค้นหา',{note:`ค้นเฉพาะที่บัญชีนี้มีสิทธิ์ · ${scopeText(p)}`});let mine=0;
  const input=el('input',{type:'search',id:'prb-q',autocomplete:'off',enterkeyhint:'search',placeholder:'เช่น สมศรี หรือ 12/1'}),out=el('div',{class:'prb-list'});
  const form=el('form',{class:'prb-search',role:'search'},el('label',{for:'prb-q',text:'ชื่อคน หรือบ้านเลขที่'}),input,el('button',{class:'prb-btn main',text:'ค้นหา'}));
  form.onsubmit=async e=>{
-  e.preventDefault();const q=input.value.trim(),id=++mine;if(!q){out.replaceChildren(say('empty','พิมพ์ชื่อหรือบ้านเลขที่ก่อน'));return;}out.replaceChildren(say('wait','กำลังค้นหา…'));
+  e.preventDefault();const q=input.value.trim(),id=++mine;if(!q){fill(out,say('empty','พิมพ์ชื่อหรือบ้านเลขที่ก่อน'));return;}fill(out,say('wait','กำลังค้นหา…'));
   try{
    if(/^\d/.test(q)){
     // The house search answers for the account's own rights; a volunteer only sees assigned houses.
     const rows=p.role==='user'?((await sharedCall(`my-household-cards-v2039:${p.user_id}:${p.volunteer_pid}`,async()=>(await client()).rpc('my_household_cards_v1860'),60000)).data||[]).filter(h=>String(h.house_no||'').includes(q)):await rpc('spatial_house_quick_search',{p_term:q})||[];
     if(id!==mine||!s.open)return;const list=rows.slice(0,30);
-    out.replaceChildren(...(list.length?list.map(h=>el('button',{type:'button',class:'prb-pick',onclick:()=>openHouse(h.id)},el('b',{text:'บ้าน '+(h.house_no||'ไม่ระบุ')}),el('span',{text:[h.moo&&'หมู่ '+h.moo,h.community].filter(Boolean).join(' · ')+' ›'}))):[say('empty','ไม่พบบ้านเลขที่นี้ในสิทธิ์ของคุณ')]),rows.length>30?el('p',{class:'prb-note',text:'พบมากกว่า 30 หลัง กรุณาพิมพ์ให้ละเอียดขึ้น'}):'');
+    fill(out,...(list.length?list.map(h=>el('button',{type:'button',class:'prb-pick',onclick:()=>openHouse(h.id)},el('b',{text:'บ้าน '+(h.house_no||'ไม่ระบุ')}),el('span',{text:[h.moo&&'หมู่ '+h.moo,h.community].filter(Boolean).join(' · ')+' ›'}))):[say('empty','ไม่พบบ้านเลขที่นี้ในสิทธิ์ของคุณ')]),rows.length>30?el('p',{class:'prb-note',text:'พบมากกว่า 30 หลัง กรุณาพิมพ์ให้ละเอียดขึ้น'}):'');
    }else{s.close();window.PHCSetHealthIntentV2058?.({filter:'all',search:q});nav('health');}
-  }catch(err){if(id===mine&&s.open)out.replaceChildren(say('bad',troubleText(err),()=>form.requestSubmit()));}
+  }catch(err){if(id===mine&&s.open)fill(out,say('bad',troubleText(err),()=>form.requestSubmit()));}
  };
- s.body.append(form,out);input.focus();
+ add(s.body,form,out);input.focus();
 }
 
 /* ---------- "more" page: every older menu stays one tap away ---------- */
 const press=sel=>{const b=$(sel);if(b){b.click();return true;}return false;};
 const inWork=(sel,name)=>{nav('work');let n=0;const t=setInterval(()=>{const b=$(sel);if(b){clearInterval(t);b.scrollIntoView({block:'center'});b.focus?.({preventScroll:true});if(b.matches('button,summary'))b.click();}else if(++n>30){clearInterval(t);openSheet(name).body.append(say('empty',`ยังไม่พบ “${name}” ในหน้าผลงาน หน้าอาจยังโหลดไม่เสร็จหรือบัญชีนี้ไม่มีสิทธิ์ กรุณาลองอีกครั้ง`));}},250);};
 const MORE=[
- ['งานชุมชน',[['ชุมชน','ภาพรวม แผนที่ และทะเบียนครัวเรือน',()=>nav('communities')],['แผนที่งาน','บ้านที่ต้องไป เรียงตามความเร่งด่วน',openMap],['ทะเบียน อสม.','รายชื่อและภาระงาน',()=>nav('volunteers'),['admin']],['คุณภาพข้อมูล JHCIS','รายการซ้ำ ตกหล่น หรือผู้ดูแลไม่ตรง',()=>feature('quality'),['admin','staff'],'phase2']]],
+ ['งานชุมชน',[['ชุมชน','ภาพรวม แผนที่ และทะเบียนครัวเรือน',()=>nav('communities')],['แผนที่งาน','บ้านที่ต้องไป เรียงตามความเร่งด่วน',openMap],['ทะเบียน อสม.','รายชื่อและภาระงาน',()=>nav('volunteers'),['admin']],['ภาพรวมสำหรับประธาน','ความครอบคลุมและภาระงานราย อสม.',()=>feature('board'),['staff'],'phase2'],['คุณภาพข้อมูล JHCIS','รายการซ้ำ ตกหล่น หรือผู้ดูแลไม่ตรง',()=>feature('quality'),['admin','staff'],'phase2']]],
  ['ผลงานและรายงาน',[['ผลงาน','สรุปงาน รายงาน ภาพส่ง LINE และ Excel',()=>nav('work')],['วิเคราะห์พื้นที่','แนวโน้มและความครอบคลุมรายชุมชน',()=>feature('insight'),['admin'],'phase4'],['ศูนย์ติดตามงานและความปลอดภัย','หน้าสำหรับเจ้าหน้าที่',()=>press('#admin-ops-entry'),['admin']],['ประวัติอบรม','จำนวนและชั่วโมงอบรม',()=>inWork('[data-training-v2077] summary,[data-training-v2077]','ประวัติอบรม')]]],
  ['บริการ',[['นัดหมายและจองบริการ','ดู จอง หรือแจ้งผลตามสิทธิ์',openAppointments]]],
  ['บัญชีของฉัน',[['เชื่อม LINE','รับข่าวและเข้าสู่ระบบด้วย LINE',()=>inWork('[data-phc190-line-link],[data-line-link],.phc190-line-self','LINE ของฉัน')],['สรุปงานรายวันทาง LINE','เลือกรับหรือปิดรับ',()=>feature('line'),null,'phase3'],['เปลี่ยนรหัสผ่าน','',()=>press('#change-password')],['ออกจากระบบ','ใช้ทุกครั้งเมื่อใช้เครื่องร่วมกับผู้อื่น',()=>press('#logout')]]],
  ['ตั้งค่าและคู่มือ',[['ตัวหนังสือใหญ่','กดเปิดหรือปิด ระบบจำไว้ให้',()=>setText(root.dataset.prbText!=='large')],['คู่มือย่อ','ขั้นตอนของทุกหน้า',openManual],['สถานะการส่งข้อมูล','ดูคิวรอส่ง',()=>chip.click()]]]
 ];
 async function feature(name){
- const file={quality:'prb-quality-v294.mjs',insight:'prb-insight-v294.mjs',line:'prb-line-v294.mjs'}[name];
+ const file={board:'prb-board-v294.mjs',quality:'prb-quality-v294.mjs',insight:'prb-insight-v294.mjs',line:'prb-line-v294.mjs'}[name];
  try{(await import(`./${file}?v=2.0.293`)).open();}catch{openSheet('เปิดไม่สำเร็จ').body.append(say('bad','โหลดหน้านี้ไม่สำเร็จ กรุณาตรวจอินเทอร์เน็ตแล้วลองใหม่'));}
 }
 function drawMore(){
  const host=$('#prb-more');if(!host||!person)return;
- host.replaceChildren(el('h2',{text:'เพิ่มเติม'}),...MORE.map(([title,items])=>{const list=items.filter(([, , ,roles,flag])=>(!roles||roles.includes(person.role))&&(!flag||FLAGS[flag]));return list.length?el('section',{},el('h3',{text:title}),...list.map(([t,small,fn])=>el('button',{type:'button',class:'prb-pick',data:{more:t},onclick:fn},el('b',{text:t}),small?el('span',{text:small}):null))):null;}).filter(Boolean),el('p',{class:'prb-credit'},...CREDIT.flatMap((t,i)=>i?[el('br'),t]:[t])));
+ fill(host,el('h2',{text:'เพิ่มเติม'}),...MORE.map(([title,items])=>{const list=items.filter(([, , ,roles,flag])=>(!roles||roles.includes(person.role))&&(!flag||FLAGS[flag]));return list.length?el('section',{},el('h3',{text:title}),...list.map(([t,small,fn])=>el('button',{type:'button',class:'prb-pick',data:{more:t},onclick:fn},el('b',{text:t}),small?el('span',{text:small}):null))):null;}).filter(Boolean),el('p',{class:'prb-credit'},...CREDIT.flatMap((t,i)=>i?[el('br'),t]:[t])));
 }
 
 /* ---------- back button, place on the page, and unsaved forms ---------- */
@@ -151,6 +151,8 @@ addEventListener('click',e=>{
  const b=e.target.closest?.('#portal-nav [data-portal-view]');if(!b||b.classList.contains('active'))return;
  if(e.isTrusted&&unsaved()){if(!confirm(ASK)){e.preventDefault();e.stopImmediatePropagation();return;}touched.clear();}
  closeSheets();root.classList.remove('prb-has-sheet');
+ // A form opened from a house lives on the Health page, so the house page on top steps aside.
+ $('[data-hq-overlay]:not([hidden]) [data-hq-close]')?.click();
  // The old page must not record the jump that happens while the new, maybe shorter, page takes its place.
  places.set(activeKey||'overview',scrollY);activeKey='';
 },true);

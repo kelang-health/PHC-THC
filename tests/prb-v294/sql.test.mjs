@@ -38,8 +38,8 @@ create function public.report_snapshot_v2033(text,text,bigint) returns jsonb lan
 create function public.field_volunteer_tasks_v289() returns jsonb language sql stable as $$select '{"rows":[[101,"ncd",2,1,0]]}'::jsonb$$;
 create table public.house_coordinate_audit(id bigint generated always as identity,house_id uuid,user_id uuid,role text,source text,old_latitude float8,old_longitude float8,new_latitude float8,new_longitude float8,accuracy_m float8,created_at timestamptz default now());
 insert into public.house_coordinate_audit(house_id,user_id,role,source,old_latitude,old_longitude,new_latitude,new_longitude,accuracy_m) values(md5('h1')::uuid,md5('3')::uuid,'user','gps',18.1,99.1,18.101,99.1,12);
-create table public.household_member_requests(id uuid default gen_random_uuid(),house_id uuid,status text);
-insert into public.household_member_requests(house_id,status) values(md5('h1')::uuid,'pending');
+create table public.household_member_requests(id uuid default gen_random_uuid(),house_id uuid,status text,submitted_by uuid,full_name text,review_note text,linked_person_id bigint,created_at timestamptz default now());
+insert into public.household_member_requests(house_id,status,submitted_by,full_name,review_note) values(md5('h1')::uuid,'pending',md5('3')::uuid,'สมมติ ใหม่',''),(md5('h4')::uuid,'needs_correction',md5('4')::uuid,'สมมติ อื่น','วันเกิดไม่ตรง');
 create table public.user_line_links(app_user_id uuid,active boolean);insert into public.user_line_links values(md5('3')::uuid,true),(md5('4')::uuid,true);
 create table private.svc_bookings_v268(source_pcucode text,source_pid bigint,status text,booked_at timestamptz default now());
 create table public.health_ncd_screenings(source_pcucode text,source_pid bigint,house_pcucode text,hcode text,screened_on date);
@@ -85,6 +85,7 @@ const mine=await as(3,()=>call('prb_review_list_v294()'));assert.equal(mine.tota
 const id=mine.rows[0].id;await denied(as(2,()=>call("prb_review_set_v294($1,'resolved','ตรวจแล้ว')",[id])));await assert.rejects(as(1,()=>call("prb_review_set_v294($1,'returned','')",[id])),/REASON/);assert.equal((await as(1,()=>call("prb_review_set_v294($1,'returned','ขอหลักฐานเพิ่ม')",[id]))).changed,true);
 assert.equal((await as(3,()=>call('prb_review_list_v294()'))).rows[0].history.length,2);assert.equal((await db.query('select count(*)::int n from public.health_persons where active')).rows[0].n,6);
 ok('review queue: no duplicates, officer decides with a reason, nobody is merged or removed');
+const reqs=i=>as(i,()=>call('prb_member_requests_v294()'));assert.deepEqual([(await reqs(3)).length,(await reqs(2)).length,(await reqs(7)).length,(await reqs(4))[0].review_note],[1,1,0,'วันเกิดไม่ตรง']);ok('own member requests with the reason');
 const f=(await db.query("select id from public.screening_followups where domain_code='vision' and source_pid=1")).rows[0].id;await db.query("update public.screening_followups set status='done',completed_at=now() where id=$1",[f]);const fh=await as(3,()=>call('prb_followup_history_v294($1)',[f]));assert.deepEqual(fh.rows.map(r=>[r.from,r.to]),[['open','done']]);await denied(as(4,()=>call('prb_followup_history_v294($1)',[f])));
 assert.equal((await as(3,()=>call('prb_today_v294()'))).buckets.urgent.tasks,1);ok('closing one topic keeps the others open and leaves history');
 const b=await as(2,()=>call('prb_chair_board_v294()'));assert.deepEqual([b.totals.volunteers,b.totals.houses,b.totals.houses_without_volunteer,b.totals.requests_waiting,b.totals.not_reached],[3,5,1,1,1]);assert.deepEqual(b.volunteers.map(v=>v.display_name),[...b.volunteers.map(v=>v.display_name)].sort());await denied(as(3,()=>call('prb_chair_board_v294()')));await denied(as(1,()=>call('prb_chair_board_v294()')));ok('chair board');

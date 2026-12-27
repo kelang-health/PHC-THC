@@ -85,3 +85,15 @@ html[data-prb-shell][data-prb-mode=mine] #overview-tabs{display:none!important}h
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 .prb-sheet.over{z-index:10030}
 .prb-has-sheet #portal-nav{visibility:hidden}
+.prb-visit{display:grid;gap:12px;margin:12px 0;color:#123b33;line-height:1.5}.prb-visit p{margin:0}.prb-visit-top{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}
+a.prb-btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.prb-visit .prb-start small{color:#fff;font-size:1rem;font-weight:400}
+.prb-chart{margin:0;display:grid;gap:6px}.prb-chart svg{width:100%;max-width:640px;height:auto}.prb-chart text{font-size:13px;fill:#33514a}.prb-chart .grid{stroke:#d5e5df;stroke-width:1}.prb-chart g{outline:none;cursor:pointer}.prb-chart g.on circle:first-child{fill:#0a5a4b26}
+.prb-chart-read{min-height:1.5em;font-weight:700}.prb-legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0;padding:0;list-style:none}.prb-legend li{display:flex;align-items:center;gap:6px}.prb-legend svg{width:34px;height:14px}
+.prb-table{overflow-x:auto}.prb-table table{border-collapse:collapse;width:100%}.prb-table :is(th,td){padding:9px 8px;border-bottom:1px solid #d5e5df;text-align:start;vertical-align:top;font-weight:400}.prb-table thead th{font-weight:700;background:#eef8f4}
+.prb-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}.prb-fact{display:grid;gap:2px;padding:12px;border:1px solid #b9d6cc;border-radius:14px;background:#fff}.prb-fact strong{font-size:1.15rem}
+.prb-cover{display:grid;gap:4px}.prb-cover progress{width:100%;height:14px;accent-color:#0a6b57}
+.prb-dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0}.prb-dl dd{margin:0;font-weight:700}
+.prb-preview{margin:0;padding:16px;border:2px dashed #7fb3a4;border-radius:14px;background:#fff;font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}
+.prb-task details summary{min-height:48px;display:flex;align-items:center;cursor:pointer;font-weight:700}
+.prb-back{grid-column:1/-1}
