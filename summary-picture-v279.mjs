@@ -35,7 +35,7 @@ const GOOD='#12a150',WATCH='#f59e0b',BAD='#ef4a5f',LOW='#1476d6',GREY='#9aa6ba',
 const SCREEN=[['normal','ปกติ',GOOD],['risk','กลุ่มเสี่ยง',WATCH],['suspect','สงสัยป่วย ต้องตรวจยืนยัน',BAD],['low','ค่าต่ำ ควรประเมิน',LOW,1],['unread','ยังไม่มีผล',GREY,1]];
 const UNREAD=['unread','นอกช่วงกราฟอ้างอิง',GREY,1];
 // Groups of each job: [group in the data, words, colour, hide when zero]. Names match the saved results.
-const RESULTS={
+export const RESULTS={
  ncd:[{item:'bp',title:'ความดันโลหิต',icon:3,groups:SCREEN},
   {item:'dm',title:'น้ำตาลในเลือด',icon:'drop',groups:SCREEN.map(g=>g[0]==='risk'?['risk','เสี่ยง หรือควรตรวจซ้ำ',WATCH]:g)},
   {item:'known',title:'ป่วยอยู่แล้ว (มีในทะเบียนโรค)',icon:2,note:'อายุ 35 ปีขึ้นไป ดูแลตามนัด ไม่นับรวมในยอดคัดกรอง',groups:[['ht','ความดันสูงอย่างเดียว',KNOWN],['dm','เบาหวานอย่างเดียว',KNOWN],['both','เบาหวานและความดันสูง',KNOWN]]}],
@@ -46,7 +46,7 @@ const RESULTS={
  child_development:[{item:'overall',title:'ผลประเมินพัฒนาการ',icon:5,groups:[['preliminary_normal','สมวัย (เบื้องต้น)',GOOD],['needs_further_assessment','ควรประเมินเพิ่ม',BAD],['incomplete','ประเมินยังไม่ครบ',GREY,1],['unread','ยังไม่มีผล',GREY,1]]}],
  elderly9:[{item:'people',title:'ภาพรวมรายคน',icon:4,groups:[['clear','ไม่พบความเสี่ยงทั้ง 9 ด้าน',GOOD],['found','พบความเสี่ยง 1 ด้านขึ้นไป',BAD],['partial','ยังตรวจไม่ครบ',GREY,1]]}]
 };
-const DOMAINS=[['mobility','การเคลื่อนไหว','🚶'],['vision','การมองเห็น','👁️'],['oral','สุขภาพช่องปาก','🦷'],['cognition','ความคิดความจำ','🧠'],['adl','กิจวัตรประจำวัน','🛁'],['urinary','กลั้นปัสสาวะ','🚻'],['hearing','การได้ยิน','👂'],['nutrition','ขาดสารอาหาร','🍚'],['depression','ซึมเศร้า','💬']];
+export const DOMAINS=[['mobility','การเคลื่อนไหว','🚶'],['vision','การมองเห็น','👁️'],['oral','สุขภาพช่องปาก','🦷'],['cognition','ความคิดความจำ','🧠'],['adl','กิจวัตรประจำวัน','🛁'],['urinary','กลั้นปัสสาวะ','🚻'],['hearing','การได้ยิน','👂'],['nutrition','ขาดสารอาหาร','🍚'],['depression','ซึมเศร้า','💬']];
 // One community: a result with fewer than 5 people (none included) is not numbered, or the group could guess who.
 // Rows that add up to the total could give the number back by subtraction, so then the next smallest is only "5 or more".
 // Grey rows (not finished, no reference) are about the check, not a person's health, and keep their number.

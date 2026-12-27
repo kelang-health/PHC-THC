@@ -19,7 +19,7 @@ test('five buttons, all old menus still reachable',async()=>{
 test('home keeps what people know first: dust, booking, picture cards, then the new panel',async()=>{
  for(const width of [390,1280])for(const who of ['vhv','chair']){const p=await site.open(who,{width,server:true});await kpi(p,'urgent').waitFor();await p.locator('#prb-today .icon3d').first().waitFor();await p.locator('#pm25-card').waitFor();
   const box=await p.evaluate(()=>['#pm25-card','#svc-entry','#prb-today section','.prb-home','#stats'].map(s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.top,r.bottom];}));for(let i=1;i<box.length;i++)assert.ok(box[i][0]>=box[i-1][1]-1,`${who} ${width}: part ${i} overlaps or is out of order ${JSON.stringify(box)}`);
-  assert.equal(await p.locator('.prb-home [data-chair]').count(),who==='chair'?2:0);await p.context().close();}
+  assert.equal(await p.locator('.prb-home [data-chair]').count(),who==='chair'?3:0);await p.context().close();}
 });
 test('the old "check again" button also refreshes the new panel',async()=>{const p=await site.open('vhv');await kpi(p,'urgent').waitFor();const n=()=>p.evaluate(()=>fakeState.log.length);const a=await n();await p.locator('#prb-today .reload').click();await p.waitForTimeout(700);assert.ok(await n()>a);await kpi(p,'urgent').waitFor();await p.context().close();});
 test('old addresses open the same pages',async()=>{for(const v of ['overview','communities','houses','health','work']){const p=await site.open('chair',{url:'?view='+v});await p.locator(`#portal-nav [data-portal-view="${v}"].active`).waitFor({state:'attached'});await p.context().close();}});

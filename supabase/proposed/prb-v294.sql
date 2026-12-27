@@ -370,6 +370,86 @@ begin
   return v;
 end $$;
 
+------------------------------------------------------------ B7: what the screenings found, for the chair of a community.
+-- Same targets, period, "latest record" and groups as admin_screening_result_groups_v281, so both give the same numbers.
+-- Groups come from the result saved with each screening; no clinical threshold is set here.
+-- A chair may already read these records one by one (health_can_access_person); this only sorts them.
+create function private.prb_results_v294() returns table(job text,item text,g text,pcu text,pid bigint,screened_on date,detail text)
+language sql stable security definer set search_path='' as $$
+  with h as materialized (select * from private.prb_houses_v294('community',null)),
+  clock as materialized (select private.field_period_start_v200() d0,(now() at time zone 'Asia/Bangkok')::date d1),
+  target as materialized (
+    select distinct w.source_pcucode pcu,w.source_pid pid,w.task_type job from public.field_work_items_v200 w
+    join h on h.source_pcucode=w.source_pcucode and h.hcode=w.hcode
+    where w.task_type in ('ncd','growth','elderly9') or (w.task_type='child_development' and exists (
+      select 1 from unnest(array[9,18,30,42,60]) m,clock
+      where (w.birth_date+make_interval(months=>m))::date>=w.period_start
+        and (w.birth_date+make_interval(months=>m))::date<(w.period_start+interval '3 months')::date
+        and (w.birth_date+make_interval(months=>m))::date<=clock.d1))),
+  ncd as materialized (select t.pcu,t.pid,n.* from target t cross join clock cross join lateral (
+      select x.screened_on d,x.bp_status bp,x.glucose_status glu from public.health_ncd_screenings x
+      where x.source_pcucode=t.pcu and x.source_pid=t.pid and x.screened_on between clock.d0 and clock.d1 and coalesce(x.record_mode,'production')='production'
+      order by x.screened_on desc,x.recorded_at desc,x.id desc limit 1) n where t.job='ncd'),
+  growth as materialized (select t.pcu,t.pid,n.* from target t cross join clock cross join lateral (
+      select (x.screened_at at time zone 'Asia/Bangkok')::date d,x.nutrition_result r from public.health_growth_screenings x
+      where x.source_pcucode=t.pcu and x.source_pid=t.pid and (x.screened_at at time zone 'Asia/Bangkok')::date between clock.d0 and clock.d1
+      order by x.screened_at desc,x.created_at desc,x.id desc limit 1) n where t.job='growth'),
+  child as materialized (select t.pcu,t.pid,n.* from target t cross join clock cross join lateral (
+      select (x.screened_at at time zone 'Asia/Bangkok')::date d,x.overall_status s from public.child_development_screenings x
+      where x.source_pcucode=t.pcu and x.source_pid=t.pid and (x.screened_at at time zone 'Asia/Bangkok')::date between clock.d0 and clock.d1
+      order by x.screened_at desc,x.id desc limit 1) n where t.job='child_development'),
+  elder as materialized (select t.pcu,t.pid,n.* from target t cross join clock cross join lateral (
+      select x.screening_date d,x.id,x.elderly9_status s from public.screening_sessions x
+      where x.source_pcucode=t.pcu and x.source_pid=t.pid and x.route='elderly_60_plus' and x.screening_date between clock.d0 and clock.d1
+      order by x.screening_date desc,x.updated_at desc,x.id desc limit 1) n where t.job='elderly9'),
+  dom as materialized (select e.pcu,e.pid,e.d,r.domain_code,r.status from elder e join public.elderly9_domain_results r on r.session_id=e.id where r.status in ('normal','observation')),
+  found as (select pcu,pid,string_agg(domain_code,',' order by domain_code) codes from dom where status='observation' group by 1,2),
+  done as (select 'ncd' job,pcu,pid,d from ncd union all select 'growth',pcu,pid,d from growth union all select 'child_development',pcu,pid,d from child union all select 'elderly9',pcu,pid,d from elder)
+  select t.job,'progress',case when o.pid is null then 'waiting' else 'screened' end,t.pcu,t.pid,o.d,null from target t left join done o on o.job=t.job and o.pcu=t.pcu and o.pid=t.pid
+  union all select 'ncd','bp',case
+      when bp like 'Optimal%' or bp like 'Normal%' then 'normal'
+      when bp like 'BP at risk%' then 'risk'
+      when bp like 'ความดันสูงระดับ%' or bp like 'พบค่าความดันระดับ 3%' then 'suspect'
+      when bp like 'ความดันต่ำ%' then 'low' else 'unread' end,pcu,pid,d,bp from ncd
+  union all select 'ncd','dm',case
+      when glu like 'อยู่ในช่วงคัดกรองปกติ%' or glu like 'น้ำตาลสุ่มอยู่ในช่วงคัดกรองปกติ%' then 'normal'
+      when glu like 'น้ำตาลอดอาหาร 100-125%' or glu like 'น้ำตาลสุ่มตั้งแต่ 110%' then 'risk'
+      when glu like 'น้ำตาลอดอาหารสูง%' or glu like 'น้ำตาลสุ่มสูงมาก%' then 'suspect'
+      when glu like 'น้ำตาลต่ำ%' then 'low' else 'unread' end,pcu,pid,d,glu from ncd
+  union all select 'ncd','known',case when p.has_dm and p.has_ht then 'both' when p.has_dm then 'dm' else 'ht' end,p.source_pcucode,p.source_pid,null,null
+    from public.health_persons p join h on h.source_pcucode=p.house_pcucode and h.hcode=p.hcode cross join clock
+    where p.active and p.service_population_eligible and (p.has_dm or p.has_ht) and p.birth_date is not null and extract(year from age(clock.d0::timestamp,p.birth_date::timestamp))>=35
+  union all select 'growth','overall',coalesce(r->>'overall_code','unread'),pcu,pid,d,concat_ws(' · ',r->'weight_for_height'->>'label',r->'height_for_age'->>'label',r->'weight_for_age'->>'label') from growth
+  union all select 'growth',i,coalesce(nullif(r->i->>'label',''),'unread'),pcu,pid,d,null from growth cross join unnest(array['weight_for_height','height_for_age','weight_for_age']) i
+  union all select 'child_development','overall',coalesce(s,'unread'),pcu,pid,d,null from child
+  union all select 'elderly9','people',case when f.pid is not null then 'found' when e.s='complete' then 'clear' else 'partial' end,e.pcu,e.pid,e.d,f.codes from elder e left join found f on f.pcu=e.pcu and f.pid=e.pid
+  union all select 'elderly9',domain_code,status,pcu,pid,d,null from dom
+$$;
+
+create function public.prb_results_v294() returns jsonb
+language plpgsql stable security definer set search_path='' as $$
+begin
+  if private.current_role() is distinct from 'staff' then raise exception 'ROLE_NOT_ALLOWED' using errcode='42501'; end if;
+  return jsonb_build_object('as_of',now(),'community',private.current_community(),'since',private.field_period_start_v200(),
+    'rows',(select coalesce(jsonb_agg(jsonb_build_array(q.job,q.item,q.g,q.n) order by q.job,q.item,q.g),'[]') from (select r.job,r.item,r.g,count(*) n from private.prb_results_v294() r group by 1,2,3) q));
+end $$;
+
+create function public.prb_results_list_v294(p_job text,p_item text,p_group text,p_limit integer default 30,p_offset integer default 0) returns jsonb
+language plpgsql stable security definer set search_path='' as $$
+declare v jsonb;
+begin
+  if private.current_role() is distinct from 'staff' then raise exception 'ROLE_NOT_ALLOWED' using errcode='42501'; end if;
+  with r as materialized (select x.* from private.prb_results_v294() x where x.job=p_job and x.item=p_item and x.g=p_group),
+  page as (select row_number() over(order by substring(h.house_no from '^\d{1,9}')::bigint nulls last,h.house_no,p.display_name,r.pid) seq,r.pcu source_pcucode,r.pid source_pid,p.display_name,date_part('year',age((now() at time zone 'Asia/Bangkok')::date,p.birth_date))::int age_years,
+      h.id house_id,h.house_no,o.display_name volunteer,r.screened_on,r.detail
+    from r join public.health_persons p on p.source_pcucode=r.pcu and p.source_pid=r.pid
+    join public.houses h on h.source_pcucode=p.house_pcucode and h.hcode=p.hcode
+    left join lateral (select v.display_name from public.volunteers v where v.source_pid=h.volunteer_pid and v.active limit 1) o on true
+    order by seq limit least(greatest(coalesce(p_limit,30),1),100) offset greatest(coalesce(p_offset,0),0))
+  select jsonb_build_object('as_of',now(),'total',(select count(*) from r),'rows',coalesce((select jsonb_agg(to_jsonb(page)-'seq' order by page.seq) from page),'[]')) into v;
+  return v;
+end $$;
+
 ------------------------------------------------------------ C4: extra lines for the officers' existing Telegram summary (noon and evening).
 -- Totals only: no name, condition, house number, address or community. Called by the daily-admin-summary function with service_role.
 -- It counts exactly what an officer sees on the home page, by reading as one active officer inside this call.

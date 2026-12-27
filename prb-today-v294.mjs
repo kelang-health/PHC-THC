@@ -102,7 +102,7 @@ function draw(p,d){
    cell('overdue','เลยกำหนด',b.overdue?.tasks,'งาน',sub('overdue'),()=>b.overdue?openBucket('overdue'):explainOverdue()),
    cell('today','ครบวันนี้',b.today?.tasks,'งาน',wide?'นับทั้งชุมชน':sub('today'),()=>b.today?openBucket('today'):render(true))),
   el('button',{type:'button',class:'prb-start',onclick:()=>openBucket('all')},el('span',{text:'ดูรายชื่อ เรียงเรื่องเร่งด่วนก่อน'})),
-  p.role==='staff'&&FLAGS.phase2?el('div',{class:'prb-row prb-chair'},...[['ภาพรวมสำหรับประธาน','board'],['คุณภาพข้อมูลชุมชนของเรา','quality']].map(([t,f])=>el('button',{type:'button',class:'prb-btn',data:{chair:f},text:t,onclick:async()=>(f==='board'?await import('./prb-board-v294.mjs?v=2.0.293'):await import('./prb-quality-v294.mjs?v=2.0.293')).open()}))):null,
+  p.role==='staff'&&FLAGS.phase2?el('div',{class:'prb-row prb-chair'},...[['ภาพรวมสำหรับประธาน','board'],...(FLAGS.serverReady?[['วิเคราะห์ผลคัดกรองชุมชน','results']]:[]),['คุณภาพข้อมูลชุมชนของเรา','quality']].map(([t,f])=>el('button',{type:'button',class:'prb-btn',data:{chair:f},text:t,onclick:async()=>(f==='board'?await import('./prb-board-v294.mjs?v=2.0.293'):f==='results'?await import('./prb-results-v294.mjs?v=2.0.293'):await import('./prb-quality-v294.mjs?v=2.0.293')).open()}))):null,
   d.failed?el('p',{class:'prb-note warn',text:'บางยอดโหลดไม่สำเร็จ ช่องที่ไม่มีตัวเลขไม่ได้แปลว่าไม่มีงาน'}):null));
 }
 const explainOverdue=()=>openSheet('งานเลยกำหนด').body.append(say('empty','รายการเดิมในระบบแสดงงานวัดซ้ำจนถึงวันกำหนดเท่านั้น พอเลยวันแล้วจะหายจากรายการ ยอดงานเลยกำหนดจะแสดงได้เมื่อเจ้าหน้าที่เปิดใช้ส่วนฐานข้อมูลที่เสนอไว้ ตอนนี้จึงยังไม่ทราบจำนวน ไม่ได้แปลว่าไม่มี'));
