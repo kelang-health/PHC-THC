@@ -120,7 +120,7 @@ function fake(role){
    const p=await open('user','overview');await p.waitForSelector('#portal-nav [data-portal-view=health]:not([hidden])');await p.click('[data-portal-view=health]');
    await p.waitForSelector('[data-health-job-count=ncd].done');assert.equal(await p.locator('#health-staff-scope').isVisible(),false);
    await p.waitForFunction(()=>document.querySelector('[data-health-job-count=risk]').textContent==='2 งาน');assert.equal(await p.innerText('[data-health-job-count=followup]'),'1 เรื่อง');
-   assert.deepEqual(await p.evaluate(()=>calls.filter(c=>c[0]==='ncd_field_worklist_page_v2196').map(c=>c[1].p_offset)),[1000000],'count reads no names');
+   assert.deepEqual(await p.evaluate(()=>calls.filter(c=>c[0]==='ncd_field_worklist_page_v2196').map(c=>c[1].p_offset).slice(-1)),[1000000],'the health page count reads no names (the first page reads the rows due today)');
    if(process.env.SHOT){await p.locator('[data-health-followup]').scrollIntoViewIfNeeded();await p.screenshot({path:process.env.SHOT+'-counts.png'});}
    await p.click('[data-health-proxy="#health-view-risk-followup"]');await p.waitForFunction(()=>document.querySelector('[data-nf-root]')?.innerText.includes('ตัวอย่าง 6'));
    const risk=await p.innerText('[data-nf-root]');assert.doesNotMatch(risk,/Home BP|DTX|FPG|NCD|JHCIS|2026-/);assert.match(risk,/วัดความดันที่บ้านครบ 2\/7/);if(process.env.SHOT)await p.screenshot({path:process.env.SHOT+'-risk.png'});

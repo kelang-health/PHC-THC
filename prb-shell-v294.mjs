@@ -12,7 +12,7 @@ let person=null;
 const TEXT='prb.text';
 const setText=big=>{root.dataset.prbText=big?'large':'normal';try{localStorage.setItem(TEXT,big?'large':'normal');}catch{}document.querySelectorAll('[data-prb-text-toggle]').forEach(b=>{b.setAttribute('aria-pressed',String(big));});};
 try{root.dataset.prbText=localStorage.getItem(TEXT)==='large'?'large':'normal';}catch{root.dataset.prbText='normal';}
-const textButton=()=>el('button',{type:'button',class:'prb-btn','data-prb-text-toggle':true,'aria-pressed':String(root.dataset.prbText==='large'),text:'ก ตัวใหญ่',onclick:()=>setText(root.dataset.prbText!=='large')});
+const textButton=()=>el('button',{type:'button',class:'prb-btn','data-prb-text-toggle':true,'aria-pressed':String(root.dataset.prbText==='large'),onclick:()=>setText(root.dataset.prbText!=='large')},el('i',{'aria-hidden':'true',text:'ก'}),'ตัวใหญ่');
 
 /* ---------- network, queue and last save ---------- */
 let pending=0,last=null,lastAt=0;
@@ -52,7 +52,7 @@ function notes(){
 const bar=$('#prb-bar'),mode=$('#prb-mode');
 function drawBar(){
  if(!bar||bar.childElementCount)return;
- bar.append(chip,el('button',{type:'button',class:'prb-btn','aria-label':'ค้นหาชื่อหรือบ้านเลขที่',text:'🔍 ค้นหา',onclick:openSearch}),el('button',{type:'button',class:'prb-btn','aria-label':'วิธีใช้หน้านี้',text:'? วิธีใช้',onclick:()=>openHelp()}),textButton());drawChip();
+ bar.append(chip,el('button',{type:'button',class:'prb-btn','aria-label':'ค้นหาชื่อหรือบ้านเลขที่',onclick:openSearch},el('i',{'aria-hidden':'true',text:'🔍'}),'ค้นหา'),el('button',{type:'button',class:'prb-btn','aria-label':'วิธีใช้หน้านี้',onclick:()=>openHelp()},el('i',{'aria-hidden':'true',text:'?'}),'วิธีใช้'),textButton());drawChip();
 }
 function drawMode(){
  if(!mode)return;const p=person;
