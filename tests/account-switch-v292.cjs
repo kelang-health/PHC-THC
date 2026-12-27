@@ -20,8 +20,7 @@ const server=http.createServer((q,r)=>{const f=path.join(root,new URL(q.url,'htt
   await context.route(u=>!u.href.startsWith(home),r=>r.request().url().includes('supabase-js')?r.fulfill({contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:fake}):r.abort());
   const page=await context.newPage();page.setDefaultTimeout(9000);let loads=0;page.on('load',()=>loads++);
   await page.goto(home);await page.evaluate(()=>localStorage.setItem('sb-test-auth-token','admin'));await page.reload();
-  // On a phone the Work page now opens from "more".
-  const work=async()=>{await page.locator('#portal-nav [data-portal-view=more]').click();await page.locator('[data-more="ผลงาน"]').click();await page.locator('[data-vp-body] [data-volunteer]').first().waitFor();};
+  const work=async()=>{await page.locator('#portal-nav [data-portal-view=work]').click();await page.locator('[data-vp-body] [data-volunteer]').first().waitFor();};
   const text=()=>page.evaluate(()=>document.documentElement.innerHTML.includes('SECRET')),admin=()=>page.locator('.member-2215-admin-button').count();
   const signIn=async id=>{await page.locator('#login-card').waitFor();await page.waitForFunction(()=>window.fakeClient);await page.evaluate(id=>window.fakeClient.login(id),id);await page.locator('#portal').waitFor();};
   await page.locator('#portal').waitFor();await work();await page.locator('.member-2215-admin-button').first().waitFor();assert.equal(await text(),true);
