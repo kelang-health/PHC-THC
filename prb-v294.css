@@ -51,6 +51,7 @@ html[data-prb-shell][data-prb-mode=mine] #overview-tabs{display:none!important}h
 .prb-has-sheet body{overflow:hidden}
 .prb-list{display:grid;gap:10px}.prb-count{margin:0;font-weight:700}
 .prb-task,.prb-card{display:grid;gap:6px;padding:14px;border:1px solid #b9d6cc;border-radius:16px;background:#fff;min-width:0;overflow-wrap:anywhere}.prb-task>strong{font-size:1.17rem}.prb-due{font-weight:700;color:#5f3700}
+.prb-sheet summary::after,#prb-home summary::after,[data-prb-visit] summary::after{content:"▾";margin-inline-start:8px}
 .prb-card summary{min-height:48px;display:flex;align-items:center;font-weight:700;cursor:pointer}.prb-card p{margin:0}
 .prb-row{display:flex;flex-wrap:wrap;gap:8px}.prb-row>*{flex:1 1 130px}
 .prb-tags{display:flex;flex-wrap:wrap;gap:6px}.prb-tag{justify-self:start;display:inline-flex;align-items:center;padding:3px 11px;border-radius:99px;font-weight:700;border:1px solid}
@@ -102,3 +103,5 @@ a.prb-btn{display:inline-flex;align-items:center;justify-content:center;text-dec
 .prb-chips{display:flex;flex-wrap:wrap;gap:8px}.prb-chips .prb-btn{flex:1 1 auto}
 .prb-dot{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;font-style:normal;font-weight:800;font-size:16px;flex:none}.prb-dot.small{width:22px;height:22px;font-size:13px}.prb-dot.pin{width:34px;height:34px;border:3px solid #fff;box-shadow:0 1px 5px #0008;font-size:18px;box-sizing:border-box}
 .prb-legend.tall{display:grid;gap:10px}.prb-task.picked{outline:4px solid #b35c00}
+/* Switched off (or the new shell did not load): the two new buttons stay away and the earlier menu is complete. */
+html:not([data-prb-shell]) #portal-nav :is([data-portal-view=follow],[data-portal-view=more]){display:none!important}

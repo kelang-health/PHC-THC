@@ -426,7 +426,7 @@ begin
   if private.current_role() is distinct from 'admin' then raise exception 'ROLE_NOT_ALLOWED' using errcode='42501'; end if;
   with h as materialized (select h.*,private.community_key(h.community) k from public.houses h where h.superseded_by is null and h.verification_status='verified_jhcis' and coalesce(btrim(h.community),'')<>''),
   c as (select k,min(community) name,count(*) houses,count(*) filter(where latitude is null or longitude is null) coord_missing from h group by k),
-  i as materialized (select private.community_key(community) k,buckets from private.prb_items_v294('all',null)),
+  i as materialized (select private.community_key(community) k,kind,buckets from private.prb_items_v294('all',null)),
   kids as (select private.community_key(community) k,task_type,min(task_label) label,count(*) d,count(*) filter(where status in ('complete','complete_late')) n from private.child_field_items_v241('all',null,'','',null,0) group by 1,2),
   g as (select private.community_key(community) k,task_type,min(task_label) label,count(*) d,count(*) filter(where status='complete') n from public.field_work_items_v200 where task_type in ('ncd','elderly9') group by 1,2 union all select * from kids),
   f as (select h.k,count(*) closed,percentile_cont(.5) within group(order by extract(epoch from f.completed_at-f.created_at)/86400) med
@@ -436,14 +436,22 @@ begin
   b as (select h.k,count(*) filter(where b.status in ('attended','no_show')) finished,count(*) filter(where b.status='no_show') no_show from private.svc_bookings_v268 b
     join public.health_persons p on p.source_pcucode=b.source_pcucode and p.source_pid=b.source_pid join h on h.source_pcucode=p.house_pcucode and h.hcode=p.hcode where b.booked_at>=now()-interval '90 days' group by h.k),
   s as (select h.k,max(p.synced_at) synced from public.health_persons p join h on h.source_pcucode=p.house_pcucode and h.hcode=p.hcode group by h.k),
-  m as (select to_char(date_trunc('month',n.screened_on),'YYYY-MM') mon,h.k,count(distinct (n.source_pcucode,n.source_pid)) people from public.health_ncd_screenings n join h on h.source_pcucode=n.house_pcucode and h.hcode=n.hcode
-    where n.screened_on>=(date_trunc('month',now() at time zone 'Asia/Bangkok')-interval '5 months')::date group by 1,2)
+  -- Different people per month, per quarter and per Thai fiscal year (October to September). A person counts once inside each period,
+  -- so quarters and years are counted from the rows and never added up from the months.
+  t as (select u.unit,to_char(u.start,'YYYY-MM') period,h.k,count(distinct (n.source_pcucode,n.source_pid)) people
+    from public.health_ncd_screenings n join h on h.source_pcucode=n.house_pcucode and h.hcode=n.hcode
+    cross join (select date_trunc('month',now() at time zone 'Asia/Bangkok') as d) z
+    cross join lateral (values ('month',date_trunc('month',n.screened_on::timestamp),z.d-interval '5 months'),
+      ('quarter',date_trunc('quarter',n.screened_on::timestamp),date_trunc('quarter',z.d)-interval '9 months'),
+      ('year',date_trunc('year',n.screened_on::timestamp+interval '3 months')-interval '3 months',date_trunc('year',z.d+interval '3 months')-interval '27 months')) u(unit,start,since)
+    where u.start>=u.since group by 1,2,3)
   select jsonb_build_object('as_of',now(),'small_group',c_small,'communities',coalesce(jsonb_agg(jsonb_build_object('community',c.name,
      'groups',(select coalesce(jsonb_agg(jsonb_build_object('key',g.task_type,'label',g.label,'n',case when g.d between 1 and c_small-1 then null else g.n end,'d',g.d) order by array_position(array['ncd','elderly9','growth','child_development'],g.task_type)),'[]') from g where g.k=c.k),
-     'overdue',(select count(*) from i where i.k=c.k and 'overdue'=any(i.buckets)),'closed',coalesce(f.closed,0),'close_days_median',case when coalesce(f.closed,0)>=c_small then round(f.med::numeric,1) end,
+     'overdue',(select count(*) from i where i.k=c.k and 'overdue'=any(i.buckets)),'repeat_open',(select count(*) from i where i.k=c.k and i.kind='repeat'),'followup_open',(select count(*) from i where i.k=c.k and i.kind='followup'),'closed',coalesce(f.closed,0),'close_days_median',case when coalesce(f.closed,0)>=c_small then round(f.med::numeric,1) end,
      'not_reached',coalesce(n.not_reached,0),'appointments',coalesce(b.finished,0),'no_show',case when coalesce(b.finished,0)>=c_small then b.no_show end,
      'houses',c.houses,'coord_missing',c.coord_missing,'volunteers',(select count(*) from public.volunteers v where v.active and private.community_key(v.community)=c.k),'stale_on',s.synced) order by c.name),'[]'),
-     'trend',jsonb_build_object('month',coalesce((select jsonb_agg(jsonb_build_array(m.mon,c2.name,case when m.people between 1 and c_small-1 then null else m.people end) order by m.mon,c2.name) from m join c c2 on c2.k=m.k),'[]'))) into v
+     'trend',(select jsonb_object_agg(q.unit,q.rows) from (select x.unit,coalesce(jsonb_agg(jsonb_build_array(t.period,c2.name,case when t.people between 1 and c_small-1 then null else t.people end) order by t.period,c2.name) filter(where t.period is not null),'[]') rows
+        from unnest(array['month','quarter','year']) x(unit) left join (t join c c2 on c2.k=t.k) on t.unit=x.unit group by x.unit) q)) into v
   from c left join f on f.k=c.k left join n on n.k=c.k left join b on b.k=c.k left join s on s.k=c.k;
   return v;
 end $$;
