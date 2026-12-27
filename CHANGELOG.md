@@ -1,3 +1,7 @@
+## Cloud v2.0.296 - 2026-12-27
+
+- Health page: the heading over the at-risk buttons and the list of 9-domain results now say "watch" (เฝ้าระวัง) instead of "follow up", in step with 2.0.295. Urgent results still say urgent. Words only; no rule, count or database change.
+
 ## Cloud v2.0.295 - 2026-12-27
 
 - Results of the 9-domain screening of older people are now sorted, not followed up: normal, at risk (keep an eye on) or refer. A result the system did not mark urgent is no longer in any task count. "Refer" is only what the system already marked urgent; no health rule is new.
