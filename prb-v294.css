@@ -29,6 +29,7 @@ html[data-prb-shell]{--ink:#123b33;--soft:#3f574f;--line:#9cc3b7;--deep:#0a5a4b;
 /* The switch above already says "mine"; the scope row below it only refines the community view. */
 html[data-prb-shell][data-prb-mode=mine] #overview-tabs{display:none!important}html[data-prb-shell][data-prb-mode=community] #overview-tabs [data-care60-scope=self]{display:none}
 .prb-home{background:#fff;border:1px solid #c9dfd7;border-radius:18px;padding:16px 14px;margin-bottom:12px;display:grid;gap:12px;color:var(--ink);line-height:1.5}
+.prb-doors{display:flex;padding:10px;gap:8px}
 .prb-home :is(h2,p),.prb-follow :is(h2,p),.prb-task p,.prb-state p{margin:0}
 .prb-scope{color:var(--soft)}
 #portal .prb-home .prb-start{min-height:56px;font-size:1.06rem}
@@ -61,13 +62,16 @@ html[data-prb-shell][data-prb-mode=mine] #overview-tabs{display:none!important}h
 .prb-search,.prb-form{display:grid;gap:8px}.prb-sheet :is(input:not([type=checkbox]):not([type=radio]),select,textarea){font:inherit;width:100%;min-height:52px;padding:8px 12px;border:2px solid #6fa596;border-radius:12px;background:#fff;color:#123b33;box-sizing:border-box}
 .prb-sheet label{font-weight:700}.prb-queue{padding:12px;border:1px solid #b9d6cc;border-radius:14px;background:#fff}.prb-queue button{min-height:48px;margin:6px 6px 0 0;padding:8px 14px;border-radius:12px;border:1px solid #7fb3a4;background:#fff;font:inherit;font-weight:700;color:#0a5a4b}
 @media(max-width:900px){
- html[data-prb-shell] #portal #portal-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;padding-inline:3px}
- html[data-prb-shell] #portal #portal-nav :is([data-portal-view=communities],[data-portal-view=volunteers],[data-portal-view=work]){display:none!important}
+ html[data-prb-shell][data-prb-bar=new] #portal #portal-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;padding-inline:3px}
+ html[data-prb-shell][data-prb-bar=new] #portal #portal-nav :is([data-portal-view=communities],[data-portal-view=volunteers],[data-portal-view=work]){display:none!important}
  html[data-prb-shell] #portal #portal-nav [data-portal-view]{min-height:58px}
  html[data-prb-shell] #portal #portal-nav .portal-nav-mobile-label{font-size:clamp(13px,3.9vw,17px);letter-spacing:-.01em}
  /* A page opened from "more" keeps that button lit, so people know where they are. */
- html[data-prb-shell] #portal #portal-nav:has(:is([data-portal-view=communities],[data-portal-view=volunteers],[data-portal-view=work]).active) [data-portal-view=more]{background:#15543a;color:#fff;box-shadow:inset 0 -4px #94e2ad}
+ html[data-prb-shell][data-prb-bar=new] #portal #portal-nav:has(:is([data-portal-view=communities],[data-portal-view=volunteers],[data-portal-view=work]).active) [data-portal-view=more]{background:#15543a;color:#fff;box-shadow:inset 0 -4px #94e2ad}
  html[data-prb-shell] .top-actions #change-password{display:none}
+ /* The known bar. Officers have one button more, so their words are a little smaller. */
+ html[data-prb-shell]:not([data-prb-bar=new]) #portal #portal-nav:has([data-portal-view=volunteers]:not([hidden])) .portal-nav-mobile-label{font-size:clamp(12.5px,3.4vw,16px)}
+ html[data-prb-shell]:not([data-prb-bar=new]) #portal #portal-nav:has([data-portal-view=volunteers]:not([hidden])){gap:3px;padding-inline:3px}
  html[data-prb-shell][data-auth-view=portal] .top-actions button{font-size:1rem;min-height:48px}
  html[data-prb-shell].prb-keyboard #portal #portal-nav{display:none}
  html[data-prb-shell].prb-keyboard .ncd-save-bar{position:static!important}
@@ -104,9 +108,11 @@ a.prb-btn{display:inline-flex;align-items:center;justify-content:center;text-dec
 .prb-chips{display:flex;flex-wrap:wrap;gap:8px}.prb-chips .prb-btn{flex:1 1 auto}
 .prb-dot{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;font-style:normal;font-weight:800;font-size:16px;flex:none}.prb-dot.small{width:22px;height:22px;font-size:13px}.prb-dot.pin{width:34px;height:34px;border:3px solid #fff;box-shadow:0 1px 5px #0008;font-size:18px;box-sizing:border-box}
 .prb-legend.tall{display:grid;gap:10px}.prb-task.picked{outline:4px solid #b35c00}
-/* Switched off (or the new shell did not load): the two new buttons stay away and the earlier menu is complete. */
-html:not([data-prb-shell]) #portal-nav :is([data-portal-view=follow],[data-portal-view=more]){display:none!important}
+/* The known menu (also when the new shell is off or did not load): the two new buttons stay out of it. */
+html:not([data-prb-bar=new]) #portal-nav :is([data-portal-view=follow],[data-portal-view=more]){display:none!important}
 /* chair: screening results by group */
 .prb-jobs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:10px}.prb-job{grid-template-columns:56px minmax(0,1fr);align-items:center;gap:12px}
 .prb-job-icon{width:56px;height:56px;background:url("./today-icons-3d.webp?v=2.0.253") 0 0/800% 100% no-repeat}
 .prb-result{grid-template-columns:14px minmax(0,1fr);column-gap:10px;min-height:56px}.prb-result i{grid-row:1/3;width:14px;border-radius:7px;border:1px solid #0003}.prb-none{color:#3f574f}
+/* "follow" and "more" are opened from the overview page, so that button stays lit there. */
+html:not([data-prb-bar=new]) #portal #portal-nav:has(:is([data-portal-view=follow],[data-portal-view=more]).active) [data-portal-view=overview]{background:#15543a;color:#fff;box-shadow:inset 0 -4px #94e2ad}

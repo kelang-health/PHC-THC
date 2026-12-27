@@ -89,6 +89,13 @@ export async function openAppointments(){
 export async function openMap(){if(FLAGS.phase3&&FLAGS.fieldMap){const m=await import('./prb-map-v294.mjs?v=2.0.293');return m.openFieldMap();}if(nav('communities'))document.dispatchEvent(new Event('phc:open-community-map'));}
 
 const TITLE='งานที่ถึงกำหนด';
+// Doors to pages that are not in the known menu bar. They stay even while the numbers load or fail.
+function doors(p){
+ const go=(t,data,onclick)=>el('button',{type:'button',class:'prb-btn',data,text:t,onclick}),chair=(t,name,open)=>go(t,{chair:name},async()=>(await open()).open());
+ const list=[...(FLAGS.newBar?[]:[go('ติดตาม',{go:'follow'},()=>nav('follow')),go('เมนูเพิ่มเติม',{go:'more'},()=>nav('more'))]),
+  ...(p.role==='staff'&&FLAGS.phase2?[chair('ภาพรวมสำหรับประธาน','board',()=>import('./prb-board-v294.mjs?v=2.0.293')),FLAGS.serverReady?chair('วิเคราะห์ผลคัดกรองชุมชน','results',()=>import('./prb-results-v294.mjs?v=2.0.293')):null,chair('คุณภาพข้อมูลชุมชนของเรา','quality',()=>import('./prb-quality-v294.mjs?v=2.0.293'))]:[])];
+ return list.length?el('nav',{class:'prb-home prb-row prb-doors','aria-label':'เมนูอื่น'},...list):null;
+}
 function draw(p,d){
  const b=d.buckets||{},cell=(kind,title,n,unit,sub,action)=>{const off=n==null;return el('button',{type:'button',class:`prb-kpi ${kind}${n===0?' zero':''}${off?' off':''}`,data:{kpi:kind},onclick:action},el('span',{class:'prb-kpi-name'},el('i',{'aria-hidden':'true',text:TAGS[kind]?.[0]||'⌖'}),title),el('strong',{text:off?'ยังไม่มีข้อมูล':num(n)+' '+unit}),el('small',{text:sub}));};
  const sub=k=>b[k]==null?(k==='overdue'&&!FLAGS.serverReady?'รอฐานข้อมูล':'โหลดไม่ได้ กดเพื่อลองใหม่'):b[k].people!=null&&b[k].tasks?`${num(b[k].people)} คน`:HINT[k];
@@ -102,20 +109,19 @@ function draw(p,d){
    cell('overdue','เลยกำหนด',b.overdue?.tasks,'งาน',sub('overdue'),()=>b.overdue?openBucket('overdue'):explainOverdue()),
    cell('today','ครบวันนี้',b.today?.tasks,'งาน',wide?'นับทั้งชุมชน':sub('today'),()=>b.today?openBucket('today'):render(true))),
   el('button',{type:'button',class:'prb-start',onclick:()=>openBucket('all')},el('span',{text:'ดูรายชื่อ เรียงเรื่องเร่งด่วนก่อน'})),
-  p.role==='staff'&&FLAGS.phase2?el('div',{class:'prb-row prb-chair'},...[['ภาพรวมสำหรับประธาน','board'],...(FLAGS.serverReady?[['วิเคราะห์ผลคัดกรองชุมชน','results']]:[]),['คุณภาพข้อมูลชุมชนของเรา','quality']].map(([t,f])=>el('button',{type:'button',class:'prb-btn',data:{chair:f},text:t,onclick:async()=>(f==='board'?await import('./prb-board-v294.mjs?v=2.0.293'):f==='results'?await import('./prb-results-v294.mjs?v=2.0.293'):await import('./prb-quality-v294.mjs?v=2.0.293')).open()}))):null,
-  d.failed?el('p',{class:'prb-note warn',text:'บางยอดโหลดไม่สำเร็จ ช่องที่ไม่มีตัวเลขไม่ได้แปลว่าไม่มีงาน'}):null));
+  d.failed?el('p',{class:'prb-note warn',text:'บางยอดโหลดไม่สำเร็จ ช่องที่ไม่มีตัวเลขไม่ได้แปลว่าไม่มีงาน'}):null),doors(p));
 }
 const explainOverdue=()=>openSheet('งานเลยกำหนด').body.append(say('empty','รายการเดิมในระบบแสดงงานวัดซ้ำจนถึงวันกำหนดเท่านั้น พอเลยวันแล้วจะหายจากรายการ ยอดงานเลยกำหนดจะแสดงได้เมื่อเจ้าหน้าที่เปิดใช้ส่วนฐานข้อมูลที่เสนอไว้ ตอนนี้จึงยังไม่ทราบจำนวน ไม่ได้แปลว่าไม่มี'));
 export async function render(force=false){
  if(!FLAGS.phase1||!host)return;
  const mine=++ticket,p=await me();if(mine!==ticket||!isPortalViewActive('overview'))return;
- if(!p||p.role==='admin'){fill(host,);shown='';return;}
+ if(!p||p.role==='admin'){fill(host,p&&doors(p));shown='';return;}
  const at=scopeOf(p),id=p.user_id+at.scope+at.pid;
  if(force){refreshWork();(await import('./prb-core-v294.mjs?v=2.0.293')).invalidateShared('report-snapshot:');}
- if(shown!==id){fill(host,el('section',{class:'prb-home'},el('h2',{text:TITLE}),say('wait','กำลังรวมงานของคุณ…')));shown=id;}
+ if(shown!==id){fill(host,el('section',{class:'prb-home'},el('h2',{text:TITLE}),say('wait','กำลังรวมงานของคุณ…')),doors(p));shown=id;}
  else host.firstElementChild?.setAttribute('aria-busy','true');
  try{const d=await loadToday(p);if(mine!==ticket)return;draw(p,d);}
- catch(e){if(mine===ticket)fill(host,el('section',{class:'prb-home'},el('h2',{text:TITLE}),say('bad',troubleText(e),()=>render(true))));}
+ catch(e){if(mine===ticket)fill(host,el('section',{class:'prb-home'},el('h2',{text:TITLE}),say('bad',troubleText(e),()=>render(true))),doors(p));}
 }
 if(FLAGS.phase1){
  document.getElementById('prb-today')?.addEventListener('click',e=>{if(e.target.closest('.reload'))render(true);});

@@ -1,4 +1,4 @@
-// The frame around every page: five-button bar, save/queue status, large text, page help, search,
+// The frame around every page: save/queue status, large text, page help, search,
 // "my work / community" switch, and a back button that keeps the place and never drops a form in progress.
 import {FLAGS,add,canManage,client,closeSheets,el,esc,fill,hasOwnWork,me,nav,num,openSheet,rpc,say,scopeOf,scopeText,setScope,sharedCall,timeText,troubleText} from './prb-core-v294.mjs?v=2.0.293';
 import {queueCount,queuePanel} from './field-queue-v227.mjs?v=2.0.293';
@@ -101,7 +101,7 @@ async function feature(name){
 }
 function drawMore(){
  const host=$('#prb-more');if(!host||!person)return;
- fill(host,el('h2',{text:'เพิ่มเติม'}),...MORE.map(([title,items])=>{const list=items.filter(([, , ,roles,flag])=>(!roles||roles.includes(person.role))&&(!flag||FLAGS[flag]));return list.length?el('section',{},el('h3',{text:title}),...list.map(([t,small,fn])=>el('button',{type:'button',class:'prb-pick',data:{more:t},onclick:fn},el('b',{text:t}),small?el('span',{text:small}):null))):null;}).filter(Boolean),el('p',{class:'prb-credit'},...CREDIT.flatMap((t,i)=>i?[el('br'),t]:[t])));
+ fill(host,el('h2',{text:'เมนูเพิ่มเติม'}),...MORE.map(([title,items])=>{const list=items.filter(([, , ,roles,flag])=>(!roles||roles.includes(person.role))&&(!flag||FLAGS[flag]));return list.length?el('section',{},el('h3',{text:title}),...list.map(([t,small,fn])=>el('button',{type:'button',class:'prb-pick',data:{more:t},onclick:fn},el('b',{text:t}),small?el('span',{text:small}):null))):null;}).filter(Boolean),el('p',{class:'prb-credit'},...CREDIT.flatMap((t,i)=>i?[el('br'),t]:[t])));
 }
 
 /* ---------- back button, place on the page, and unsaved forms ---------- */
@@ -177,7 +177,7 @@ async function start(){
  drawBar();drawMode();countQueue();if(currentView()==='more')drawMore();remember();
 }
 if(FLAGS.phase1){
- root.dataset.prbShell='1';if('scrollRestoration' in history)history.scrollRestoration='manual';
+ root.dataset.prbShell='1';if(FLAGS.newBar)root.dataset.prbBar='new';if('scrollRestoration' in history)history.scrollRestoration='manual';
  document.addEventListener('phc:auth-ready',start);document.addEventListener('phc:portal-view-changed',()=>{if(!person)start();});
  (await client()).auth.onAuthStateChange((event,s)=>{if(event==='SIGNED_OUT'||(person&&s?.user&&s.user.id!==person.user_id)){person=null;places.clear();touched.clear();closeSheets();root.classList.remove('prb-has-sheet');$('#prb-home')?.replaceChildren();$('#prb-more')?.replaceChildren();$('#prb-follow')?.replaceChildren();if(s)setTimeout(start);}});
  start();

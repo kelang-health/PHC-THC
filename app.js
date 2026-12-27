@@ -194,7 +194,7 @@ window.PHCRefreshHealthWorklistV2194=async()=>{
 function configurePortalNav(role){
   const portalNav=document.querySelector('#portal-nav');if(portalNav)portalNav.dataset.visibleCount=role==='admin'?'6':'5';
   const labels={admin:{communities:'ชุมชนทั้งหมด',volunteers:'ทะเบียน อสม.',houses:'บ้านในพื้นที่'},staff:{communities:'ชุมชนที่ดูแล',houses:'บ้านที่รับผิดชอบ'},user:{communities:'ชุมชนของฉัน',houses:'บ้านของฉัน'}};
-  const mobileLabels={overview:FLAGS.phase1?'หน้าแรก':'ภาพรวม',communities:'ชุมชน',volunteers:'อสม.',houses:'บ้าน',health:'สุขภาพ',work:'ผลงาน',follow:'ติดตาม',more:'เพิ่มเติม'};
+  const mobileLabels={overview:FLAGS.phase1&&FLAGS.newBar?'หน้าแรก':'ภาพรวม',communities:'ชุมชน',volunteers:'อสม.',houses:'บ้าน',health:'สุขภาพ',work:'ผลงาน',follow:'ติดตาม',more:'เพิ่มเติม'};
   document.querySelectorAll('#portal-nav [data-portal-view]').forEach(b=>{
     b.hidden=!(b.dataset.roles||'').split(/\s+/).includes(role);
     const label=b.querySelector('.portal-nav-label'),roleLabelText=labels[role]?.[b.dataset.portalView];if(label&&roleLabelText)label.textContent=roleLabelText;

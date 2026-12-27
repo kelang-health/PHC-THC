@@ -2,20 +2,25 @@
 const assert=require('node:assert/strict'),H=require('./harness.cjs');
 const text=(p,s)=>p.locator(s).innerText();
 const T=[];const test=(n,f)=>T.push([n,f]);
-const nav=(p,v)=>p.locator(`#portal-nav [data-portal-view="${v}"]`).click();
+const tap=(p,v)=>p.locator(`#portal-nav [data-portal-view="${v}"]`).click(),nav=(p,v)=>['follow','more'].includes(v)?H.go(p,v):tap(p,v);
 const kpi=(p,k)=>p.locator(`[data-kpi="${k}"]`);
 const setOff=(c,v)=>c.setOffline(v);
 let site;
-test('five buttons, all old menus still reachable',async()=>{
- for(const [who,has,not] of [['vhv',['ชุมชน','ผลงาน','นัดหมายและจองบริการ','เชื่อม LINE','เปลี่ยนรหัสผ่าน'],['ทะเบียน อสม.','วิเคราะห์พื้นที่']],['officer',['ทะเบียน อสม.','วิเคราะห์พื้นที่','ศูนย์ติดตามงานและความปลอดภัย'],[]]]){
-  const p=await site.open(who);const seen=await p.locator('#portal-nav [data-portal-view]:visible .portal-nav-mobile-label').allInnerTexts();
-  assert.deepEqual(seen.map(s=>s.trim()),['หน้าแรก','บ้าน','สุขภาพ','ติดตาม','เพิ่มเติม']);
-  await nav(p,'more');const all=await text(p,'#prb-more');for(const t of has)assert.ok(all.includes(t),who+' '+t);for(const t of not)assert.ok(!all.includes(t),who+' must not see '+t);
+const seenBar=async p=>(await p.locator('#portal-nav [data-portal-view]:visible .portal-nav-mobile-label').allInnerTexts()).map(t=>t.trim());
+test('the known menu bar stays; the two new pages open from the overview page',async()=>{
+ const old=['ภาพรวม','ชุมชน','บ้าน','สุขภาพ','ผลงาน'];
+ for(const [who,has,not] of [['vhv',['ชุมชน','ผลงาน','นัดหมายและจองบริการ','เชื่อม LINE','เปลี่ยนรหัสผ่าน'],['ทะเบียน อสม.','วิเคราะห์พื้นที่']],['chair',['ภาพรวมสำหรับประธาน'],['วิเคราะห์พื้นที่']],['officer',['ทะเบียน อสม.','วิเคราะห์พื้นที่','ศูนย์ติดตามงานและความปลอดภัย'],[]]]){
+  const p=await site.open(who);assert.deepEqual(await seenBar(p),who==='officer'?['ภาพรวม','ชุมชน','อสม.','บ้าน','สุขภาพ','ผลงาน']:old);
+  const lit=()=>p.locator('#portal-nav [data-portal-view=overview]').evaluate(b=>getComputedStyle(b).backgroundColor);const on=await lit();
+  await H.go(p,'follow');await p.locator('#prb-follow h2').waitFor();assert.equal(await lit(),on,'the overview button stays lit');
+  await H.go(p,'more');const all=await text(p,'#prb-more');for(const t of has)assert.ok(all.includes(t),who+' '+t);for(const t of not)assert.ok(!all.includes(t),who+' must not see '+t);
   await p.locator('[data-more="ผลงาน"]').click();await p.locator('[data-portal-panel=work]').waitFor();assert.match(p.url(),/view=work/);
-  await p.context().close();
- }
- const d=await site.open('officer',{width:1280,height:900});assert.equal(await d.locator('#portal-nav [data-portal-view]:visible').count(),8);await d.context().close();
+  await p.context().close();}
+ for(const [who,n] of [['vhv',5],['officer',6]]){const d=await site.open(who,{width:1280,height:900});assert.equal(await d.locator('#portal-nav [data-portal-view]:visible').count(),n);await d.locator('[data-go=more]').waitFor();await d.context().close();
+  const s=await site.open(who,{width:320});const wide=await s.evaluate(()=>[...document.querySelectorAll('#portal-nav .portal-nav-mobile-label')].filter(e=>e.getClientRects().length).filter(e=>{const r=document.createRange();r.selectNodeContents(e);const a=r.getBoundingClientRect(),b=e.closest('button').getBoundingClientRect();return a.left<b.left-1||a.right>b.right+1;}).length);assert.equal(wide,0,who+' words fit at 320');await s.context().close();}
 });
+test('the new five-button bar is one switch away',async()=>{const p=await site.open('chair',{newBar:true});assert.deepEqual(await seenBar(p),['หน้าแรก','บ้าน','สุขภาพ','ติดตาม','เพิ่มเติม']);await kpi(p,'urgent').waitFor();assert.equal(await p.locator('[data-go]').count(),0);await tap(p,'more');await p.locator('[data-more="ชุมชน"]').waitFor();await p.context().close();});
+test('the way to the other pages is there even when the numbers fail',async()=>{const p=await site.open('vhv',{init:"addEventListener('DOMContentLoaded',()=>{const t=setInterval(()=>{if(window.fakeState){fakeState.delay=60000;clearInterval(t);}},5);})"});await p.locator('[data-go=more]').waitFor();await p.context().close();});
 test('home keeps what people know first: dust, booking, picture cards, then the new panel',async()=>{
  for(const width of [390,1280])for(const who of ['vhv','chair']){const p=await site.open(who,{width,server:true});await kpi(p,'urgent').waitFor();await p.locator('#prb-today .icon3d').first().waitFor();await p.locator('#pm25-card').waitFor();
   const box=await p.evaluate(()=>['#pm25-card','#svc-entry','#prb-today section','.prb-home','#stats'].map(s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.top,r.bottom];}));for(let i=1;i<box.length;i++)assert.ok(box[i][0]>=box[i-1][1]-1,`${who} ${width}: part ${i} overlaps or is out of order ${JSON.stringify(box)}`);
