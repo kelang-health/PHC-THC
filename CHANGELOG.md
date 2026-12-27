@@ -1,3 +1,9 @@
+## Cloud v2.0.298 - 2026-12-27
+
+- PM2.5 card: when the ground station (Pollution Control Department) gives nothing, the GISTDA estimate and the Open-Meteo (CAMS) model are asked together, and the nearer one is shown. A backup figure is marked as an estimate; its source and time are in the card. Model figures are averaged over 24 hours, as the levels need.
+- An earlier reading that is not older than 3 hours is kept when a round fails. "No recent data" appears only when every source has failed.
+- One new address in the page's connect list: air-quality-api.open-meteo.com. Only the fixed point of the sub-district is sent. No database change.
+
 ## Cloud v2.0.297 - 2026-12-27
 
 - Work page: the long "progress by type of work" box is now four short buttons with a picture, done / target / left and the share. For officers, and for the community leader in the community view, they stand in the volunteers' box in place of the job list: pressing one changes the volunteers below, and all totals show without choosing first. For volunteers, and the leader's other views, pressing one opens the list of work.

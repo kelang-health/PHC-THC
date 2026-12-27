@@ -1,8 +1,8 @@
-import {plain,plainDom,simpleRole} from './plain-words-v276.mjs?v=2.0.297';
-import {growthCard,developmentCard,elderlyCard,moodCard,resultCardHtml,showResultCard} from './result-card-v284.mjs?v=2.0.297';
-import {needsDevelopment} from './child-list-v239.mjs?v=2.0.297';
-import {childMeasureWarnings,adultBodyWarnings} from './measure-check-v283.mjs?v=2.0.297';
-import {saveField} from './field-queue-v227.mjs?v=2.0.297';
+import {plain,plainDom,simpleRole} from './plain-words-v276.mjs?v=2.0.298';
+import {growthCard,developmentCard,elderlyCard,moodCard,resultCardHtml,showResultCard} from './result-card-v284.mjs?v=2.0.298';
+import {needsDevelopment} from './child-list-v239.mjs?v=2.0.298';
+import {childMeasureWarnings,adultBodyWarnings} from './measure-check-v283.mjs?v=2.0.298';
+import {saveField} from './field-queue-v227.mjs?v=2.0.298';
 import { getSharedSupabase, getSharedProfile, sharedCall, invalidateShared, bindPortalActivation, isPortalViewActive } from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 const VERSION=document.querySelector('meta[name="phc-release"]')?.content||'2.0.59';
 let supabase=null,profile=null,activeOverlay=null,globalBound=false,toastTimer=null;
