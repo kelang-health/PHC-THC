@@ -1,10 +1,10 @@
 // "Follow-up" page. Phase 1 gathers the existing centres; phase 2 adds the joined list with reasons.
-import {FLAGS,canManage,client,el,fill,me,num,openSheet,say,scopeOf,scopeText,troubleText} from './prb-core-v294.mjs?v=2.0.298';
-import {openAppointments,openBucket,openMap,openPlaces,openResults} from './prb-today-v294.mjs?v=2.0.298';
-import {loadToday,repeatIsWholeCommunity} from './prb-work-v294.mjs?v=2.0.298';
+import {FLAGS,canManage,client,el,fill,me,num,openSheet,say,scopeOf,scopeText,troubleText} from './prb-core-v294.mjs?v=2.0.299';
+import {openAppointments,openBucket,openMap,openPlaces,openResults} from './prb-today-v294.mjs?v=2.0.299';
+import {loadToday,repeatIsWholeCommunity} from './prb-work-v294.mjs?v=2.0.299';
 import {bindPortalActivation,isPortalViewActive} from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 const host=document.getElementById('prb-follow');let ticket=0;
-const centre=async tab=>{const p=await me(),{openFollowupCenter}=await import('./screening-followup-center-v2213.mjs?v=2.0.298'),at=scopeOf(p);await openFollowupCenter(await client(),{scope:at.scope,ownerPid:at.pid,exact:p.role==='staff'},tab);};
+const centre=async tab=>{const p=await me(),{openFollowupCenter}=await import('./screening-followup-center-v2213.mjs?v=2.0.299'),at=scopeOf(p);await openFollowupCenter(await client(),{scope:at.scope,ownerPid:at.pid,exact:p.role==='staff'},tab);};
 const pick=(title,small,fn,n)=>el('button',{type:'button',class:'prb-pick',data:{follow:title},onclick:fn},el('b',{text:title}),el('span',{text:n==null?small:`${small} · ${n}`}));
 async function draw(){
  const mine=++ticket,p=await me();if(!p||mine!==ticket||!isPortalViewActive('follow'))return;
@@ -21,7 +21,7 @@ async function draw(){
    FLAGS.fieldMap?pick('บ้านที่ต้องไป','แผนที่และรายการบ้าน',openMap):null),
   el('section',{data:{part:'requests'}},el('h3',{text:'รอแก้ไขหรือรอตรวจ'}),
    ...(at.scope==='self'?[pick('บ้านที่ไม่มีพิกัด','ปักหมุดที่หน้าบ้าน',()=>openPlaces('missing')),pick('พิกัดที่ต้องตรวจ','ตรวจให้ตรงหน้าบ้าน',()=>openPlaces('review'))]:[]),
-   pick('คำขอที่ส่งไว้','บ้านและสมาชิก รวมรายการที่ถูกส่งกลับ',async()=>{const m=await import('./prb-requests-v294.mjs?v=2.0.298');m.open();})));
+   pick('คำขอที่ส่งไว้','บ้านและสมาชิก รวมรายการที่ถูกส่งกลับ',async()=>{const m=await import('./prb-requests-v294.mjs?v=2.0.299');m.open();})));
  fill(host,box);
 }
 if(FLAGS.phase1){bindPortalActivation('follow',draw);document.addEventListener('phc:care-scope-changed',()=>{if(isPortalViewActive('follow'))draw();});}

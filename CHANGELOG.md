@@ -1,3 +1,9 @@
+## Cloud v2.0.299 - 2026-12-27
+
+- Overview, every role: the age groups, the dependent and disabled groups and the sick groups stand open again in one box under the tasks. They were behind "more information" (volunteers, community leaders) or in the "people" tab (officers). Ages and dependent groups open their lists as before; the sick groups show totals only, as before.
+- A total the server did not send is a dash, not zero. The sick totals are asked for only when the box comes near the screen.
+- "Open this house" pressed right after the page opens is no longer lost: it waits up to 4 seconds for the house window, then says so. No count, rule or database change.
+
 ## Cloud v2.0.298 - 2026-12-27
 
 - PM2.5 card: when the ground station (Pollution Control Department) gives nothing, the GISTDA estimate and the Open-Meteo (CAMS) model are asked together, and the nearer one is shown. A backup figure is marked as an estimate; its source and time are in the card. Model figures are averaged over 24 hours, as the levels need.
