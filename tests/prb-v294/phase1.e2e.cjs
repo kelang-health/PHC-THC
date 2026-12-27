@@ -9,7 +9,7 @@ let site;
 const seenBar=async p=>(await p.locator('#portal-nav [data-portal-view]:visible .portal-nav-mobile-label').allInnerTexts()).map(t=>t.trim());
 test('the known menu bar stays; the two new pages open from the overview page',async()=>{
  const old=['ภาพรวม','ชุมชน','บ้าน','สุขภาพ','ผลงาน'];
- for(const [who,has,not] of [['vhv',['ชุมชน','ผลงาน','นัดหมายและจองบริการ','เชื่อม LINE','เปลี่ยนรหัสผ่าน'],['ทะเบียน อสม.','วิเคราะห์พื้นที่']],['chair',['ภาพรวมสำหรับประธาน'],['วิเคราะห์พื้นที่']],['officer',['ทะเบียน อสม.','วิเคราะห์พื้นที่','ศูนย์ติดตามงานและความปลอดภัย'],[]]]){
+ for(const [who,has,not] of [['vhv',['ชุมชน','ผลงาน','นัดหมายและจองบริการ','เชื่อม LINE','เปลี่ยนรหัสผ่าน'],['ทะเบียน อสม.','วิเคราะห์พื้นที่']],['chair',['ภาพรวมสำหรับประธาน'],['วิเคราะห์','คุณภาพข้อมูล']],['officer',['ทะเบียน อสม.','ศูนย์ติดตามงานและความปลอดภัย'],['วิเคราะห์พื้นที่','คุณภาพข้อมูล']]]){
   const p=await site.open(who);assert.deepEqual(await seenBar(p),who==='officer'?['ภาพรวม','ชุมชน','อสม.','บ้าน','สุขภาพ','ผลงาน']:old);
   const lit=()=>p.locator('#portal-nav [data-portal-view=overview]').evaluate(b=>getComputedStyle(b).backgroundColor);const on=await lit();
   await H.go(p,'follow');await p.locator('#prb-follow h2').waitFor();assert.equal(await lit(),on,'the overview button stays lit');

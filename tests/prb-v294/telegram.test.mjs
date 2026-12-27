@@ -10,7 +10,7 @@ globalThis.fetch=async(u,o)=>{const name=String(u).split('/').pop();calls.push({
  if(name==='prb_admin_digest_v294'){if(slow)return new Promise((_,no)=>o.signal.addEventListener('abort',()=>no(o.signal.reason)));return digest===undefined?reply({message:'not found'},404):reply(digest);}
  if(name==='sendMessage')return reply({ok:true});throw Error('unexpected '+u);};
 const RealDate=Date;globalThis.Date=class extends RealDate{constructor(...a){super(...(a.length?a:['2026-12-27T05:05:00Z']));}static now(){return RealDate.parse('2026-12-27T05:05:00Z');}};
-await import('../../supabase/functions/daily-admin-summary/index.ts');
+await import('../../supabase/proposed/daily-admin-summary.ts');
 const run=async(body={period:'noon'},auth={'x-cron-secret':'c'})=>{calls=[];const r=await handler(new Request('http://x',{method:'POST',headers:auth,body:JSON.stringify(body)}));return {status:r.status,body:await r.json(),sent:calls.filter(c=>c.name==='sendMessage')};};
 const ok=n=>console.log('ok  ',n),awake=setInterval(()=>{},500);
 const old=await run();assert.equal(old.status,200);assert.equal(old.sent.length,2);assert.doesNotMatch(old.sent[0].body.text,/งานที่ต้องตามตอนนี้|undefined|null|NaN/);ok('without the database part the message is the same as today');

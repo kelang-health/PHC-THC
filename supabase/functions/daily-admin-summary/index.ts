@@ -3,16 +3,7 @@ const digest=(value:string)=>createHash('sha256').update(value).digest();
 const json=(value,status=200)=>new Response(JSON.stringify(value),{status,headers:{"content-type":"application/json; charset=utf-8"}});
 const formatTime=(value)=>value?new Intl.DateTimeFormat("th-TH",{timeZone:"Asia/Bangkok",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(value)):"ไม่พบ";
 const clock=(date)=>Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Bangkok",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}).formatToParts(date).filter(x=>x.type!=="literal").map(x=>[x.type,x.value]));
-// Open work of the whole area, totals only. Left out when the database part is not installed or did not answer in time.
-const digestLines=(d)=>{
- const part=(key,label,unit)=>Number.isFinite(d?.[key])?[label+" "+d[key]+" "+unit]:[];
- const line=(icon,parts)=>parts.length?[icon+" "+parts.join(" / ")]:[];
- return [
-  ...line("📋 งานที่ต้องตามตอนนี้:",[...part("urgent","เร่งด่วน","เรื่อง"),...part("overdue","เลยกำหนด","งาน"),...part("today","ครบกำหนดวันนี้","งาน")]),
-  ...line("🗺️ บ้านและข้อมูล:",[...part("no_volunteer","ไม่มีผู้ดูแล","หลัง"),...part("coord_missing","ไม่มีพิกัด","หลัง"),...part("review_open","รอเจ้าหน้าที่ตรวจ","เรื่อง")]),
- ];
-};
-function renderSummary(s,period,digest=null){
+function renderSummary(s,period){
  const value=(key)=>Number(s[key]||0);
  const ncdOk=s.ncd_ok!==false;
  const growth=(read,p="")=>"ชั่งน้ำหนักและวัดส่วนสูง "+read(p+"measured")+" คน / เฝ้าระวัง "+read(p+"monitor")+" / ควรติดตาม "+read(p+"needs_followup")+" / นอกช่วงกราฟ "+read(p+"reference_unavailable");
@@ -35,7 +26,6 @@ function renderSummary(s,period,digest=null){
  "📊 โภชนาการสะสมไตรมาสนี้ "+growth(value,"growth_q_"),
  ] : []),
  "⏳ งานค้างทั้งหมด: บ้าน "+value("pending_houses")+" คำขอ / สมาชิก "+value("pending_members")+" คำขอ",
- ...digestLines(digest),
  ];
 
  if(period==="noon"&&s.late_since){
@@ -79,19 +69,18 @@ async function handler(req){
  const now=new Date(),c=clock(now),hour=Number(c.hour),minute=Number(c.minute);
  const period=body.period==="noon"||body.period==="morning"?"noon":"evening";
  if(!dryRun&&(hour!==(period==="noon"?12:18)||minute>20))return json({ok:true,skipped:"outside_delivery_window",period});
- async function rpc(name,args={},signal=undefined){
-   const r=await fetch(url+"/rest/v1/rpc/"+name,{signal,method:"POST",headers:{"apikey":key,"authorization":"Bearer "+key,"content-type":"application/json"},body:JSON.stringify(args)});
+ async function rpc(name,args={}){
+   const r=await fetch(url+"/rest/v1/rpc/"+name,{method:"POST",headers:{"apikey":key,"authorization":"Bearer "+key,"content-type":"application/json"},body:JSON.stringify(args)});
    if(!r.ok)throw new Error("RPC_"+name+"_"+r.status);
    return r.json();
  }
- const openWork=()=>rpc("prb_admin_digest_v294",{},AbortSignal.timeout(4000)).catch(()=>null);
  try{
-   if(dryRun){const s=await rpc("telegram_summary_metrics_20261016");return json({ok:true,dry_run:true,period,text:renderSummary(s,period,await openWork()),snapshot:s});}
+   if(dryRun){const s=await rpc("telegram_summary_metrics_20261016");return json({ok:true,dry_run:true,period,text:renderSummary(s,period),snapshot:s});}
    if(!bot||!chats.length)return json({error:"TELEGRAM_CONFIG_MISSING"},503);
    const claim=await rpc("telegram_summary_delivery_20261016",{p_period:period,p_action:"claim"});
    if(claim.skipped)return json({ok:true,skipped:claim.skipped,period});
    if(!claim.snapshot)throw new Error("SNAPSHOT_MISSING");
-   const text=renderSummary(claim.snapshot,period,await openWork());
+   const text=renderSummary(claim.snapshot,period);
    if(text.length>3900)throw new Error("MESSAGE_TOO_LONG");
    const delivered=new Set(claim.delivered_chat_ids||[]);
    let sent=0;

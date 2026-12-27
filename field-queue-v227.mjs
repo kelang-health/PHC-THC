@@ -59,7 +59,7 @@ async function who(client){
  return data.session.user.id;
 }
 const failure=text=>({error:{message:text,queued:true}});
-const pendingMessage='เก็บในคิวเครื่องนี้แล้ว · ยังไม่ยืนยันผลบน Cloud เปิด “คิวรอส่ง” ที่หน้าแรกก่อนบันทึกซ้ำ';
+const pendingMessage='เก็บในคิวเครื่องนี้แล้ว · ยังไม่ยืนยันผลบน Cloud เปิด “คิวรอส่ง” ที่ภาพรวมก่อนบันทึกซ้ำ';
 function notifyChildWorkSaved(name){
  if(['save_growth_screening_v190','save_child_development_v190','save_child_quarter_v208'].includes(name))
   document.dispatchEvent(new Event('phc:child-work-saved'));
@@ -75,7 +75,7 @@ export async function saveField(client,name,p,owner,seed){
   let storage=true;
   try{
    for(const id of await ids(uid)){
-    if((await read(uid,id))?.key===key){notify();return failure('มีรายการเดิมในคิว กรุณาตรวจคิวที่หน้าแรกก่อนส่งซ้ำ');}
+    if((await read(uid,id))?.key===key){notify();return failure('มีรายการเดิมในคิว กรุณาตรวจคิวที่ภาพรวมก่อนส่งซ้ำ');}
    }
   }catch{storage=false}
   if(await who(client)!==uid)throw Error('บัญชีเปลี่ยน');

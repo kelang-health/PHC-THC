@@ -6,7 +6,7 @@
 Order when the owner approves: backup → run in a separate test project → `prb-v294.sql` as a new migration → check with one account of each role →
 set `serverReady:true` in `prb-flags-v294.mjs`. To go back: set it to `false` first, then (only if needed) run the rollback.
 
-`prb_admin_digest_v294()` returns totals only, for the service role only. `supabase/functions/daily-admin-summary` adds them to the officers' Telegram
+`prb_admin_digest_v294()` returns totals only, for the service role only. `supabase/proposed/daily-admin-summary.ts` (the changed copy; the file in `supabase/functions` is still the earlier one) adds them to the officers' Telegram
 summary; without this SQL the message stays as it is today. The changed function is NOT deployed. Compare it with the live one first, then use `dry_run`.
 There is no automatic LINE sending (owner's decision, message quota).
 

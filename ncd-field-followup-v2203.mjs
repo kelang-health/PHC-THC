@@ -1,6 +1,6 @@
-import {thaiDateField,thaiDateText} from './thai-date-v278.mjs?v=2.0.293';
-import {plain,plainDom,simpleRole} from './plain-words-v276.mjs?v=2.0.293';
-import {saveField} from './field-queue-v227.mjs?v=2.0.293';
+import {thaiDateField,thaiDateText} from './thai-date-v278.mjs?v=2.0.294';
+import {plain,plainDom,simpleRole} from './plain-words-v276.mjs?v=2.0.294';
+import {saveField} from './field-queue-v227.mjs?v=2.0.294';
 import {getSharedSupabase,getSharedProfile,sharedCall,invalidateShared,bindPortalActivation} from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());

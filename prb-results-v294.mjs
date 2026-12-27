@@ -1,9 +1,9 @@
 // What the screenings found in the chair's own community: work -> group -> people -> home.
 // Words and groups are the ones the summary picture already uses. No level is worked out here, and people have no ranking.
-import {FLAGS,add,dayText,el,fill,keyFor,me,num,openSheet,rpc,say,share,sharedCall,timeText,troubleText} from './prb-core-v294.mjs?v=2.0.293';
-import {DOMAINS,JOBS,OVERVIEW,RESULTS} from './summary-picture-v279.mjs?v=2.0.293';
-import {openHouse} from './prb-today-v294.mjs?v=2.0.293';
-import {openPersonHistory} from './prb-person-v294.mjs?v=2.0.293';
+import {FLAGS,add,dayText,el,fill,keyFor,me,num,openSheet,rpc,say,share,sharedCall,timeText,troubleText} from './prb-core-v294.mjs?v=2.0.294';
+import {DOMAINS,JOBS,OVERVIEW,RESULTS} from './summary-picture-v279.mjs?v=2.0.294';
+import {openHouse} from './prb-today-v294.mjs?v=2.0.294';
+import {openPersonHistory} from './prb-person-v294.mjs?v=2.0.294';
 const at={scope:'community',pid:null},PAGE=30,GREY='#9aa6ba',NAMES=Object.fromEntries(DOMAINS.map(d=>[d[0],d[1]]));
 const NOTE={child_development:'นับเด็กที่ครบช่วงวัยประเมินในไตรมาสนี้',elderly9:'1 คนพบได้มากกว่า 1 ด้าน',growth:'ผลครั้งล่าสุดของแต่ละคน',ncd:'ผลครั้งล่าสุดของแต่ละคน ไม่ใช่การวินิจฉัยโรค'};
 const paint=(node,name,value)=>{node.style[name]=value;return node;};

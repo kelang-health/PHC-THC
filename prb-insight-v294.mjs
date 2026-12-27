@@ -1,10 +1,10 @@
 // Area analysis for officer accounts. Every share shows what was divided by what; a small group is never printed.
-import {FLAGS,add,dayText,el,fill,keyFor,me,num,openSheet,rpc,say,share,sharedCall,timeText,troubleText} from './prb-core-v294.mjs?v=2.0.293';
-import {table} from './prb-person-v294.mjs?v=2.0.293';
+import {FLAGS,add,dayText,el,fill,keyFor,me,num,openSheet,rpc,say,share,sharedCall,timeText,troubleText} from './prb-core-v294.mjs?v=2.0.294';
+import {table} from './prb-person-v294.mjs?v=2.0.294';
 const UNIT={month:'เดือน',quarter:'ไตรมาส',year:'ปีงบประมาณ'},NONE='ยังไม่มีข้อมูล';
 export async function open(){
  const p=await me();if(p?.role!=='admin')return;const s=openSheet('วิเคราะห์พื้นที่',{note:'เฉพาะเจ้าหน้าที่ · ใช้วางแผน ไม่ใช่การจัดอันดับชุมชนหรือบุคคล'});
- if(!FLAGS.serverReady)return add(s.body,say('empty','ต้องเปิดใช้ส่วนฐานข้อมูลก่อน จึงยังไม่มีตัวเลขให้แสดง'),el('p',{class:'prb-note',text:'ระหว่างนี้ดูแนวโน้มเดิมได้ที่ เพิ่มเติม › ศูนย์ติดตามงานและความปลอดภัย'}));
+ if(!FLAGS.serverReady)return add(s.body,say('empty','ต้องเปิดใช้ส่วนฐานข้อมูลก่อน จึงยังไม่มีตัวเลขให้แสดง'),el('p',{class:'prb-note',text:'ระหว่างนี้ดูแนวโน้มเดิมได้ที่ เมนูเพิ่มเติม › ศูนย์ติดตามงานและความปลอดภัย'}));
  let data=null,pick='',unit='month';
  async function run(){
   fill(s.body,say('wait','กำลังรวมข้อมูลทุกชุมชน…'));

@@ -1,3 +1,12 @@
+## Cloud v2.0.294 - 2026-12-27
+
+- Overview page, under the task cards: a box with urgent tasks and tasks due today, and one list sorted by urgency. Dust, booking, the picture cards and the menu bar stay as they were.
+- New pages "follow" and "more menus", opened from two buttons on the overview page. On a phone, changing the password is now under "more menus".
+- Row of tools on top: sending state (online, sending, saved, waiting, failed), search, how-to, large text.
+- Home visit one person at a time with a summary before leaving; personal history with graphs; pages for the community leader.
+- The queue on the device is one shared module again (it was loaded under three version names); its format is unchanged.
+- No database change. Overdue counts, results by group, data quality and area analysis need `supabase/proposed/`, which is not installed; their buttons stay hidden (`serverReady:false`). To go back to the earlier screens, set the phases in `prb-flags-v294.mjs` to false.
+
 ## Cloud v2.0.293 - 2026-12-26
 
 - Volunteer table and LINE picture: "all jobs" now equals the jobs added up. Before, child jobs in "all jobs" used the older report rule while a single job used this quarter's field rule, so the two did not agree. The boxes at the top of the page keep the older rule, and both places say so.
