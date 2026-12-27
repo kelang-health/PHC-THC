@@ -370,52 +370,22 @@ begin
   return v;
 end $$;
 
------------------------------------------------------------- C4: daily LINE summary. Off for everyone until each person turns it on AND an officer turns sending on.
-create table private.prb_line_pref_v294(user_id uuid primary key references auth.users(id) on delete cascade,enabled boolean not null default false,
-  send_hour smallint not null default 7 check(send_hour between 6 and 19),updated_at timestamptz not null default now());
-create table private.prb_line_sent_v294(user_id uuid not null,day date not null,made_at timestamptz not null default now(),primary key(user_id,day));
-insert into public.app_settings(key,value) values('prb_line_daily_v294',jsonb_build_object('sending_on',false)) on conflict(key) do nothing;
-
-create function public.prb_line_daily_pref_v294(p_enabled boolean default null,p_hour integer default null) returns jsonb
+------------------------------------------------------------ C4: extra lines for the officers' existing Telegram summary (noon and evening).
+-- Totals only: no name, condition, house number, address or community. Called by the daily-admin-summary function with service_role.
+-- It counts exactly what an officer sees on the home page, by reading as one active officer inside this call.
+create function public.prb_admin_digest_v294() returns jsonb
 language plpgsql volatile security definer set search_path='' as $$
-declare v_linked boolean; v_row private.prb_line_pref_v294%rowtype;
+declare v_admin uuid; t jsonb; v jsonb; v_old text:=current_setting('request.jwt.claims',true);
 begin
-  if private.current_role() is null then raise exception 'AUTH_REQUIRED' using errcode='42501'; end if;
-  select exists(select 1 from public.user_line_links where app_user_id=(select auth.uid()) and active) into v_linked;
-  if p_enabled is not null then
-    if p_hour not between 6 and 19 then raise exception 'INVALID_HOUR' using errcode='22023'; end if;
-    if p_enabled and not v_linked then raise exception 'LINE_NOT_LINKED' using errcode='22023'; end if;
-    insert into private.prb_line_pref_v294(user_id,enabled,send_hour) values((select auth.uid()),p_enabled,coalesce(p_hour,7))
-    on conflict(user_id) do update set enabled=excluded.enabled,send_hour=excluded.send_hour,updated_at=now();
-  end if;
-  select * into v_row from private.prb_line_pref_v294 where user_id=(select auth.uid());
-  return jsonb_build_object('linked',v_linked,'enabled',coalesce(v_row.enabled,false),'send_hour',coalesce(v_row.send_hour,7),
-    'sending_on',coalesce((select (value->>'sending_on')::boolean from public.app_settings where key='prb_line_daily_v294'),false));
-end $$;
-
--- For the existing sender only (service_role). Totals and a link to the sign-in page; no name, condition, number or address.
--- One row per person and day, so a repeated run gives nothing new. Nothing calls this yet.
-create function public.prb_line_daily_take_v294(p_hour integer,p_limit integer default 50) returns jsonb
-language plpgsql volatile security definer set search_path='' as $$
-declare r record; t jsonb; v_out jsonb:='[]'; v_day date:=(now() at time zone 'Asia/Bangkok')::date; v_old text:=current_setting('request.jwt.claims',true);
-begin
-  if not coalesce((select (value->>'sending_on')::boolean from public.app_settings where key='prb_line_daily_v294'),false) then return v_out; end if;
-  for r in select l.user_id from private.prb_line_pref_v294 l join public.profiles p on p.user_id=l.user_id and p.active and p.role in ('user','staff')
-      join public.user_line_links u on u.app_user_id=l.user_id and u.active
-    where l.enabled and l.send_hour=p_hour and not exists(select 1 from private.prb_line_sent_v294 s where s.user_id=l.user_id and s.day=v_day)
-    order by l.user_id limit least(greatest(coalesce(p_limit,50),1),200) for update of l skip locked
-  loop
-    begin
-      perform set_config('request.jwt.claims',jsonb_build_object('sub',r.user_id,'role','authenticated')::text,true);
-      t:=public.prb_today_v294(case when private.current_volunteer_pid() is null then 'community' else 'self' end,null)->'buckets';
-      insert into private.prb_line_sent_v294(user_id,day) values(r.user_id,v_day) on conflict do nothing;
-      if found then v_out:=v_out||jsonb_build_object('user_id',r.user_id,'text','งานวันนี้ พระบาท พลัส'||chr(10)||
-        'เร่งด่วน '||(t->'urgent'->>'tasks')||' เรื่อง'||chr(10)||'เลยกำหนด '||(t->'overdue'->>'tasks')||' งาน'||chr(10)||'ครบกำหนดวันนี้ '||(t->'today'->>'tasks')||' งาน'||chr(10)||
-        'เปิดดูรายชื่อหลังเข้าสู่ระบบ'); end if;
-    exception when insufficient_privilege then null; end;
-  end loop;
+  select user_id into v_admin from public.profiles where role='admin' and active order by user_id limit 1;
+  if v_admin is null then return null; end if;
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',v_admin,'role','authenticated')::text,true);
+  t:=public.prb_today_v294('all',null);
+  select jsonb_build_object('as_of',now(),'urgent',t->'buckets'->'urgent'->'tasks','overdue',t->'buckets'->'overdue'->'tasks','today',t->'buckets'->'today'->'tasks',
+    'coord_missing',t->'coord_missing','no_volunteer',(select count(*) from private.prb_houses_v294('all',null) where volunteer_pid is null),
+    'review_open',(select count(*) from private.prb_reviews_v294 where status<>'resolved')) into v;
   perform set_config('request.jwt.claims',coalesce(v_old,''),true);
-  return v_out;
+  return v;
 end $$;
 
 ------------------------------------------------------------ D1: officer accounts only. Counts, never names; groups under 10 people are not shown.
@@ -459,13 +429,11 @@ end $$;
 alter table private.prb_reviews_v294 enable row level security;
 alter table private.prb_review_log_v294 enable row level security;
 alter table private.prb_followup_log_v294 enable row level security;
-alter table private.prb_line_pref_v294 enable row level security;
-alter table private.prb_line_sent_v294 enable row level security;
-revoke all on private.prb_reviews_v294,private.prb_review_log_v294,private.prb_followup_log_v294,private.prb_line_pref_v294,private.prb_line_sent_v294 from public,anon,authenticated;
+revoke all on private.prb_reviews_v294,private.prb_review_log_v294,private.prb_followup_log_v294 from public,anon,authenticated;
 do $$ declare f record; begin
   for f in select p.oid::regprocedure sig,n.nspname,p.proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace where p.proname like 'prb\_%\_v294' and n.nspname in ('public','private') loop
     execute format('revoke all on function %s from public,anon,authenticated',f.sig);
-    if f.nspname='public' then execute format('grant execute on function %s to %I',f.sig,case when f.proname='prb_line_daily_take_v294' then 'service_role' else 'authenticated' end); end if;
+    if f.nspname='public' then execute format('grant execute on function %s to %I',f.sig,case when f.proname='prb_admin_digest_v294' then 'service_role' else 'authenticated' end); end if;
   end loop;
 end $$;
 notify pgrst,'reload schema';

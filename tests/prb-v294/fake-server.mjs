@@ -11,7 +11,7 @@ const people={
 };
 const bkkDay=(add=0)=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok'}).format(new Date(Date.now()+add*864e5));
 const uid=n=>`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
-const S=window.fakeState={log:[],bytes:0,delay:0,server:false,failNext:{},prefs:{enabled:false,send_hour:7},queue:[],saved:[],told:{}};
+const S=window.fakeState={log:[],bytes:0,delay:0,server:false,failNext:{},queue:[],saved:[],told:{}};
 const subs=[];
 const read=()=>{const id=localStorage.getItem(KEY);return id?{user:{id,email:id+'@example.test'},access_token:'t',refresh_token:'r',expires_at:Math.floor(Date.now()/1000)+3600}:null;};
 const me=()=>{const id=read()?.user.id;return id&&people[id]?{user_id:id,active:true,must_change_password:false,...people[id]}:null;};
@@ -72,7 +72,6 @@ const v294={
  prb_quality_v294:a=>({as_of:new Date().toISOString(),counts:{duplicate_person:1,person_without_house:0,volunteer_mismatch:2,duplicate_house:0,missing_birth:0,stale:0},rows:a.p_kind==='volunteer_mismatch'?unassigned().map(h=>({kind:'volunteer_mismatch',ref:'house:'+h.id,house_id:h.id,house_no:h.house_no,community:h.community,reason:'บ้านยังไม่มี อสม. ที่ใช้งานอยู่รับผิดชอบ',queued:S.queue.includes('volunteer_mismatch|house:'+h.id)})):a.p_kind==='duplicate_person'?[{kind:'duplicate_person',ref:'person:TEST:2',house_id:houses[1].id,house_no:houses[1].house_no,community:C1,display_name:'สมมติ ขวัญ',reason:'ชื่อและวันเกิดตรงกับคนในบ้าน 80',queued:false}]:[],total:a.p_kind==='volunteer_mismatch'?2:a.p_kind==='duplicate_person'?1:0}),
  prb_review_add_v294:a=>{const k=a.p_kind+'|'+a.p_ref;const again=S.queue.includes(k);if(!again)S.queue.push(k);return {ok:true,duplicate:again};},
  prb_review_list_v294:()=>({can_decide:me()?.role==='admin',rows:S.queue.map((k,i)=>({id:uid(900+i),kind:k.split('|')[0],ref:k.split('|')[1],house_no:'110',community:C1,reason:'ตัวอย่าง',status:'waiting',created_at:new Date().toISOString(),history:[]})),total:S.queue.length}),
- prb_line_daily_pref_v294:a=>{if(a.p_enabled!=null)S.prefs={enabled:a.p_enabled,send_hour:a.p_hour};return {linked:true,sending_on:false,...S.prefs};},
  prb_person_history_v294:()=>series(),
  prb_member_requests_v294:()=>[{id:uid(950),house_id:houses[0].id,house_no:houses[0].house_no,community:C1,full_name:'สมมติ รอแก้',status:'needs_correction',review_note:'วันเกิดไม่ตรงกับบัตร',linked:false,created_at:new Date().toISOString()}],
  prb_pin_history_v294:()=>[{at:new Date().toISOString(),source:'gps',accuracy_m:12,by:'อสม. สมมติ หนึ่ง',role:'user',moved_m:35}],
