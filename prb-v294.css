@@ -97,3 +97,8 @@ a.prb-btn{display:inline-flex;align-items:center;justify-content:center;text-dec
 .prb-preview{margin:0;padding:16px;border:2px dashed #7fb3a4;border-radius:14px;background:#fff;font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}
 .prb-task details summary{min-height:48px;display:flex;align-items:center;cursor:pointer;font-weight:700}
 .prb-back{grid-column:1/-1}
+.prb-table table :is(th,td){font-size:1rem!important;color:#123b33}
+.prb-map{position:relative;overflow:hidden;height:min(52vh,420px);border-radius:16px;border:1px solid #9cc3b7;background:#e6efeb;z-index:0}.prb-map .leaflet-control a{min-width:44px;min-height:44px;line-height:44px}
+.prb-chips{display:flex;flex-wrap:wrap;gap:8px}.prb-chips .prb-btn{flex:1 1 auto}
+.prb-dot{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;font-style:normal;font-weight:800;font-size:16px;flex:none}.prb-dot.small{width:22px;height:22px;font-size:13px}.prb-dot.pin{width:34px;height:34px;border:3px solid #fff;box-shadow:0 1px 5px #0008;font-size:18px;box-sizing:border-box}
+.prb-legend.tall{display:grid;gap:10px}.prb-task.picked{outline:4px solid #b35c00}

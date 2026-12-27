@@ -11,6 +11,13 @@ const idOf=m=>m.source_pcucode+':'+m.source_pid;
 const about=m=>{const a=Number(m.age_years);return m.service_target_active===false?'ไม่นับในงานเชิงรุก':!Number.isFinite(a)?'ไม่มีอายุในระบบ':a<6?'เด็ก 0–5 ปี: น้ำหนัก ส่วนสูง พัฒนาการ':a>=60?'ผู้สูงอายุ: เบาหวาน ความดัน และ 9 ด้าน':a>=35?'อายุ 35 ปีขึ้นไป: เบาหวาน ความดัน':'ไม่มีแบบคัดกรองประจำของช่วงวัยนี้';};
 const known=m=>m.service_target_active!==false&&m.ncd_target&&!m.screened_current_fy?[{key:'ncd:'+idOf(m),kind:'screen',label:'คัดกรองเบาหวาน ความดัน',reason:'ยังไม่มีผลในรอบนี้',buckets:['unscreened'],...m}]:[];
 
+// Who moved the pin, how, and how far. The distance is for reading only; it blocks nothing.
+function pinHistory(id){
+ const d=el('details',{class:'prb-card'},el('summary',{text:'ประวัติการปักหมุด'}));
+ d.addEventListener('toggle',async()=>{if(!d.open||d.dataset.done)return;d.dataset.done='1';const w=say('wait','กำลังโหลด…');d.append(w);
+  try{const r=await rpc('prb_pin_history_v294',{p_house_id:id});w.replaceWith(r?.length?el('ul',{class:'prb-steps'},...r.map(x=>el('li',{text:`${timeText(x.at)} · ${x.source==='gps'?'ใช้ GPS':'ปรับหมุดบนแผนที่'} · ${x.accuracy_m==null?'ไม่มีค่าความแม่นยำ':'คลาดเคลื่อนราว '+num(Math.round(x.accuracy_m))+' ม.'} · ${x.moved_m==null?'ปักครั้งแรก':'ห่างจากจุดเดิม '+num(x.moved_m)+' ม.'} · โดย ${x.by}`}))):say('empty','ยังไม่เคยแก้หมุดในระบบนี้'));}catch(e){w.replaceWith(say('bad',troubleText(e)));delete d.dataset.done;}});
+ return d;
+}
 document.addEventListener('phc:house-detail-rendered',async e=>{
  if(!FLAGS.phase2)return;const {root,data,houseId}=e.detail,p=await me();
  if(!p||!data?.health_access||!root.isConnected||root.querySelector('[data-prb-visit]'))return;
@@ -27,6 +34,7 @@ document.addEventListener('phc:house-detail-rendered',async e=>{
   fill(box,
    el('div',{class:'prb-visit-top'},el('p',{},el('b',{text:has?(checked?'✓ มีพิกัดบ้าน':'⌖ มีพิกัด แต่ต้องตรวจ'):'⌖ ยังไม่มีพิกัด'}),el('br'),tasks?`งานค้าง ${num(left)} งาน · ${num(new Set(tasks.map(idOf)).size)} คน`:`งานที่ทราบ ${num(left)} งาน (เฉพาะเบาหวาน ความดัน) งานอื่นเห็นเมื่อเปิดรายคน`),
     has?el('a',{class:'prb-btn',href:`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(house.latitude+','+house.longitude)}`,target:'_blank',rel:'noopener noreferrer',text:'นำทางไปบ้านนี้'}):null),
+   FLAGS.serverReady&&has?pinHistory(houseId):null,
    failed?el('p',{class:'prb-note warn',text:'งานค้างรายคน: '+failed}):null,
    !v?el('button',{type:'button',class:'prb-start',onclick(){visit.data={at:new Date().toISOString(),done:{}};store.set(key,visit.data);draw();}},el('span',{text:'เริ่มเยี่ยมบ้าน'}),el('small',{text:'ทำทีละคน ระบบสรุปให้ก่อนออก'}))
     :el('div',{class:'prb-list'},el('p',{class:'prb-count',text:`กำลังเยี่ยม · เริ่ม ${timeText(v.at)}`}),...members.map(m=>person(m,v)),el('button',{type:'button',class:'prb-btn main wide',text:'สรุปและจบการเยี่ยม',onclick:()=>summary(v)})));

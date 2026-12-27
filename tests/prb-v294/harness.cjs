@@ -13,7 +13,8 @@ exports.start=async({root=process.env.PRB_ROOT||path.resolve(__dirname,'../..'),
   async open(who,{width=390,height=844,url='',server=false,context:opts={},init}={}){
    const context=await browser.newContext({viewport:{width,height},locale:'th-TH',timezoneId:'Asia/Bangkok',hasTouch:width<700,...opts});
    await context.route(u=>!u.href.startsWith(home),r=>/supabase-js/.test(r.request().url())?r.fulfill({contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:fake})
-    :/leaflet@1\.9\.4\/dist\/leaflet\.js/.test(r.request().url())?r.fulfill({contentType:'text/javascript',body:'window.L=undefined;'}):r.abort());
+    :/leaflet@1\.9\.4\/dist\/leaflet\.js/.test(r.request().url())?r.fulfill({contentType:'text/javascript',body:process.env.LEAFLET?fs.readFileSync(process.env.LEAFLET,'utf8'):'window.L=undefined;'})
+    :process.env.LEAFLET&&/leaflet\.css/.test(r.request().url())?r.fulfill({contentType:'text/css',body:fs.readFileSync(process.env.LEAFLET.replace(/js$/,'css'),'utf8')}):r.abort());
    if(server)await context.route(u=>/prb-flags-v294\.mjs/.test(u.href),async r=>r.fulfill({contentType:'text/javascript',body:fs.readFileSync(path.join(root,'prb-flags-v294.mjs'),'utf8').replace(/serverReady:false/,'serverReady:true')}));
    await context.addInitScript(id=>{if(sessionStorage.fixture)return;sessionStorage.fixture='1';if(id)localStorage.setItem('sb-test-auth-token',id);},who);
    if(init)await context.addInitScript(init);
