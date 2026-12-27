@@ -33,6 +33,9 @@ async function secret(uid){
 const bytes=s=>new TextEncoder().encode(s);
 const day=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok'}).format(new Date());
 const notify=()=>document.dispatchEvent(new Event('prb:pending'));
+// Tells the status chip what happened to one save. No name, value or person is sent along.
+const state=(value,name)=>document.dispatchEvent(new CustomEvent('prb:save-state',{detail:{state:value,label:methods[name]}}));
+export const queueCount=async uid=>(await ids(uid)).length;
 const locks=(id,fn)=>navigator.locks?navigator.locks.request('prb227:'+id,fn):fn();
 async function put(uid,item,id=uid+':'+crypto.randomUUID()){
  const iv=crypto.getRandomValues(new Uint8Array(12));
@@ -56,7 +59,7 @@ async function who(client){
  return data.session.user.id;
 }
 const failure=text=>({error:{message:text,queued:true}});
-const pendingMessage='เก็บในคิวเครื่องนี้แล้ว · ยังไม่ยืนยันผลบน Cloud เปิด “คิวรอส่ง” ที่ภาพรวมก่อนบันทึกซ้ำ';
+const pendingMessage='เก็บในคิวเครื่องนี้แล้ว · ยังไม่ยืนยันผลบน Cloud เปิด “คิวรอส่ง” ที่หน้าแรกก่อนบันทึกซ้ำ';
 function notifyChildWorkSaved(name){
  if(['save_growth_screening_v190','save_child_development_v190','save_child_quarter_v208'].includes(name))
   document.dispatchEvent(new Event('phc:child-work-saved'));
@@ -72,24 +75,26 @@ export async function saveField(client,name,p,owner,seed){
   let storage=true;
   try{
    for(const id of await ids(uid)){
-    if((await read(uid,id))?.key===key){notify();return failure('มีรายการเดิมในคิว กรุณาตรวจคิวที่ภาพรวมก่อนส่งซ้ำ');}
+    if((await read(uid,id))?.key===key){notify();return failure('มีรายการเดิมในคิว กรุณาตรวจคิวที่หน้าแรกก่อนส่งซ้ำ');}
    }
   }catch{storage=false}
   if(await who(client)!==uid)throw Error('บัญชีเปลี่ยน');
   const offline=!!deferred||!navigator.onLine;
   let res;
   if(!offline){
-   try{res=await client.rpc(name,p)}catch(e){if(!(e instanceof TypeError))throw e;res={error:e,status:0}}
-   if(!res.error){invalidateShared('today:');notifyChildWorkSaved(name);return res}
-   if(![0,402].includes(res.status))return res;
+   state('sending',name);
+   try{res=await client.rpc(name,p)}catch(e){if(!(e instanceof TypeError)){state('failed',name);throw e}res={error:e,status:0}}
+   if(!res.error){invalidateShared('today:');notifyChildWorkSaved(name);state('saved',name);document.dispatchEvent(new Event('prb:saved'));return res}
+   if(![0,402].includes(res.status)){state('failed',name);return res}
   }
   const quota=res?.status===402;
   try{
    if(!storage)throw Error();
    const childCheck=name==='save_child_development_v190'?{pcu:seed.source_pcucode,pid:seed.source_pid,expected:seed.expectedQuarter}:null;
    await put(uid,{key,name,p,deferred,childCheck,day:day(),time:Date.now(),uncertain:!offline&&!quota,retry:quota?Date.now()+900000:0});
+   state('queued',name);
    return failure((quota?'พัก 15 นาที (402) · ':'')+pendingMessage);
-  }catch{return failure('ยังไม่ยืนยันผลและเก็บคิวไม่ได้ อย่าปิดแบบบันทึก กรุณาตรวจสถานะเมื่อเชื่อมต่อได้')}
+  }catch{state('failed',name);return failure('ยังไม่ยืนยันผลและเก็บคิวไม่ได้ อย่าปิดแบบบันทึก กรุณาตรวจสถานะเมื่อเชื่อมต่อได้')}
  });
 }
 async function canRetryDevelopment(client,item){
@@ -142,17 +147,18 @@ export async function queuePanel(el,client,uid){
       if(session.error||!session.data?.session_id||await who(client)!==uid)throw Error();
       item.p[item.name==='save_child_quarter_v208'?'p_session':'p_session_id']=session.data.session_id;
      }
+     state('sending',item.name);
      const res=await client.rpc(item.name,item.p);
      if(res.error){
       if(res.status===402)await put(uid,{...item,retry:Date.now()+900000},id);
       throw Error();
      }
      invalidateShared();
-     notifyChildWorkSaved(item.name);
+     notifyChildWorkSaved(item.name);state('saved',item.name);document.dispatchEvent(new Event('prb:saved'));
      alert('Cloud รับข้อมูลแล้ว · เปิดหน้าผลเพื่อตรวจและทำงานต่อ'+(res.data?.urgent?' · พบความเสี่ยงเร่งด่วน กรุณาติดต่อเจ้าหน้าที่ทันที':''));
     }
     await op('pending','delete',id);notify();
-   })}catch{alert('ยังยืนยันไม่ได้ คงรายการไว้ กรุณาตรวจผลใน Cloud ก่อนลองอีกครั้ง');notify()}
+   })}catch{if(button===send)state('failed',item.name);alert('ยังยืนยันไม่ได้ คงรายการไว้ กรุณาตรวจผลใน Cloud ก่อนลองอีกครั้ง');notify()}
    finally{send.disabled=remove.disabled=false}
   };
   row.append(send,remove);el.append(row);

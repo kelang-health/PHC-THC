@@ -18,6 +18,7 @@
 <style>#cloud-announcements-v2083{display:none!important}</style>  <script type="module" src="./leaflet-touch-layers-v2211.mjs?v=2211"></script>
   <link rel="stylesheet" href="./field-mobile.css?v=8">
 <link rel="stylesheet" href="./today-v227.css?v=2.0.293">
+<link rel="stylesheet" href="./prb-v294.css?v=2.0.293">
 </head>
 <body>
   <main class="shell">
@@ -104,6 +105,8 @@
           <p id="scope-label" class="muted"></p>
         </div>
         <span id="role-badge" class="badge"></span>
+        <div id="prb-bar" class="prb-bar" role="group" aria-label="เครื่องมือช่วย"></div>
+        <div id="prb-mode" class="prb-mode" role="group" aria-label="เลือกมุมมองงาน" hidden></div>
       </div>
 
       <nav id="portal-nav" class="portal-nav" aria-label="เมนูข้อมูล">
@@ -114,14 +117,19 @@
         <button type="button" data-portal-view="houses" data-roles="admin staff user"><span class="portal-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-8H9v8H4a1 1 0 0 1-1-1Z"/></svg></span><span class="portal-nav-copy"><strong class="portal-nav-label">บ้านของฉัน</strong><small>เขตรับผิดชอบ</small></span><span class="portal-nav-mobile-label">บ้าน</span></button>
         <button type="button" data-portal-view="health" data-roles="admin staff user"><span class="portal-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/><path d="M3 12h5l2-4 4 8 2-4h5"/></svg></span><span class="portal-nav-copy"><strong class="portal-nav-label">งานสุขภาพ</strong><small>NCD และ 2Q</small></span><span class="portal-nav-mobile-label">สุขภาพ</span></button>
         <button type="button" data-portal-view="work" data-roles="admin staff user"><span class="portal-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 20V12M12 20V4M19 20V8" stroke-width="4"/></svg></span><span class="portal-nav-copy"><strong class="portal-nav-label">ผลงาน</strong><small>สรุปงานและติดตาม</small></span><span class="portal-nav-mobile-label">ผลงาน</span></button>
+        <button type="button" data-portal-view="follow" data-roles="admin staff user"><span class="portal-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 3v5h-5"/><path d="M12 8v4l3 2"/></svg></span><span class="portal-nav-copy"><strong class="portal-nav-label">ติดตาม</strong><small>นัด วัดซ้ำ งานค้าง</small></span><span class="portal-nav-mobile-label">ติดตาม</span></button>
+        <button type="button" data-portal-view="more" data-roles="admin staff user"><span class="portal-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></span><span class="portal-nav-copy"><strong class="portal-nav-label">เพิ่มเติม</strong><small>เมนูทั้งหมด</small></span><span class="portal-nav-mobile-label">เพิ่มเติม</span></button>
       </nav>
 
       <section id="cloud-announcements-v2083" class="cloud-notices83" aria-label="ข่าวสารและกิจกรรมสุขภาพ" hidden></section>
       <div id="overview-tabs" data-portal-panel="overview" role="group" aria-label="ส่วนของหน้าภาพรวม" hidden></div>
-      <div id="overview-top" data-portal-panel="overview" hidden><div id="service-booking"></div></div>
+      <div id="overview-top" data-portal-panel="overview" hidden><div id="prb-home"></div><div id="service-booking"></div></div>
       <div id="prb-today" data-portal-panel="overview" hidden></div>
       <div id="stats" class="stats" data-portal-panel="overview"></div>
 
+
+      <section class="card" data-portal-panel="follow" hidden><div id="prb-follow"></div></section>
+      <section class="card" data-portal-panel="more" hidden><div id="prb-more"></div></section>
 
       <section class="card" data-portal-panel="work" hidden>
         <!-- Phase 2J: Field Work & Reporting is the single Work snapshot owner. -->
@@ -323,5 +331,8 @@
 <script type="module" src="./today-v227.mjs?v=2.0.293"></script>
 <script type="module" src="./service-booking-v268.mjs?v=2.0.293"></script>
 <script type="module" src="./pm25-card-v273.mjs?v=2.0.293"></script>
+<script type="module" src="./prb-shell-v294.mjs?v=2.0.293"></script>
+<script type="module" src="./prb-today-v294.mjs?v=2.0.293"></script>
+<script type="module" src="./prb-follow-v294.mjs?v=2.0.293"></script>
 </body>
 </html>

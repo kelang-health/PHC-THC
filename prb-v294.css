@@ -1,0 +1,84 @@
+/* v294: phone first. 18px reading text, 22–26px headings, 48px targets, AA contrast, remembered large text. */
+html[data-prb-shell]{--ink:#123b33;--soft:#3f574f;--line:#9cc3b7;--deep:#0a5a4b;--pale:#e8f5f0}
+@media(max-width:900px){
+ html[data-prb-shell][data-auth-view=portal]{font-size:18px}
+ html[data-prb-shell][data-auth-view=portal][data-prb-text=large]{font-size:21px}
+ html[data-prb-shell] #portal{font-size:1rem}
+ html[data-prb-shell] #portal :is(small,.muted,.badge,.portal-nav-mobile-label){font-size:max(.89rem,16px)}
+ html[data-prb-shell] #portal h2{font-size:clamp(22px,1.33rem,26px)}
+ html[data-prb-shell] #portal h3{font-size:clamp(20px,1.2rem,24px)}
+}
+@media(min-width:901px){html[data-prb-shell][data-auth-view=portal][data-prb-text=large]{font-size:20px}}
+.prb-btn,.prb-pick,.prb-mode button,.prb-chip,.prb-kpi,.prb-short button,.prb-start{font:inherit;color:var(--ink,#123b33);cursor:pointer;touch-action:manipulation}
+.prb-btn{min-height:48px;min-width:48px;padding:8px 14px;border:1px solid #7fb3a4;border-radius:12px;background:#fff;color:#0a5a4b;font-weight:700}
+.prb-btn.main{background:#0a5a4b;border-color:#0a5a4b;color:#fff}.prb-btn.wide{width:100%;margin-top:10px}.prb-btn:disabled{opacity:.6;cursor:default}
+.prb-btn[aria-pressed=true]{background:#0a5a4b;color:#fff}
+:is(.prb-btn,.prb-pick,.prb-mode button,.prb-chip,.prb-kpi,.prb-short button,.prb-start,.prb-sheet input,.prb-sheet select,.prb-sheet textarea,.prb-sheet summary,#portal-nav button):focus-visible{outline:3px solid #b35c00;outline-offset:2px}
+#portal .welcome{flex-wrap:wrap}
+.prb-bar{grid-column:1/-1;flex:1 1 100%;display:flex;flex-wrap:wrap;gap:8px;min-width:0}.prb-bar>*{flex:1 1 auto}
+.prb-chip{min-height:48px;padding:8px 12px;border-radius:12px;border:2px solid #7fb3a4;background:#eef8f4;font-weight:700;color:#0a5a4b}
+.prb-chip i,.prb-tag i{font-style:normal;margin-inline-end:6px}
+.prb-chip[data-kind=bad]{border-color:#a3271a;background:#fdecea;color:#8a1f13}.prb-chip[data-kind=wait]{border-color:#a86400;background:#fff3da;color:#6b3f00}
+.prb-chip[data-kind=off]{border-color:#6d7873;background:#eceeed;color:#3a4441}.prb-chip[data-kind=send]{border-color:#1f5fa8;background:#e8f1fc;color:#17467c}.prb-chip[data-kind=done]{background:#0a5a4b;color:#fff;border-color:#0a5a4b}
+.prb-mode:not([hidden]){grid-column:1/-1;flex:1 1 100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;padding:5px;border-radius:15px;background:#dcefe8}
+.prb-mode button{min-height:60px;border:0;border-radius:12px;background:transparent;display:grid;gap:2px;place-content:center;text-align:center;line-height:1.3}.prb-mode button[aria-pressed=true]{background:#0a5a4b;color:#fff}
+#portal .prb-mode button[aria-pressed=true] small{color:#fff!important}
+/* The switch above already says "mine"; the scope row below it only refines the community view. */
+html[data-prb-shell][data-prb-mode=mine] #overview-tabs{display:none!important}html[data-prb-shell][data-prb-mode=community] #overview-tabs [data-care60-scope=self]{display:none}
+.prb-home{background:#fff;border:1px solid #c9dfd7;border-radius:18px;padding:16px 14px;margin-bottom:12px;display:grid;gap:12px;color:var(--ink);line-height:1.5}
+.prb-home :is(h2,p),.prb-follow :is(h2,p),.prb-task p,.prb-state p{margin:0}
+.prb-scope{color:var(--soft)}
+.prb-start{display:grid;gap:2px;min-height:76px;padding:12px;border:0;border-radius:16px;background:linear-gradient(135deg,#0a5a4b,#0b4a59);color:#fff;font-size:1.33rem;font-weight:800;line-height:1.35}
+#portal .prb-start small{color:#fff!important;font-size:1rem;font-weight:400}
+.prb-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.prb-kpi{display:grid;gap:2px;align-content:start;text-align:start;min-height:112px;padding:11px 12px;border:2px solid var(--line);border-inline-start-width:7px;border-radius:14px;background:#fff;line-height:1.35;min-width:0;overflow-wrap:anywhere}
+.prb-kpi strong{font-size:1.33rem;font-variant-numeric:tabular-nums}.prb-kpi-name{font-weight:700}.prb-kpi-name i{font-style:normal;margin-inline-end:6px}#portal .prb-kpi small{color:var(--soft)}
+.prb-kpi.urgent{border-color:#b3261e;background:#fff3f1}.prb-kpi.overdue,.prb-kpi.today{border-color:#b45d00;background:#fff6e8}.prb-kpi.unscreened{border-color:#977000;background:#fffbe6}.prb-kpi.coord{border-color:#6f4bb0;background:#f7f3ff}
+.prb-kpi.zero,.prb-kpi.off{border-color:#a9b8b2;background:#f7f9f8}.prb-kpi.off strong{font-size:1rem}
+.prb-progress progress{width:100%;height:16px;accent-color:#0a6b57;margin-top:6px}
+.prb-short{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.prb-short button{min-height:76px;padding:8px 4px;border:1px solid var(--line);border-radius:14px;background:var(--pale);display:grid;place-items:center;font-weight:700;line-height:1.3;overflow-wrap:anywhere}.prb-short i{font-style:normal;font-size:1.4rem;color:#0a5a4b}
+.prb-note{margin:0;padding:10px 12px;border-radius:12px;background:var(--pale,#e8f5f0);color:#1b463d;line-height:1.5}.prb-note.warn{background:#fff1d6;color:#5f3700;border-inline-start:5px solid #b45d00}
+.prb-credit{margin:18px 0 0;text-align:center;color:#3f574f;line-height:1.6}
+.prb-follow,#prb-more{display:grid;gap:14px;line-height:1.5}.prb-follow section,#prb-more section{display:grid;gap:8px}.prb-follow h3,#prb-more :is(h2,h3){margin:4px 0 0}
+.prb-pick{display:grid;gap:2px;width:100%;min-height:64px;padding:12px 14px;border:1px solid var(--line,#9cc3b7);border-radius:14px;background:#fff;text-align:start;line-height:1.4;overflow-wrap:anywhere}.prb-pick b{font-size:1.06rem}.prb-pick span{color:#3f574f}
+.prb-sheet{position:fixed;inset:0;z-index:4500;overflow:auto;overscroll-behavior:contain;background:#f3faf7;color:var(--ink,#123b33);padding:0 max(12px,env(safe-area-inset-left)) calc(28px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-right));line-height:1.55;font-size:1rem}
+.prb-sheet>*{max-width:860px;margin-inline:auto}.prb-sheet>header{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:10px;padding:max(10px,env(safe-area-inset-top)) 0 10px;background:#f3faf7;border-bottom:1px solid #c9dfd7}
+.prb-sheet h2{margin:0;font-size:clamp(22px,1.33rem,26px);line-height:1.3;min-width:0;overflow-wrap:anywhere}.prb-sheet h3{margin:0;font-size:clamp(20px,1.15rem,24px)}
+.prb-sheet>.prb-note{margin-top:10px}.prb-sheet-body{display:grid;gap:12px;padding-top:12px;min-width:0}
+.prb-has-sheet body{overflow:hidden}
+.prb-list{display:grid;gap:10px}.prb-count{margin:0;font-weight:700}
+.prb-task,.prb-card{display:grid;gap:6px;padding:14px;border:1px solid #b9d6cc;border-radius:16px;background:#fff;min-width:0;overflow-wrap:anywhere}.prb-task>strong{font-size:1.17rem}.prb-due{font-weight:700;color:#5f3700}
+.prb-card summary{min-height:48px;display:flex;align-items:center;font-weight:700;cursor:pointer}.prb-card p{margin:0}
+.prb-row{display:flex;flex-wrap:wrap;gap:8px}.prb-row>*{flex:1 1 130px}
+.prb-tags{display:flex;flex-wrap:wrap;gap:6px}.prb-tag{justify-self:start;display:inline-flex;align-items:center;padding:3px 11px;border-radius:99px;font-weight:700;border:1px solid}
+.prb-tag.red{background:#fdecea;color:#8a1f13}.prb-tag.orange{background:#fff0dc;color:#7a3d00}.prb-tag.yellow{background:#fff8d2;color:#5c4400}.prb-tag.green{background:#e3f5ea;color:#0f5130}.prb-tag.grey{background:#eceeed;color:#3a4441}.prb-tag.purple{background:#f1ebff;color:#4f2f8f}.prb-tag.blue{background:#e8f1fc;color:#17467c}
+.prb-state{padding:22px 14px;text-align:center;border-radius:14px;background:#fff;border:1px dashed #7fb3a4;display:grid;gap:12px;justify-items:center}.prb-state.bad{border:2px solid #a3271a;background:#fff4f2;color:#6f170d}.prb-state.wait{background:#eef8f4}
+.prb-steps{margin:0;padding-inline-start:1.5em;display:grid;gap:8px}
+.prb-search,.prb-form{display:grid;gap:8px}.prb-sheet :is(input:not([type=checkbox]):not([type=radio]),select,textarea){font:inherit;width:100%;min-height:52px;padding:8px 12px;border:2px solid #6fa596;border-radius:12px;background:#fff;color:#123b33;box-sizing:border-box}
+.prb-sheet label{font-weight:700}.prb-queue{padding:12px;border:1px solid #b9d6cc;border-radius:14px;background:#fff}.prb-queue button{min-height:48px;margin:6px 6px 0 0;padding:8px 14px;border-radius:12px;border:1px solid #7fb3a4;background:#fff;font:inherit;font-weight:700;color:#0a5a4b}
+@media(max-width:900px){
+ html[data-prb-shell] #portal #portal-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;padding-inline:3px}
+ html[data-prb-shell] #portal #portal-nav :is([data-portal-view=communities],[data-portal-view=volunteers],[data-portal-view=work]){display:none!important}
+ html[data-prb-shell] #portal #portal-nav [data-portal-view]{min-height:58px}
+ html[data-prb-shell] #portal #portal-nav .portal-nav-mobile-label{font-size:clamp(13px,3.9vw,17px);letter-spacing:-.01em}
+ /* A page opened from "more" keeps that button lit, so people know where they are. */
+ html[data-prb-shell] #portal #portal-nav:has(:is([data-portal-view=communities],[data-portal-view=volunteers],[data-portal-view=work]).active) [data-portal-view=more]{background:#15543a;color:#fff;box-shadow:inset 0 -4px #94e2ad}
+ html[data-prb-shell] .top-actions #change-password{display:none}
+ html[data-prb-shell][data-auth-view=portal] .top-actions button{font-size:1rem;min-height:48px}
+ html[data-prb-shell].prb-keyboard #portal #portal-nav{display:none}
+ html[data-prb-shell].prb-keyboard .ncd-save-bar{position:static!important}
+ html[data-prb-shell][data-prb-text=large] :is(.prb-kpis,.prb-short){grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+}
+@media(min-width:901px){
+ #portal>#overview-top:has(>#prb-home>*){grid-column:2;grid-row:3}
+ #portal:has(>#overview-top:not([hidden])>#prb-home>*){grid-template-rows:auto auto auto auto 1fr}
+ #portal:has(>#overview-top:not([hidden])>#prb-home>*)>.portal-nav{grid-row:2 / span 4}
+ #portal:has(>#overview-top:not([hidden])>#prb-home>*)>#prb-today{grid-row:4}
+ #portal:has(>#overview-top:not([hidden])>#prb-home>*)>#stats[data-portal-panel="overview"]{grid-row:5}
+ .prb-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.prb-short{grid-template-columns:repeat(6,minmax(0,1fr))}.prb-bar>*{flex:0 1 auto}
+ .prb-list{grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
+}
+@media(max-width:340px){.prb-short{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+.prb-sheet.over{z-index:10030}
+.prb-has-sheet #portal-nav{visibility:hidden}
