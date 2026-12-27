@@ -89,7 +89,7 @@ async function openSearch(){
 const press=sel=>{const b=$(sel);if(b){b.click();return true;}return false;};
 const inWork=(sel,name)=>{nav('work');let n=0;const t=setInterval(()=>{const b=$(sel);if(b){clearInterval(t);b.scrollIntoView({block:'center'});b.focus?.({preventScroll:true});if(b.matches('button,summary'))b.click();}else if(++n>30){clearInterval(t);openSheet(name).body.append(say('empty',`ยังไม่พบ “${name}” ในหน้าผลงาน หน้าอาจยังโหลดไม่เสร็จหรือบัญชีนี้ไม่มีสิทธิ์ กรุณาลองอีกครั้ง`));}},250);};
 const MORE=[
- ['งานชุมชน',[['ชุมชน','ภาพรวม แผนที่ และทะเบียนครัวเรือน',()=>nav('communities')],['แผนที่งาน','บ้านที่ต้องไป เรียงตามความเร่งด่วน',openMap],['ทะเบียน อสม.','รายชื่อและภาระงาน',()=>nav('volunteers'),['admin']],['ภาพรวมสำหรับประธาน','ความครอบคลุมและภาระงานราย อสม.',()=>feature('board'),['staff'],'phase2'],['คุณภาพข้อมูล JHCIS','รายการซ้ำ ตกหล่น หรือผู้ดูแลไม่ตรง',()=>feature('quality'),['admin','staff'],'phase2']]],
+ ['งานชุมชน',[['ชุมชน','ภาพรวม แผนที่ และทะเบียนครัวเรือน',()=>nav('communities')],['แผนที่งาน','บ้านที่ต้องไป เรียงตามความเร่งด่วน',openMap,null,'fieldMap'],['ทะเบียน อสม.','รายชื่อและภาระงาน',()=>nav('volunteers'),['admin']],['ภาพรวมสำหรับประธาน','ความครอบคลุมและภาระงานราย อสม.',()=>feature('board'),['staff'],'phase2'],['คุณภาพข้อมูลชุมชนของเรา','ช่วยกันตรวจรายการซ้ำ ตกหล่น หรือผู้ดูแลไม่ตรง',()=>feature('quality'),['admin','staff'],'phase2']]],
  ['ผลงานและรายงาน',[['ผลงาน','สรุปงาน รายงาน ภาพส่ง LINE และ Excel',()=>nav('work')],['วิเคราะห์พื้นที่','แนวโน้มและความครอบคลุมรายชุมชน',()=>feature('insight'),['admin'],'phase4'],['ศูนย์ติดตามงานและความปลอดภัย','หน้าสำหรับเจ้าหน้าที่',()=>press('#admin-ops-entry'),['admin']],['ประวัติอบรม','จำนวนและชั่วโมงอบรม',()=>inWork('[data-training-v2077] summary,[data-training-v2077]','ประวัติอบรม')]]],
  ['บริการ',[['นัดหมายและจองบริการ','ดู จอง หรือแจ้งผลตามสิทธิ์',openAppointments]]],
  ['บัญชีของฉัน',[['เชื่อม LINE','รับข่าวและเข้าสู่ระบบด้วย LINE',()=>inWork('[data-phc190-line-link],[data-line-link],.phc190-line-self','LINE ของฉัน')],['เปลี่ยนรหัสผ่าน','',()=>press('#change-password')],['ออกจากระบบ','ใช้ทุกครั้งเมื่อใช้เครื่องร่วมกับผู้อื่น',()=>press('#logout')]]],
@@ -144,7 +144,7 @@ if(FLAGS.phase1)window.PHCBackGuardV294=e=>{
  }
  if(inForm)touched.clear();
  if(e.state?.prbBase){guarded=false;history.back();return true;}
- goingBack=true;setTimeout(()=>{remember();const y=places.get(activeKey)||0;let n=0,held=0;const go=()=>{if(!goingBack)return;held=Math.abs(scrollY-y)>4?0:held+1;scrollTo(0,y);if(held<8&&++n<32)setTimeout(go,120);else goingBack=false;};go();},30);
+ goingBack=true;setTimeout(()=>{remember();const y=places.get(activeKey)||0;let n=0,held=0;const go=()=>{if(!goingBack)return;held=Math.abs(scrollY-y)>4||(activeKey==='overview'&&/กำลังอ่าน/.test($('#prb-today .updated')?.textContent||''))?0:held+1;scrollTo(0,y);if(held<8&&++n<32)setTimeout(go,120);else goingBack=false;};go();},30);
  // (Late content can move the page, so the place must hold still for a moment. Any touch by the user ends this.)
  return false;
 };

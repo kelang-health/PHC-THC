@@ -5,7 +5,7 @@ import {KIND,REVIEW} from './prb-requests-v294.mjs?v=2.0.293';
 const HELP={duplicate_person:'ชื่อและวันเกิดตรงกันมากกว่าหนึ่งรายการ',person_without_house:'ผูกกับบ้านที่ถูกแทนที่หรือยังไม่ยืนยัน',volunteer_mismatch:'บ้านไม่มี อสม. หรือชุมชนไม่ตรงกัน',duplicate_house:'เลขที่ หมู่ และชุมชนเหมือนกัน',missing_birth:'จัดกลุ่มอายุไม่ได้',stale:'ไม่ได้ปรับปรุงพร้อมรอบล่าสุด'};
 export async function open(){
  const p=await me();if(!['admin','staff'].includes(p?.role))return;
- const s=openSheet('คุณภาพข้อมูล JHCIS',{note:`ขอบเขต: ${p.role==='admin'?'ทุกชุมชน':p.community||''} · ระบบไม่รวม ไม่ลบ และไม่เขียนทับให้เอง`});
+ const s=openSheet('คุณภาพข้อมูลชุมชนของเรา',{note:`ขอบเขต: ${p.role==='admin'?'ทุกชุมชน':p.community||''} · คนในชุมชนรู้ดีที่สุดว่าข้อมูลตรงไหม ช่วยกันบอก แล้วเจ้าหน้าที่ตรวจในทะเบียน ระบบไม่แก้เอง`});
  if(!FLAGS.serverReady){add(s.body,say('empty','การตรวจนี้ต้องเปิดใช้ส่วนฐานข้อมูลก่อน ตอนนี้จึงยังไม่ทราบจำนวน ไม่ได้แปลว่าข้อมูลถูกต้องทั้งหมด'),el('p',{class:'prb-note',text:'ระหว่างนี้ใช้รายการบ้านรอตรวจและคำขอสมาชิกที่หน้าผลงานตามเดิม'}));return;}
  async function home(){
   fill(s.body,say('wait','กำลังตรวจข้อมูล…'));

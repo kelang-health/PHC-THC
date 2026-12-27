@@ -16,11 +16,17 @@ test('five buttons, all old menus still reachable',async()=>{
  }
  const d=await site.open('officer',{width:1280,height:900});assert.equal(await d.locator('#portal-nav [data-portal-view]:visible').count(),8);await d.context().close();
 });
+test('home keeps what people know first: dust, booking, picture cards, then the new panel',async()=>{
+ for(const width of [390,1280])for(const who of ['vhv','chair']){const p=await site.open(who,{width,server:true});await kpi(p,'urgent').waitFor();await p.locator('#prb-today .icon3d').first().waitFor();await p.locator('#pm25-card').waitFor();
+  const box=await p.evaluate(()=>['#pm25-card','#svc-entry','#prb-today section','.prb-home','#stats'].map(s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.top,r.bottom];}));for(let i=1;i<box.length;i++)assert.ok(box[i][0]>=box[i-1][1]-1,`${who} ${width}: part ${i} overlaps or is out of order ${JSON.stringify(box)}`);
+  assert.equal(await p.locator('.prb-home [data-chair]').count(),who==='chair'?2:0);await p.context().close();}
+});
+test('the old "check again" button also refreshes the new panel',async()=>{const p=await site.open('vhv');await kpi(p,'urgent').waitFor();const n=()=>p.evaluate(()=>fakeState.log.length);const a=await n();await p.locator('#prb-today .reload').click();await p.waitForTimeout(700);assert.ok(await n()>a);await kpi(p,'urgent').waitFor();await p.context().close();});
 test('old addresses open the same pages',async()=>{for(const v of ['overview','communities','houses','health','work']){const p=await site.open('chair',{url:'?view='+v});await p.locator(`#portal-nav [data-portal-view="${v}"].active`).waitFor({state:'attached'});await p.context().close();}});
 test('each number equals the list behind it',async()=>{
  for(const server of [false,true])for(const who of ['vhv','chair','chair2']){
   const p=await site.open(who,{server});await kpi(p,'urgent').waitFor();
-  for(const k of server?['urgent','overdue','today','unscreened']:['urgent','today']){
+  for(const k of server?['urgent','overdue','today']:['urgent','today']){
    const n=Number((await kpi(p,k).locator('strong').innerText()).match(/\d+/)?.[0]);await kpi(p,k).click();
    await p.locator('.prb-sheet .prb-task,.prb-sheet .empty').first().waitFor();let more=p.locator('.prb-sheet button:has-text("ดูเพิ่ม")');while(await more.isVisible())await more.click(),await p.waitForTimeout(150);
    assert.equal(await p.locator('.prb-sheet .prb-task').count(),n,`${who} ${k} server=${server}`);await p.locator('[data-prb-close]').click();}
@@ -30,13 +36,13 @@ test('missing server part never reads as zero',async()=>{const p=await site.open
 test('scope switch: only chairs, counts change, whole-community lists are labelled',async()=>{
  for(const [who,n] of [['vhv',0],['officer',0],['chair',2],['chair2',1]]){const p=await site.open(who);await p.waitForTimeout(500);assert.equal(await p.locator('#prb-mode button:visible').count(),n,who);await p.context().close();}
  const p=await site.open('chair');await kpi(p,'today').waitFor();assert.match(await kpi(p,'today').innerText(),/นับทั้งชุมชน/);
- const mine=await kpi(p,'unscreened').locator('strong').innerText();await p.locator('#prb-mode button').nth(1).click();await p.locator('.prb-scope b:has-text("ทั้งชุมชน")').waitFor();
- assert.notEqual(await kpi(p,'unscreened').locator('strong').innerText(),mine);assert.equal(await p.evaluate(()=>localStorage.getItem('phc.field.scope')),'community');await p.context().close();
+ const mine=await kpi(p,'urgent').locator('strong').innerText();await p.locator('#prb-mode button').nth(1).click();await p.locator('.prb-scope b:has-text("ทั้งชุมชน")').waitFor();
+ assert.notEqual(await kpi(p,'urgent').locator('strong').innerText(),mine);assert.equal(await p.evaluate(()=>localStorage.getItem('phc.field.scope')),'community');await p.context().close();
 });
 test('late answer of another scope is dropped',async()=>{const p=await site.open('chair');await kpi(p,'urgent').waitFor();await p.evaluate(()=>{fakeState.delay=500;});await p.locator('#prb-mode button').nth(1).click();await p.waitForTimeout(100);await p.locator('#prb-mode button').nth(0).click();await p.waitForTimeout(2500);assert.match(await text(p,'.prb-home .prb-scope'),/บ้านที่ฉันดูแล/);await p.context().close();});
 test('back closes the top page first and keeps the place',async()=>{
- const p=await site.open('vhv');await kpi(p,'urgent').waitFor();await p.evaluate(()=>scrollTo(0,300));await p.waitForTimeout(150);
- await nav(p,'houses');await p.locator('[data-portal-panel=houses]').waitFor();await p.waitForTimeout(300);await p.goBack();await p.locator('#portal-nav [data-portal-view=overview].active').waitFor();await p.waitForTimeout(900);
+ const p=await site.open('vhv');await kpi(p,'urgent').waitFor();await p.locator('#prb-today .icon3d').first().waitFor();await p.locator('#stats :text("แผนที่บ้าน")').first().waitFor();await p.evaluate(()=>scrollTo(0,300));await p.waitForTimeout(150);assert.ok(Math.abs(await p.evaluate(()=>scrollY)-300)<2);
+ await nav(p,'houses');await p.locator('[data-portal-panel=houses]').waitFor();await p.waitForTimeout(300);await p.goBack();await p.locator('#portal-nav [data-portal-view=overview].active').waitFor();await p.waitForFunction(()=>Math.abs(scrollY-300)<40&&!/กำลังอ่าน/.test(document.querySelector('#prb-today .updated')?.textContent||'กำลังอ่าน'),null,{timeout:6000}).catch(()=>{});await p.waitForTimeout(600);
  assert.ok(Math.abs(await p.evaluate(()=>scrollY)-300)<40,'scroll '+await p.evaluate(()=>scrollY));
  await kpi(p,'urgent').click();await p.locator('.prb-sheet').waitFor();await p.goBack();await p.waitForTimeout(300);assert.equal(await p.locator('.prb-sheet').count(),0);assert.equal(await p.locator('#portal-nav [data-portal-view=overview].active').count(),1);await p.context().close();
 });

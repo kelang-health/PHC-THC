@@ -17,7 +17,7 @@ async function draw(){
    pick('พัฒนาการเด็กและเรื่องอื่น','งานติดตามที่เปิดค้างอยู่',()=>centre('other'))),
   el('section',{},el('h3',{text:'นัดและเยี่ยมบ้าน'}),
    pick('นัดหมาย วัคซีน และบริการ','แจ้งวันนัด ขอเปลี่ยนวัน ติดต่อไม่ได้',openAppointments),
-   pick('บ้านที่ต้องไป','แผนที่และรายการบ้าน',openMap)),
+   FLAGS.fieldMap?pick('บ้านที่ต้องไป','แผนที่และรายการบ้าน',openMap):null),
   el('section',{data:{part:'requests'}},el('h3',{text:'รอแก้ไขหรือรอตรวจ'}),
    ...(at.scope==='self'?[pick('บ้านที่ไม่มีพิกัด','ปักหมุดที่หน้าบ้าน',()=>openPlaces('missing')),pick('พิกัดที่ต้องตรวจ','ตรวจให้ตรงหน้าบ้าน',()=>openPlaces('review'))]:[]),
    pick('คำขอที่ส่งไว้','บ้านและสมาชิก รวมรายการที่ถูกส่งกลับ',async()=>{const m=await import('./prb-requests-v294.mjs?v=2.0.293');m.open();})));
