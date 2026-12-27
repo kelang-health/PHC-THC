@@ -1,3 +1,9 @@
+## Cloud v2.0.297 - 2026-12-27
+
+- Work page: the long "progress by type of work" box is now four short buttons with a picture, done / target / left and the share. For officers, and for the community leader in the community view, they stand in the volunteers' box in place of the job list: pressing one changes the volunteers below, and all totals show without choosing first. For volunteers, and the leader's other views, pressing one opens the list of work.
+- The buttons count every house, also those without a volunteer, and say so. With a community chosen, they count the houses that have a volunteer there. A load that fails or a job without a target is said in words, never shown as zero.
+- "Cases to follow up after screening" is now "at-risk screening results, to watch". No count, rule or database change.
+
 ## Cloud v2.0.296 - 2026-12-27
 
 - Health page: the heading over the at-risk buttons and the list of 9-domain results now say "watch" (เฝ้าระวัง) instead of "follow up", in step with 2.0.295. Urgent results still say urgent. Words only; no rule, count or database change.

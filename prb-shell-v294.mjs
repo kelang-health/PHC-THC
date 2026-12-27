@@ -1,9 +1,9 @@
 // The frame around every page: save/queue status, large text, page help, search,
 // "my work / community" switch, and a back button that keeps the place and never drops a form in progress.
-import {FLAGS,add,canManage,client,closeSheets,el,esc,fill,hasOwnWork,me,nav,num,openSheet,rpc,say,scopeOf,scopeText,setScope,sharedCall,timeText,troubleText} from './prb-core-v294.mjs?v=2.0.296';
-import {queueCount,queuePanel} from './field-queue-v227.mjs?v=2.0.296';
-import {HELP,CREDIT} from './prb-help-v294.mjs?v=2.0.296';
-import {openAppointments,openHouse,openMap} from './prb-today-v294.mjs?v=2.0.296';
+import {FLAGS,add,canManage,client,closeSheets,el,esc,fill,hasOwnWork,me,nav,num,openSheet,rpc,say,scopeOf,scopeText,setScope,sharedCall,timeText,troubleText} from './prb-core-v294.mjs?v=2.0.297';
+import {queueCount,queuePanel} from './field-queue-v227.mjs?v=2.0.297';
+import {HELP,CREDIT} from './prb-help-v294.mjs?v=2.0.297';
+import {openAppointments,openHouse,openMap} from './prb-today-v294.mjs?v=2.0.297';
 const root=document.documentElement,$=s=>document.querySelector(s);
 const currentView=()=>$('#portal-nav [data-portal-view].active')?.dataset.portalView||'overview';
 let person=null;
@@ -97,7 +97,7 @@ const MORE=[
 ];
 async function feature(name,...args){
  const file={board:'prb-board-v294.mjs',results:'prb-results-v294.mjs',quality:'prb-quality-v294.mjs',insight:'prb-insight-v294.mjs'}[name];
- try{(await import(`./${file}?v=2.0.296`)).open(...args);}catch{openSheet('เปิดไม่สำเร็จ').body.append(say('bad','โหลดหน้านี้ไม่สำเร็จ กรุณาตรวจอินเทอร์เน็ตแล้วลองใหม่'));}
+ try{(await import(`./${file}?v=2.0.297`)).open(...args);}catch{openSheet('เปิดไม่สำเร็จ').body.append(say('bad','โหลดหน้านี้ไม่สำเร็จ กรุณาตรวจอินเทอร์เน็ตแล้วลองใหม่'));}
 }
 function drawMore(){
  const host=$('#prb-more');if(!host||!person)return;
