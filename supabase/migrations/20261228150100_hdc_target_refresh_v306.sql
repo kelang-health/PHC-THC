@@ -8,7 +8,7 @@ begin
   perform set_config('request.jwt.claims','{"role":"service_role"}',true),set_config('request.jwt.claim.role','service_role',true);
   v:=public.refresh_health_screening_plan_v2023(greatest(current_date,date '2026-10-01'));
   if v->>'ok' is distinct from 'true' then raise exception 'PLAN_NOT_REFRESHED %',v; end if;
-  v:=private.refresh_report_snapshots_v2031('hdc_target_v303');
+  v:=private.refresh_report_snapshots_v2031('hdc_target_v306');
   if v->>'ok' is distinct from 'true' then raise exception 'REPORTS_NOT_REFRESHED %',v; end if;
   perform set_config('request.jwt.claims',coalesce(v_claims,''),true),set_config('request.jwt.claim.role',coalesce(v_role,''),true);
 end $$;

@@ -1,4 +1,4 @@
-// The new target rule on the real page with a made-up server. Run: NODE_PATH=$(npm root -g) node tests/hdc-target-v303/screens.e2e.cjs
+// The new target rule on the real page with a made-up server. Run: NODE_PATH=$(npm root -g) node tests/hdc-target-v306/screens.e2e.cjs
 // SHOTS=<folder> also saves pictures; PRB_ROOT=<older copy> with RULE=old takes the "before" ones.
 const assert=require('node:assert/strict'),H=require('../prb-v294/harness.cjs');
 const RULE=process.env.RULE||'new',SHOTS=process.env.SHOTS,NEW=RULE==='new';

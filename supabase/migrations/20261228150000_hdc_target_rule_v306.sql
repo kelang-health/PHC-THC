@@ -4,8 +4,8 @@
 --   on the same day. The target no longer grows because somebody has a birthday during the year.
 -- Additive: three empty columns on health_persons and one on the target table. While the sync program does not send
 -- the two flags, everyone with the disease counts as known before the year, as before this change.
--- To count age on another day, change private.screening_age_date_v303 only.
--- Undo: supabase/proposed/hdc-target-v303-rollback.sql. After this file, refresh the plan and the reports once.
+-- To count age on another day, change private.screening_age_date_v306 only.
+-- Undo: supabase/proposed/hdc-target-v306-rollback.sql. After this file, refresh the plan and the reports once.
 begin;
 set local lock_timeout='5s';
 set local statement_timeout='120s';
@@ -20,26 +20,26 @@ begin
   end if;
 end $$;
 
-create or replace function private.screening_age_date_v303(p_day date) returns date
+create or replace function private.screening_age_date_v306(p_day date) returns date
 language sql immutable set search_path='' as $$
   -- 1 January inside the fiscal year (October to September) that p_day falls in.
   select make_date(extract(year from p_day+interval '3 months')::integer,1,1)
 $$;
-create or replace function private.known_before_fy_v303(p_has boolean,p_before boolean,p_flags_fy date,p_fy_start date) returns boolean
+create or replace function private.known_before_fy_v306(p_has boolean,p_before boolean,p_flags_fy date,p_fy_start date) returns boolean
 language sql immutable as $$
   -- Known before this year, unless this year's sync said the first diagnosis came after 1 October.
   -- No fixed search_path on purpose: it names nothing outside pg_catalog, and a plain body can be inlined in the views.
   select coalesce(p_has,false) and not (coalesce(p_before,true)=false and coalesce(p_flags_fy=p_fy_start,false))
 $$;
-create or replace function private.waiting_age_text_v303(p_job text,p_birth date) returns text
+create or replace function private.waiting_age_text_v306(p_job text,p_birth date) returns text
 language sql stable set search_path='' as $$
   -- For someone in the target whose birthday is still to come (October to 1 January).
   select case when x.on_day>(now() at time zone 'Asia/Bangkok')::date then ' · รอครบ '||x.years||' ปี '||to_char(x.on_day,'DD/MM') else '' end
   from (select case p_job when 'ncd' then 35 when 'elderly9' then 60 end years) y
   cross join lateral (select y.years,(p_birth+make_interval(years=>y.years))::date on_day) x
 $$;
-revoke all on function private.screening_age_date_v303(date),private.known_before_fy_v303(boolean,boolean,date,date),private.waiting_age_text_v303(text,date) from public,anon;
-grant execute on function private.screening_age_date_v303(date),private.known_before_fy_v303(boolean,boolean,date,date) to authenticated,service_role;
+revoke all on function private.screening_age_date_v306(date),private.known_before_fy_v306(boolean,boolean,date,date),private.waiting_age_text_v306(text,date) from public,anon;
+grant execute on function private.screening_age_date_v306(date),private.known_before_fy_v306(boolean,boolean,date,date) to authenticated,service_role;
 
 alter table public.health_persons
   add column if not exists dm_before_fy boolean,
@@ -50,15 +50,15 @@ comment on column public.health_persons.ht_before_fy is 'From JHCIS: first diagn
 comment on column public.health_persons.known_flags_fy is 'Start of the fiscal year the two flags are about. Set here, never by the sync program; older flags are not used.';
 alter table public.health_screening_target_cache_v2030 add column if not exists elderly9_target boolean;
 
-create or replace function private.stamp_known_flags_v303() returns trigger
+create or replace function private.stamp_known_flags_v306() returns trigger
 language plpgsql set search_path='' as $$
 begin
   new.known_flags_fy:=case when new.dm_before_fy is null and new.ht_before_fy is null then null else private.field_period_start_v200() end;
   return new;
 end $$;
-revoke all on function private.stamp_known_flags_v303() from public,anon,authenticated;
-create or replace trigger stamp_known_flags_v303 before insert or update of dm_before_fy,ht_before_fy,known_flags_fy on public.health_persons
-  for each row execute function private.stamp_known_flags_v303();
+revoke all on function private.stamp_known_flags_v306() from public,anon,authenticated;
+create or replace trigger stamp_known_flags_v306 before insert or update of dm_before_fy,ht_before_fy,known_flags_fy on public.health_persons
+  for each row execute function private.stamp_known_flags_v306();
 
 create or replace view public.health_person_worklist with(security_invoker=true) as
  WITH fy AS (
@@ -69,7 +69,7 @@ create or replace view public.health_person_worklist with(security_invoker=true)
                 END) AS fy_start
         ), rule AS (
          SELECT fy.fy_start,
-            private.screening_age_date_v303(fy.fy_start) AS age_date
+            private.screening_age_date_v306(fy.fy_start) AS age_date
            FROM fy
         ), base AS (
          SELECT p.source_pcucode,
@@ -95,7 +95,7 @@ create or replace view public.health_person_worklist with(security_invoker=true)
             p.previous_bmi,
             p.previous_source,
             p.ncd_base_eligible,
-            private.known_before_fy_v303(p.has_dm, p.dm_before_fy, p.known_flags_fy, rule.fy_start) AND private.known_before_fy_v303(p.has_ht, p.ht_before_fy, p.known_flags_fy, rule.fy_start) AS known_both,
+            private.known_before_fy_v306(p.has_dm, p.dm_before_fy, p.known_flags_fy, rule.fy_start) AND private.known_before_fy_v306(p.has_ht, p.ht_before_fy, p.known_flags_fy, rule.fy_start) AS known_both,
             h.house_no,
             h.moo,
             h.community,
@@ -338,7 +338,7 @@ create or replace view public.health_screening_target_worklist_v2026 with(securi
     p.has_ht,
     p.has_dm,
     p.has_ht OR p.has_dm AS known_ncd,
-    p.birth_date <= (rule.age_date - '35 years'::interval)::date AND NOT (private.known_before_fy_v303(p.has_dm, p.dm_before_fy, p.known_flags_fy, rule.fy_start) AND private.known_before_fy_v303(p.has_ht, p.ht_before_fy, p.known_flags_fy, rule.fy_start)) AS ncd_target,
+    p.birth_date <= (rule.age_date - '35 years'::interval)::date AND NOT (private.known_before_fy_v306(p.has_dm, p.dm_before_fy, p.known_flags_fy, rule.fy_start) AND private.known_before_fy_v306(p.has_ht, p.ht_before_fy, p.known_flags_fy, rule.fy_start)) AS ncd_target,
     p.previous_screened_on AS latest_screened_on,
         CASE
             WHEN p.previous_screened_on IS NOT NULL THEN 'มีประวัติคัดกรองเดิม'::text
@@ -372,13 +372,13 @@ create or replace view public.health_screening_target_worklist_v2026 with(securi
      JOIN houses h ON h.source_pcucode = p.house_pcucode AND h.hcode = p.hcode
      LEFT JOIN health_person_residence_status rs ON rs.source_pcucode = p.source_pcucode AND rs.source_pid = p.source_pid
      CROSS JOIN ( SELECT private.field_period_start_v200() AS fy_start,
-            private.screening_age_date_v303(private.field_period_start_v200()) AS age_date) rule
+            private.screening_age_date_v306(private.field_period_start_v200()) AS age_date) rule
   WHERE p.active = true AND p.service_population_eligible = true AND (pl.target_enabled = true OR pl.route = 'youth_15_34'::text AND p.birth_date <= (rule.age_date - '35 years'::interval)::date);
 
 create or replace view public.field_work_items_v200 with(security_invoker=true) as
  WITH cfg AS (
          SELECT private.field_period_start_v200() AS period_start,
-            private.screening_age_date_v303(private.field_period_start_v200()) AS age_date,
+            private.screening_age_date_v306(private.field_period_start_v200()) AS age_date,
             private.field_period_mode_v200() AS period_mode
         ), base AS (
          SELECT p.source_pcucode,
@@ -396,8 +396,8 @@ create or replace view public.field_work_items_v200 with(security_invoker=true) 
             p.has_dm,
             p.service_population_eligible,
             p.ncd_base_eligible,
-            p.birth_date <= (cfg.age_date - '35 years'::interval)::date AND NOT private.known_before_fy_v303(p.has_dm, p.dm_before_fy, p.known_flags_fy, cfg.period_start) AS dm_target,
-            p.birth_date <= (cfg.age_date - '35 years'::interval)::date AND NOT private.known_before_fy_v303(p.has_ht, p.ht_before_fy, p.known_flags_fy, cfg.period_start) AS ht_target,
+            p.birth_date <= (cfg.age_date - '35 years'::interval)::date AND NOT private.known_before_fy_v306(p.has_dm, p.dm_before_fy, p.known_flags_fy, cfg.period_start) AS dm_target,
+            p.birth_date <= (cfg.age_date - '35 years'::interval)::date AND NOT private.known_before_fy_v306(p.has_ht, p.ht_before_fy, p.known_flags_fy, cfg.period_start) AS ht_target,
             p.birth_date <= (cfg.age_date - '60 years'::interval)::date AS elderly9_target
            FROM health_persons p
              JOIN houses h ON h.source_pcucode = p.house_pcucode AND h.hcode = p.hcode
@@ -660,7 +660,7 @@ create or replace view public.field_work_items_v200 with(security_invoker=true) 
 
 -- The functions below are changed in place, so everything else in the live text is kept. A text that is not
 -- there as many times as expected stops the whole file and nothing is changed.
-create function private.patch_v303(p_fn text,p_pairs text[],p_times integer[]) returns void
+create function private.patch_v306(p_fn text,p_pairs text[],p_times integer[]) returns void
 language plpgsql set search_path='' as $$
 declare d text:=replace(pg_get_functiondef(p_fn::regprocedure),E'\r',''); n integer;
 begin
@@ -673,11 +673,11 @@ begin
 end $$;
 do $do$
 begin
-  perform private.patch_v303('private.rebuild_screening_target_cache_for_reports_v2030()',array[$p$  v_fy_start date;
+  perform private.patch_v306('private.rebuild_screening_target_cache_for_reports_v2030()',array[$p$  v_fy_start date;
 begin$p$,$p$  v_fy_start date;
   v_age_date date;
 begin$p$,
-    $p$  drop table if exists pg_temp.screening_target_wanted_v288;$p$,$p$  v_age_date:=private.screening_age_date_v303(v_fy_start);
+    $p$  drop table if exists pg_temp.screening_target_wanted_v288;$p$,$p$  v_age_date:=private.screening_age_date_v306(v_fy_start);
 
   drop table if exists pg_temp.screening_target_wanted_v288;$p$,
     $p$    (w.birth_date is not null and extract(year from age(v_fy_start,w.birth_date))::int>=35
@@ -691,8 +691,8 @@ begin$p$,
   from public.health_screening_target_worklist_v2026 w
   join public.health_persons p on p.source_pcucode=w.source_pcucode and p.source_pid=w.source_pid
   cross join lateral (select coalesce(w.birth_date<=(v_age_date-interval '35 years')::date,false) as old35,
-    private.known_before_fy_v303(p.has_dm,p.dm_before_fy,p.known_flags_fy,v_fy_start) as known_dm,
-    private.known_before_fy_v303(p.has_ht,p.ht_before_fy,p.known_flags_fy,v_fy_start) as known_ht) r;$p$,
+    private.known_before_fy_v306(p.has_dm,p.dm_before_fy,p.known_flags_fy,v_fy_start) as known_dm,
+    private.known_before_fy_v306(p.has_ht,p.ht_before_fy,p.known_flags_fy,v_fy_start) as known_ht) r;$p$,
     $p$    ht_target=s.ht_target
   from$p$,$p$    ht_target=s.ht_target, elderly9_target=s.elderly9_target
   from$p$,
@@ -706,7 +706,7 @@ $p$,
     $p$s.dm_target, s.ht_target,
     false, false,$p$,$p$s.dm_target, s.ht_target, s.elderly9_target,
     false, false,$p$],array[1,1,1,1,1,1,1,1]);
-  perform private.patch_v303('public.screening_plan_for_person_v2023(text,bigint,date)',array[$p$  v_fy_start date;
+  perform private.patch_v306('public.screening_plan_for_person_v2023(text,bigint,date)',array[$p$  v_fy_start date;
 $p$,$p$  v_fy_start date;
   v_age_date date;
   v_old35 boolean;
@@ -720,10 +720,10 @@ $p$,
 $p$,$p$$p$,
     $p$      else make_date(extract(year from v_day)::int-1,10,1) end);
 $p$,$p$      else make_date(extract(year from v_day)::int-1,10,1) end);
-  v_age_date:=private.screening_age_date_v303(v_fy_start);
+  v_age_date:=private.screening_age_date_v306(v_fy_start);
   v_old35:=p.birth_date<=(v_age_date-interval '35 years')::date;
-  v_known_dm:=private.known_before_fy_v303(p.has_dm,p.dm_before_fy,p.known_flags_fy,v_fy_start);
-  v_known_ht:=private.known_before_fy_v303(p.has_ht,p.ht_before_fy,p.known_flags_fy,v_fy_start);
+  v_known_dm:=private.known_before_fy_v306(p.has_dm,p.dm_before_fy,p.known_flags_fy,v_fy_start);
+  v_known_ht:=private.known_before_fy_v306(p.has_ht,p.ht_before_fy,p.known_flags_fy,v_fy_start);
   v_dm_target:=v_old35 and not v_known_dm;
   v_ht_target:=v_old35 and not v_known_ht;
   v_elderly9_target:=p.birth_date<=(v_age_date-interval '60 years')::date;
@@ -737,7 +737,7 @@ $p$,$p$    'ncd_required',v_ncd_required,
     'ncd_waiting_on',case when v_years<35 and (v_dm_target or v_ht_target) then (p.birth_date+interval '35 years')::date end,
     'elderly9_waiting_on',case when v_years<60 and v_elderly9_target then (p.birth_date+interval '60 years')::date end,
 $p$],array[1,1,1,1]);
-  perform private.patch_v303('public.health_worklist_assignment_json_v2054(text,text,text,text,text,text,bigint,integer,integer)',array[$p$            or not coalesce(c.elderly9_completed_current_fy,false)
+  perform private.patch_v306('public.health_worklist_assignment_json_v2054(text,text,text,text,text,text,bigint,integer,integer)',array[$p$            or not coalesce(c.elderly9_completed_current_fy,false)
 $p$,$p$            or (coalesce(c.elderly9_target,true) and not coalesce(c.elderly9_completed_current_fy,false))
 $p$,
     $p$          and not coalesce(c.elderly9_completed_current_fy, false)
@@ -748,7 +748,7 @@ $p$,
 $p$,$p$          or (coalesce(c.screening_route,'') not in ('ncd_35_59','elderly_60_plus')
               and not coalesce(c.ncd_target,false)
 $p$],array[2,2,2]);
-  perform private.patch_v303('public.health_worklist_assignment_json_v2033(text,text,text,text,text,text,bigint,integer,integer)',array[$p$            or not coalesce(c.elderly9_completed_current_fy,false)
+  perform private.patch_v306('public.health_worklist_assignment_json_v2033(text,text,text,text,text,text,bigint,integer,integer)',array[$p$            or not coalesce(c.elderly9_completed_current_fy,false)
 $p$,$p$            or (coalesce(c.elderly9_target,true) and not coalesce(c.elderly9_completed_current_fy,false))
 $p$,
     $p$          and not coalesce(c.elderly9_completed_current_fy, false)
@@ -764,14 +764,14 @@ $p$,$p$      c.dm_target,c.ht_target,c.elderly9_target,c.elderly9_status_current
 $p$,
     $p$(v_filter='due' and coalesce(w.age_years,0)>=35 and (not coalesce(w.has_dm,false) or not coalesce(w.has_ht,false)) and not coalesce(w.screened_current_fy,false))$p$,$p$(v_filter='due' and coalesce(c.ncd_target,false) and not coalesce(c.screened_current_fy,false))$p$,
     $p$(v_filter='targets' and coalesce(w.age_years,0)>=35 and (not coalesce(w.has_dm,false) or not coalesce(w.has_ht,false)))$p$,$p$(v_filter='targets' and coalesce(c.ncd_target,false))$p$],array[1,1,1,1,1,1]);
-  perform private.patch_v303('private.capture_daily_screening_kpis_v1()',array[$p$count(*) filter(where age_years>=60)::int$p$,$p$count(*) filter(where elderly9_target is true)::int$p$,
+  perform private.patch_v306('private.capture_daily_screening_kpis_v1()',array[$p$count(*) filter(where age_years>=60)::int$p$,$p$count(*) filter(where elderly9_target is true)::int$p$,
     $p$count(*) filter(where elderly9_completed_current_fy is true)::int$p$,$p$count(*) filter(where elderly9_target is true and elderly9_completed_current_fy is true)::int$p$,
     $p$count(*) filter(where elderly9_status_current_fy='in_progress')::int$p$,$p$count(*) filter(where elderly9_target is true and elderly9_status_current_fy='in_progress')::int$p$],array[1,1,1]);
-  perform private.patch_v303('public.health_parity_snapshot_v2120()',array[$p$'dm_target_expected',(select count(*) from public.health_persons p where p.active=true and p.service_population_eligible=true and p.birth_date is not null and extract(year from age(v_reference,p.birth_date))::int>=35 and not coalesce(p.has_dm,false))$p$,$p$'dm_target_expected',(select count(*) from public.health_persons p where p.active=true and p.service_population_eligible=true and p.birth_date<=(private.screening_age_date_v303(private.field_period_start_v200())-interval '35 years')::date and not private.known_before_fy_v303(p.has_dm,p.dm_before_fy,p.known_flags_fy,private.field_period_start_v200()))$p$,
-    $p$'ht_target_expected',(select count(*) from public.health_persons p where p.active=true and p.service_population_eligible=true and p.birth_date is not null and extract(year from age(v_reference,p.birth_date))::int>=35 and not coalesce(p.has_ht,false))$p$,$p$'ht_target_expected',(select count(*) from public.health_persons p where p.active=true and p.service_population_eligible=true and p.birth_date<=(private.screening_age_date_v303(private.field_period_start_v200())-interval '35 years')::date and not private.known_before_fy_v303(p.has_ht,p.ht_before_fy,p.known_flags_fy,private.field_period_start_v200()))$p$],array[1,1]);
-  perform private.patch_v303('private.queue_report_snapshot_if_changed_v2074()',array[$p$n.has_ht,n.has_dm,$p$,$p$n.has_ht,n.has_dm,n.dm_before_fy,n.ht_before_fy,n.known_flags_fy,$p$,
+  perform private.patch_v306('public.health_parity_snapshot_v2120()',array[$p$'dm_target_expected',(select count(*) from public.health_persons p where p.active=true and p.service_population_eligible=true and p.birth_date is not null and extract(year from age(v_reference,p.birth_date))::int>=35 and not coalesce(p.has_dm,false))$p$,$p$'dm_target_expected',(select count(*) from public.health_persons p where p.active=true and p.service_population_eligible=true and p.birth_date<=(private.screening_age_date_v306(private.field_period_start_v200())-interval '35 years')::date and not private.known_before_fy_v306(p.has_dm,p.dm_before_fy,p.known_flags_fy,private.field_period_start_v200()))$p$,
+    $p$'ht_target_expected',(select count(*) from public.health_persons p where p.active=true and p.service_population_eligible=true and p.birth_date is not null and extract(year from age(v_reference,p.birth_date))::int>=35 and not coalesce(p.has_ht,false))$p$,$p$'ht_target_expected',(select count(*) from public.health_persons p where p.active=true and p.service_population_eligible=true and p.birth_date<=(private.screening_age_date_v306(private.field_period_start_v200())-interval '35 years')::date and not private.known_before_fy_v306(p.has_ht,p.ht_before_fy,p.known_flags_fy,private.field_period_start_v200()))$p$],array[1,1]);
+  perform private.patch_v306('private.queue_report_snapshot_if_changed_v2074()',array[$p$n.has_ht,n.has_dm,$p$,$p$n.has_ht,n.has_dm,n.dm_before_fy,n.ht_before_fy,n.known_flags_fy,$p$,
     $p$o.has_ht,o.has_dm,$p$,$p$o.has_ht,o.has_dm,o.dm_before_fy,o.ht_before_fy,o.known_flags_fy,$p$],array[1,1]);
-  perform private.patch_v303('private.prb_results_v294(text,bigint)',array[$p$select distinct w.source_pcucode pcu,w.source_pid pid,w.task_type job from$p$,$p$select distinct w.source_pcucode pcu,w.source_pid pid,w.task_type job,w.dm_target,w.ht_target from$p$,
+  perform private.patch_v306('private.prb_results_v294(text,bigint)',array[$p$select distinct w.source_pcucode pcu,w.source_pid pid,w.task_type job from$p$,$p$select distinct w.source_pcucode pcu,w.source_pid pid,w.task_type job,w.dm_target,w.ht_target from$p$,
     $p$ncd as materialized (select t.pcu,t.pid,n.* from$p$,$p$ncd as materialized (select t.pcu,t.pid,t.dm_target,t.ht_target,n.* from$p$,
     $p$when bp like 'ความดันต่ำ%' then 'low' else 'unread' end,pcu,pid,d,bp from ncd
 $p$,$p$when bp like 'ความดันต่ำ%' then 'low' else 'unread' end,pcu,pid,d,bp from ncd where ht_target
@@ -786,9 +786,9 @@ $p$,$p$  union all select 'ncd','target_dm',case when o.pid is null then 'waitin
 $p$,
     $p$case when p.has_dm and p.has_ht then 'both' when p.has_dm then 'dm' else 'ht' end$p$,$p$case when k0.dm and k0.ht then 'both' when k0.dm then 'dm' else 'ht' end$p$,
     $p$h.hcode=p.hcode cross join clock
-    where p.active and p.service_population_eligible and (p.has_dm or p.has_ht) and p.birth_date is not null and extract(year from age(clock.d0::timestamp,p.birth_date::timestamp))>=35$p$,$p$h.hcode=p.hcode cross join lateral (select private.known_before_fy_v303(p.has_dm,p.dm_before_fy,p.known_flags_fy,private.field_period_start_v200()) dm,private.known_before_fy_v303(p.has_ht,p.ht_before_fy,p.known_flags_fy,private.field_period_start_v200()) ht) k0
-    where p.active and p.service_population_eligible and (k0.dm or k0.ht) and p.birth_date<=(private.screening_age_date_v303(private.field_period_start_v200())-interval '35 years')::date$p$],array[1,1,1,1,1,1,1]);
-  perform private.patch_v303('public.admin_screening_result_groups_v281(date,date)',array[$p$select w.source_pcucode pcu,w.source_pid pid,w.task_type job,
+    where p.active and p.service_population_eligible and (p.has_dm or p.has_ht) and p.birth_date is not null and extract(year from age(clock.d0::timestamp,p.birth_date::timestamp))>=35$p$,$p$h.hcode=p.hcode cross join lateral (select private.known_before_fy_v306(p.has_dm,p.dm_before_fy,p.known_flags_fy,private.field_period_start_v200()) dm,private.known_before_fy_v306(p.has_ht,p.ht_before_fy,p.known_flags_fy,private.field_period_start_v200()) ht) k0
+    where p.active and p.service_population_eligible and (k0.dm or k0.ht) and p.birth_date<=(private.screening_age_date_v306(private.field_period_start_v200())-interval '35 years')::date$p$],array[1,1,1,1,1,1,1]);
+  perform private.patch_v306('public.admin_screening_result_groups_v281(date,date)',array[$p$select w.source_pcucode pcu,w.source_pid pid,w.task_type job,
 $p$,$p$select w.source_pcucode pcu,w.source_pid pid,w.task_type job,w.dm_target,w.ht_target,
 $p$,
     $p$select t.k,n.bp_status bp,n.glucose_status glu
@@ -805,37 +805,37 @@ $p$,
    where p.active and p.service_population_eligible and (p.has_dm or p.has_ht)
      and p.birth_date is not null
      and extract(year from age(private.field_period_start_v200()::timestamp,p.birth_date::timestamp))>=35$p$,$p$h.hcode=p.hcode
-     cross join lateral (select private.known_before_fy_v303(p.has_dm,p.dm_before_fy,p.known_flags_fy,private.field_period_start_v200()) dm,private.known_before_fy_v303(p.has_ht,p.ht_before_fy,p.known_flags_fy,private.field_period_start_v200()) ht) k0
+     cross join lateral (select private.known_before_fy_v306(p.has_dm,p.dm_before_fy,p.known_flags_fy,private.field_period_start_v200()) dm,private.known_before_fy_v306(p.has_ht,p.ht_before_fy,p.known_flags_fy,private.field_period_start_v200()) ht) k0
    where p.active and p.service_population_eligible and (k0.dm or k0.ht)
-     and p.birth_date<=(private.screening_age_date_v303(private.field_period_start_v200())-interval '35 years')::date$p$],array[1,1,1,1,1,1]);
-  perform private.patch_v303('public.field_work_dashboard_v200(text)',array[$p$select task_type,max(task_label) task_label,count(*)::bigint target,$p$,$p$select task_type,max(task_label) task_label,count(*)::bigint target,
+     and p.birth_date<=(private.screening_age_date_v306(private.field_period_start_v200())-interval '35 years')::date$p$],array[1,1,1,1,1,1]);
+  perform private.patch_v306('public.field_work_dashboard_v200(text)',array[$p$select task_type,max(task_label) task_label,count(*)::bigint target,$p$,$p$select task_type,max(task_label) task_label,count(*)::bigint target,
         count(*) filter(where dm_target)::bigint dm_n,count(*) filter(where dm_target and status='complete')::bigint dm_done,
         count(*) filter(where ht_target)::bigint ht_n,count(*) filter(where ht_target and status='complete')::bigint ht_done,$p$,
     $p$'task_type',task_type,'task_label',task_label,'target',target,$p$,$p$'dm_target',case when task_type='ncd' then dm_n end,'dm_complete',case when task_type='ncd' then dm_done end,'ht_target',case when task_type='ncd' then ht_n end,'ht_complete',case when task_type='ncd' then ht_done end,
         'task_type',task_type,'task_label',task_label,'target',target,$p$],array[1,1]);
-  perform private.patch_v303('private.refresh_report_snapshots_v2031(text)',array[$p$select scope_type,scope_key,task_type,max(task_label) task_label,count(*)::bigint target,$p$,$p$select scope_type,scope_key,task_type,max(task_label) task_label,count(*)::bigint target,
+  perform private.patch_v306('private.refresh_report_snapshots_v2031(text)',array[$p$select scope_type,scope_key,task_type,max(task_label) task_label,count(*)::bigint target,$p$,$p$select scope_type,scope_key,task_type,max(task_label) task_label,count(*)::bigint target,
         count(*) filter(where dm_target)::bigint dm_n,count(*) filter(where dm_target and status='complete')::bigint dm_done,
         count(*) filter(where ht_target)::bigint ht_n,count(*) filter(where ht_target and status='complete')::bigint ht_done,$p$,
     $p$'task_type',task_type,'task_label',task_label,'target',target,$p$,$p$'dm_target',case when task_type='ncd' then dm_n end,'dm_complete',case when task_type='ncd' then dm_done end,'ht_target',case when task_type='ncd' then ht_n end,'ht_complete',case when task_type='ncd' then ht_done end,
         'task_type',task_type,'task_label',task_label,'target',target,$p$],array[1,1]);
-  perform private.patch_v303('public.field_work_list_v2033(text,text,text,bigint,text,text,bigint,integer,integer)',array[$p$      else w.task_label end,w.status,$p$,$p$      else w.task_label||private.waiting_age_text_v303(w.task_type,w.birth_date) end,w.status,$p$],array[1]);
-  perform private.patch_v303('public.field_work_list_v243(text,text,text,bigint,text,text,bigint,integer,integer)',array[$p$    w.task_type,w.field_label,w.field_status,$p$,$p$    w.task_type,w.field_label||private.waiting_age_text_v303(w.task_type,w.birth_date),w.field_status,$p$],array[1]);
-  perform private.patch_v303('private.prb_items_v294(text,bigint)',array[$p$h.id house_id,h.house_no,h.community,h.volunteer_pid
+  perform private.patch_v306('public.field_work_list_v2033(text,text,text,bigint,text,text,bigint,integer,integer)',array[$p$      else w.task_label end,w.status,$p$,$p$      else w.task_label||private.waiting_age_text_v306(w.task_type,w.birth_date) end,w.status,$p$],array[1]);
+  perform private.patch_v306('public.field_work_list_v243(text,text,text,bigint,text,text,bigint,integer,integer)',array[$p$    w.task_type,w.field_label,w.field_status,$p$,$p$    w.task_type,w.field_label||private.waiting_age_text_v306(w.task_type,w.birth_date),w.field_status,$p$],array[1]);
+  perform private.patch_v306('private.prb_items_v294(text,bigint)',array[$p$h.id house_id,h.house_no,h.community,h.volunteer_pid
     from public.field_work_items_v200 w join h$p$,$p$h.id house_id,h.house_no,h.community,h.volunteer_pid,w.birth_date
     from public.field_work_items_v200 w join h$p$,
     $p$else 'ยังไม่มีผลในรอบนี้' end,
-$p$,$p$else 'ยังไม่มีผลในรอบนี้' end||private.waiting_age_text_v303(x.task_type,x.birth_date),
+$p$,$p$else 'ยังไม่มีผลในรอบนี้' end||private.waiting_age_text_v306(x.task_type,x.birth_date),
 $p$,
     $p$c.status,w.house_id,w.house_no,w.community,w.volunteer_pid
       from private.child_field_items_v241$p$,$p$c.status,w.house_id,w.house_no,w.community,w.volunteer_pid,w.birth_date
       from private.child_field_items_v241$p$],array[1,1,1]);
-  perform private.patch_v303('public.admin_today_v227()',array[$p$c.ncd_target and coalesce(n.record_mode,'production')='production' and n.severity in ('risk','alert','urgent')$p$,$p$c.ncd_target and not coalesce(c.known_ncd,false) and coalesce(n.record_mode,'production')='production' and n.severity in ('risk','alert','urgent')$p$],array[1]);
-  perform private.patch_v303('public.admin_followup_report_v227(text,date,date,text,text,text,integer,boolean)',array[$p$c.ncd_target and coalesce(n.record_mode,'production')='production' and n.severity in ('risk','alert','urgent')$p$,$p$c.ncd_target and not coalesce(c.known_ncd,false) and coalesce(n.record_mode,'production')='production' and n.severity in ('risk','alert','urgent')$p$],array[1]);
-  perform private.patch_v303('public.telegram_summary_metrics_20261016(timestamptz)',array[$p$
+  perform private.patch_v306('public.admin_today_v227()',array[$p$c.ncd_target and coalesce(n.record_mode,'production')='production' and n.severity in ('risk','alert','urgent')$p$,$p$c.ncd_target and not coalesce(c.known_ncd,false) and coalesce(n.record_mode,'production')='production' and n.severity in ('risk','alert','urgent')$p$],array[1]);
+  perform private.patch_v306('public.admin_followup_report_v227(text,date,date,text,text,text,integer,boolean)',array[$p$c.ncd_target and coalesce(n.record_mode,'production')='production' and n.severity in ('risk','alert','urgent')$p$,$p$c.ncd_target and not coalesce(c.known_ncd,false) and coalesce(n.record_mode,'production')='production' and n.severity in ('risk','alert','urgent')$p$],array[1]);
+  perform private.patch_v306('public.telegram_summary_metrics_20261016(timestamptz)',array[$p$
  AND n.severity IN('risk','alert','urgent'))$p$,$p$
  AND NOT coalesce(c.known_ncd,false) AND n.severity IN('risk','alert','urgent'))$p$],array[1]);
-  perform private.patch_v303('private.telegram_summary_extra_v288(date,timestamptz,boolean)',array[$p$filter(where n.severity in('risk','alert','urgent')) first_abnormal$p$,$p$filter(where not c.known_ncd and n.severity in('risk','alert','urgent')) first_abnormal$p$],array[1]);
+  perform private.patch_v306('private.telegram_summary_extra_v288(date,timestamptz,boolean)',array[$p$filter(where n.severity in('risk','alert','urgent')) first_abnormal$p$,$p$filter(where not c.known_ncd and n.severity in('risk','alert','urgent')) first_abnormal$p$],array[1]);
 end $do$;
-drop function private.patch_v303(text,text[],integer[]);
+drop function private.patch_v306(text,text[],integer[]);
 
 commit;

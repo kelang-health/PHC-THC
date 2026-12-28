@@ -1,7 +1,7 @@
--- Undo of 20261228150000_hdc_target_rule_v303.sql: puts back the views and functions as they were on production
+-- Undo of 20261228150000_hdc_target_rule_v306.sql: puts back the views and functions as they were on production
 -- on 28 December 2026 (read from the live database, definitions only). Not a migration; run by hand if needed.
 -- The new columns stay (they hurt nothing); the last lines, in a comment, remove them too.
--- After it, refresh the reports once: select private.refresh_report_snapshots_v2031('rollback_v303');
+-- After it, refresh the reports once: select private.refresh_report_snapshots_v2031('rollback_v306');
 begin;
 set local lock_timeout='5s';
 set local check_function_bodies=off;
@@ -2256,9 +2256,9 @@ begin
 end;
 $function$;
 
-drop trigger if exists stamp_known_flags_v303 on public.health_persons;
+drop trigger if exists stamp_known_flags_v306 on public.health_persons;
 commit;
 -- Only when the columns are to go as well (the sync program must have stopped sending them first):
 -- alter table public.health_persons drop column dm_before_fy,drop column ht_before_fy,drop column known_flags_fy;
 -- alter table public.health_screening_target_cache_v2030 drop column elderly9_target;
--- drop function private.stamp_known_flags_v303(),private.waiting_age_text_v303(text,date);
+-- drop function private.stamp_known_flags_v306(),private.waiting_age_text_v306(text,date);

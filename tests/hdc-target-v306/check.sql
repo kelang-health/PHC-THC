@@ -69,7 +69,7 @@ begin
     if n is distinct from r.done then raise exception 'result groups of % hold %, done is %',r.item,n,r.done; end if;
   end loop;
   select coalesce(sum((x->>4)::int),0) into n from jsonb_array_elements(d->'rows') x where x->>1='ncd' and x->>2='known';
-  if n is distinct from (select count(*)::int from public.health_screening_target_cache_v2030 c join public.health_persons p using(source_pcucode,source_pid) where (c.has_dm and not c.dm_target or c.has_ht and not c.ht_target) and p.birth_date<=private.screening_age_date_v303(current_date)-interval '35 years') then raise exception 'known people %',n; end if;
+  if n is distinct from (select count(*)::int from public.health_screening_target_cache_v2030 c join public.health_persons p using(source_pcucode,source_pid) where (c.has_dm and not c.dm_target or c.has_ht and not c.ht_target) and p.birth_date<=private.screening_age_date_v306(current_date)-interval '35 years') then raise exception 'known people %',n; end if;
   -- the list of findings to follow up is as before: nobody who already has one of the diseases
   f:=public.admin_followup_report_v227('ncd',current_date-30,current_date);
   if (f->>'total')::int<>1 then raise exception 'follow-up list %',f->>'total'; end if;

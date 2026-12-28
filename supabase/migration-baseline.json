@@ -2082,15 +2082,15 @@
     },
     {
       "version": "20261228150000",
-      "name": "hdc_target_rule_v303",
-      "filename": "20261228150000_hdc_target_rule_v303.sql",
-      "sha256": "aef5aeb1e8c4fda3413094e90c2196fe646e7f31c7e06093f0245a4d399ae3a1"
+      "name": "hdc_target_rule_v306",
+      "filename": "20261228150000_hdc_target_rule_v306.sql",
+      "sha256": "19351a4401201d5b69eb507a253a54ed65769bc70b6bbacdaeec66534cff013d"
     },
     {
       "version": "20261228150100",
-      "name": "hdc_target_refresh_v303",
-      "filename": "20261228150100_hdc_target_refresh_v303.sql",
-      "sha256": "e0b0227e1ffc621902d7f2f5d0080d588f049f14983e9ccc1b296c093eb80823"
+      "name": "hdc_target_refresh_v306",
+      "filename": "20261228150100_hdc_target_refresh_v306.sql",
+      "sha256": "24b9b4c0c44a47f813d36218ac9a6c97fb049bdaf6a03f0f8487890ac0fcf5f9"
     }
   ]
 }
