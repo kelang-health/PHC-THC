@@ -1,3 +1,25 @@
+## Cloud v2.0.305 - 2026-12-28
+
+- Maps: the plain blue pin (a new point from GPS) keeps its picture when the map's style sheet arrives after the first pin. Leaflet then worked out a wrong address for the picture and kept it. The same could happen in earlier versions.
+- No count, right or database change.
+
+## Cloud v2.0.304 - 2026-12-28
+
+- Pin screen: when the map cannot be loaded it says so and offers "try again". GPS, adjust and save stay shut until the map is there, so no point is saved that nobody could look at. Before, the screen stayed on "loading house" with an empty map while save could still be pressed.
+- House map and community map: "try again" too.
+- A failed or hanging load (12 seconds) is no longer remembered. Before, every map stayed dead until the app was opened again, also after the network came back. Seven screens had their own copy of the loader; they share `map-library-v304.mjs` now.
+- The map library is served from our own site (`vendor/leaflet-1.9.4`, unchanged files, BSD-2 licence); unpkg is the second address.
+- Page tests draw the real map library, which also ends the two page errors in the phase 2 run.
+- No count, right or database change.
+
+## Cloud v2.0.303 - 2026-12-28
+
+- Home visit: "cannot be reached / lives elsewhere / moved registration" is offered to officers only, who are the only ones with its form. For volunteers and community leaders it closed the sheet and reported nothing.
+- "Not found today" is gone for every role. It was kept in the visit summary on that device only and told nobody. A person not met keeps the open work as before. An old mark left in an open visit is ignored and is not shown as saved.
+- The button under each name now says what it does: "report a death" for volunteers and community leaders, "moved / death" for officers.
+- Volunteer manual: the same, and the pin colours of the map in use.
+- No count, right or database change.
+
 ## Cloud v2.0.302 - 2026-12-28
 
 - House page: the words after each member's name count every kind of open work (diabetes and blood pressure, 9 domains, child growth and development, repeat measurements, follow-up and referral). They knew only diabetes and blood pressure before, so a person with other open work could read "no open work". The names now add up to the total below them.

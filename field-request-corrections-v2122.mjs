@@ -1,5 +1,6 @@
 import {getSharedSupabase,getSharedProfile,invalidateShared} from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 import {gpsPermissionState,showGpsPermissionHelp} from './smart-gps-v2136.mjs?v=2.0.138-gps-permission&p=2178';
+import { loadMapLibrary as leaflet } from './map-library-v304.mjs?v=2.0.305';
 // Pending field-house corrections only. All authorization is rechecked by Supabase RPC.
 const $=(s,r=document)=>r.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -15,14 +16,6 @@ function css(){
   const el=document.createElement('style');el.id='field-correction-css';
   el.textContent='.fc22{border:1px solid #bcd8cc;background:#f4faf7;border-radius:18px;padding:15px;margin:16px 0;display:grid;gap:12px}.fc22 h3{margin:0}.fc22 article{border:1px solid #d1e2d9;border-radius:13px;background:#fff;padding:12px;display:grid;gap:8px}.fc22 button,.fc22-dialog button{min-height:54px;border-radius:12px;border:2px solid #a5c6b9;background:#fff;color:#15594b;font:inherit;font-weight:800;padding:9px 13px;cursor:pointer}.fc22 button:disabled,.fc22-dialog button:disabled{opacity:.5}.fc22-dialog{border:0;border-radius:20px;max-height:92dvh;width:min(650px,96vw);padding:18px;background:#fff;overflow:auto;color:#173c34}.fc22-dialog::backdrop{background:#15372f99}.fc22-dialog form,.fc22-dialog label{display:grid;gap:9px}.fc22-dialog form{gap:14px}.fc22-dialog input{width:100%;min-height:50px;box-sizing:border-box;padding:10px;border:2px solid #bad2c7;border-radius:12px;font:inherit}.fc22-dialog .fc22-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}.fc22-dialog .fc22-save{background:#087563;color:#fff}.fc22-dialog .fc22-status{background:#f1f8f4;border-radius:12px;padding:12px}.fc22-dialog .fc22-map{height:260px;border-radius:12px;background:#e8f1ec}.fc22-dialog .fc22-coords{display:grid;grid-template-columns:1fr 1fr;gap:8px}.fc22-dialog [hidden]{display:none!important}@media(max-width:550px){.fc22-dialog{width:100vw;max-height:100dvh;min-height:100dvh;box-sizing:border-box;border-radius:0}.fc22-dialog .fc22-actions{grid-template-columns:1fr}}';
   document.head.appendChild(el);
-}
-async function leaflet(){
-  if(window.L)return window.L;
-  if(!$('#fc22-leaflet-css')){const link=document.createElement('link');link.id='fc22-leaflet-css';link.rel='stylesheet';link.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';document.head.appendChild(link);}
-  if(!window.__FC22_LEAFLET__)window.__FC22_LEAFLET__=new Promise((resolve,reject)=>{
-    const script=document.createElement('script');script.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';script.onload=()=>resolve(window.L);script.onerror=()=>reject(Error('โหลดแผนที่ไม่สำเร็จ'));document.head.appendChild(script);
-  });
-  return window.__FC22_LEAFLET__;
 }
 function errorText(err){
   const code=String(err?.message||err||'');

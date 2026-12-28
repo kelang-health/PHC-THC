@@ -1,13 +1,14 @@
 import { readMapReference } from './map-reference-cache-v2188.mjs?v=2.0.188';
 import { getSharedSupabase, getSharedProfile, bindPortalActivation, sharedCall, invalidateShared } from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=2.0.302';
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=2.0.305';
 import { captureSmartGps, gpsPointReady, smartGpsProgressText, smartGpsFinalText, gpsPermissionState, showGpsPermissionHelp } from './smart-gps-v2136.mjs?v=2.0.138-gps-permission&p=2178';
+import { loadMapLibrary as ensureLeaflet } from './map-library-v304.mjs?v=2.0.305';
 const VERSION='2.0.138';
 const DEFAULT_CENTER=[18.2696,99.5071];
 const HOUSEHOLD_CACHE_MS_V2039=300000;
 const HOUSE_SECONDARY_CACHE_MS_V2055=60000;
 const HOUSE_PENDING_IDLE_MS_V2055=1400;
-let supabase=null,panel=null,profile=null,houses=[],pendingHouses=[],selected=null,map=null,markers=null,draftMarker=null,draft=null,boundary=null,leafletPromise=null,observer=null,modal=null,modalMap=null,modalMarker=null,modalBoundary=null,modalPoint=null,modalLocationCheck=null,modalMode='add',modalHouse=null,enhancePromise=null,secondaryTimer=null,pendingLoaded=false;
+let supabase=null,panel=null,profile=null,houses=[],pendingHouses=[],selected=null,map=null,markers=null,draftMarker=null,draft=null,boundary=null,observer=null,modal=null,modalMap=null,modalMarker=null,modalBoundary=null,modalPoint=null,modalLocationCheck=null,modalMode='add',modalHouse=null,enhancePromise=null,secondaryTimer=null,pendingLoaded=false;
 const $=(s,r=document)=>r.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const hasCoord=h=>Number.isFinite(Number(h?.latitude))&&Number.isFinite(Number(h?.longitude));
@@ -24,7 +25,6 @@ s.textContent+=`.myh-refresh-compact{min-height:44px;min-width:44px;padding:6px 
 s.textContent+=`.myh-completion-archived{padding:5px 9px;border-color:transparent;background:transparent;gap:0}.myh-archive-trigger{width:100%;min-height:44px;border:1px solid #d5e4de;border-radius:12px;background:#f7faf8;color:#315e53;text-align:left;font:inherit;font-size:.91rem;font-weight:750;padding:8px 11px;display:flex;justify-content:space-between;align-items:center;gap:6px;cursor:pointer}.myh-completion-archived [data-myh-completion-content]:not([hidden]){display:grid;gap:9px;margin-top:8px}.myh-completion-archived [data-myh-completion-content][hidden]{display:none!important}`;
 document.head.appendChild(s);}
 
-async function ensureLeaflet(){if(window.L)return window.L;if(leafletPromise)return leafletPromise;leafletPromise=new Promise((resolve,reject)=>{if(!document.querySelector('link[data-phc-leaflet]')){const l=document.createElement('link');l.rel='stylesheet';l.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';l.dataset.phcLeaflet='1';document.head.appendChild(l);}let sc=document.querySelector('script[data-phc-leaflet]');if(sc){if(window.L)return resolve(window.L);sc.addEventListener('load',()=>resolve(window.L),{once:true});sc.addEventListener('error',reject,{once:true});return;}sc=document.createElement('script');sc.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';sc.async=true;sc.dataset.phcLeaflet='1';sc.onload=()=>resolve(window.L);sc.onerror=()=>reject(new Error('ไม่สามารถโหลดแผนที่ได้'));document.head.appendChild(sc);});return leafletPromise;}
 function addLayers(target,L){const road=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:20,attribution:'&copy; OpenStreetMap'}).addTo(target);const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{x}/{y}.png',{maxZoom:20,attribution:'Tiles &copy; Esri'});const labels=L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:20});L.control.layers({'แผนที่ถนน':road,'ภาพถ่ายดาวเทียม':L.layerGroup([sat,labels])},null,{collapsed:true}).addTo(target);}
 function setMsg(text,type='info'){const e=$('[data-myh-msg]',panel);if(e){e.textContent=text||'';e.className=`myh-msg ${type}`;}}
 function status(h){if(!hasCoord(h))return'ยังไม่มีพิกัด';if(h.review_required)return'มีพิกัด แต่ควรตรวจสอบ';if(String(h.coordinate_status||'').startsWith('resolved_'))return'ยืนยันพิกัดจากพื้นที่แล้ว';return'มีพิกัด';}
