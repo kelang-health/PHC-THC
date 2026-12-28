@@ -1,3 +1,12 @@
+## Cloud v2.0.304 - 2026-12-28
+
+- Pin screen: when the map cannot be loaded it says so and offers "try again". GPS, adjust and save stay shut until the map is there, so no point is saved that nobody could look at. Before, the screen stayed on "loading house" with an empty map while save could still be pressed.
+- House map and community map: "try again" too.
+- A failed or hanging load (12 seconds) is no longer remembered. Before, every map stayed dead until the app was opened again, also after the network came back. Seven screens had their own copy of the loader; they share `map-library-v304.mjs` now.
+- The map library is served from our own site (`vendor/leaflet-1.9.4`, unchanged files, BSD-2 licence); unpkg is the second address.
+- Page tests draw the real map library, which also ends the two page errors in the phase 2 run.
+- No count, right or database change.
+
 ## Cloud v2.0.303 - 2026-12-28
 
 - Home visit: "cannot be reached / lives elsewhere / moved registration" is offered to officers only, who are the only ones with its form. For volunteers and community leaders it closed the sheet and reported nothing.

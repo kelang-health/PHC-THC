@@ -1,9 +1,10 @@
 import { getSharedSupabase, getSharedProfile, sharedCall, invalidateShared, bindPortalActivation, isPortalViewActive } from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
+import { loadMapLibrary as ensureLeaflet } from './map-library-v304.mjs?v=2.0.304';
 const VERSION='2.0.139';
 const COMMUNITY_STABLE_CACHE_MS_V2039=120000;
 const USER_STAFF_STABLE_CACHE_MS_V2055=300000;
 const canManageResidence = () => profile?.role === 'admin';
-let supabase=null,profile=null,communityRows=[],scopeMode='own',scopeCommunity='',activeCommunity='',panelObserver=null,houseRows=[],houseFilter='all',houseSearch='',houseLimit=80,detailMap=null,houseMapOverlayV2068=null,leafletPromise=null,residenceFeatureReady=true;
+let supabase=null,profile=null,communityRows=[],scopeMode='own',scopeCommunity='',activeCommunity='',panelObserver=null,houseRows=[],houseFilter='all',houseSearch='',houseLimit=80,detailMap=null,houseMapOverlayV2068=null,residenceFeatureReady=true;
 const $=(s,r=document)=>r.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=v=>Number(v||0).toLocaleString('th-TH');
@@ -29,14 +30,13 @@ function injectStyle(){
   .hq68-map-view{position:fixed;inset:0;z-index:5700;background:#fff;display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-width:0}
   .hq68-map-view[hidden]{display:none!important}.hq68-map-head{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px;background:#f4faf7}
   .hq68-map-head strong{font-size:1.15rem}.hq68-map-head small{display:block;color:#526d64}.hq68-map-back{min-height:48px;padding:8px 13px;border:1px solid #bdd8cd;border-radius:12px;background:#fff;color:#185a4d;font:inherit;font-weight:850}
-  .hq68-map-canvas{min-height:0;width:100%;background:#e7f1eb}.hq68-map-footer{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:12px 12px max(12px,env(safe-area-inset-bottom));background:#fff}
+  .hq68-map-canvas{min-height:0;width:100%;background:#e7f1eb}.hq68-map-fail{height:100%;display:grid;align-content:center;justify-items:center;gap:8px;padding:20px;text-align:center;color:#294b44;font-size:1.1rem}.hq68-map-fail p{margin:0}.hq68-map-fail button{padding:8px 28px}.hq68-map-footer{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:12px 12px max(12px,env(safe-area-inset-bottom));background:#fff}
   .hq68-map-footer .hq68-map-action{min-width:0;font-size:.95rem;min-height:52px}.hq68-map-footer .secondary{background:#e8f6f1;color:#155c4f}.hq68-map-footer p{grid-column:1/-1;font-size:.84rem;color:#536c64;margin:0}
   .hq68-map-footer .hq68-map-action[hidden]{display:none!important}
   `;document.head.appendChild(s);
 }
 
 async function loadProfile(){return getSharedProfile(supabase);}
-async function ensureLeaflet(){if(window.L)return window.L;if(leafletPromise)return leafletPromise;leafletPromise=new Promise((resolve,reject)=>{if(!document.querySelector('link[data-phc-leaflet]')){const l=document.createElement('link');l.rel='stylesheet';l.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';l.dataset.phcLeaflet='1';document.head.appendChild(l);}let sc=document.querySelector('script[data-phc-leaflet]');if(sc){if(window.L)return resolve(window.L);sc.addEventListener('load',()=>resolve(window.L),{once:true});sc.addEventListener('error',reject,{once:true});return;}sc=document.createElement('script');sc.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';sc.async=true;sc.dataset.phcLeaflet='1';sc.onload=()=>resolve(window.L);sc.onerror=reject;document.head.appendChild(sc);});return leafletPromise;}
 
 function closeWorkspace(){const w=$('#community-workspace');if(w){w.hidden=true;w.innerHTML='';}}
 function scopeTitle(){if(scopeMode==='all')return`ทุกชุมชนในหมู่ ${communityRows[0]?.moo||'—'} · ดูภาพรวมเชิงพื้นที่`;const c=scopeCommunity||profile.community;const own=String(c||'').trim()===String(profile.community||'').trim();return own?`${c} · พื้นที่ที่รับผิดชอบ`:`${c} · ดูเชิงพื้นที่แบบอ่านอย่างเดียว`;}
@@ -126,7 +126,11 @@ async function openHouseMapV2068(h,row,healthAccess){
       pin.bindPopup(`<strong>บ้าน ${esc(h.house_no||'')}</strong><br>หมู่ ${esc(h.moo||'—')} · ${esc(h.community||'—')}`);
       pin.on('click',()=>pin.openPopup());}
     requestAnimationFrame(()=>{if(detailMap&&overlay.isConnected)detailMap.invalidateSize();});
-  }catch{if(overlay.isConnected)overlay.querySelector('[data-hq68-canvas]').textContent='โหลดแผนที่ไม่สำเร็จ กรุณาลองเปิดใหม่';}
+  }catch{
+    if(!overlay.isConnected)return;
+    const box=overlay.querySelector('[data-hq68-canvas]');box.innerHTML='<div class="hq68-map-fail" role="alert"><strong>โหลดแผนที่ไม่ได้</strong><p>ตรวจสัญญาณเน็ต แล้วกดลองใหม่</p><button type="button" class="hq68-map-action" data-hq68-retry>ลองใหม่</button></div>';
+    box.querySelector('[data-hq68-retry]').onclick=()=>openHouseMapV2068(h,row,healthAccess);
+  }
 }
 
 async function renderDetailMap(h){const box=$('[data-hq-map]');if(!box)return;const lat=Number(h.latitude),lng=Number(h.longitude);if(!Number.isFinite(lat)||!Number.isFinite(lng)){box.outerHTML='<div class="hq31-map-empty">บ้านนี้ยังไม่มีพิกัด</div>';return;}const L=await ensureLeaflet(),point=L.latLng(lat,lng),bounds=L.latLngBounds([18.18,99.41],[18.36,99.60]);detailMap=L.map(box,{zoomControl:true,minZoom:13,maxBounds:bounds,maxBoundsViscosity:1,zoomAnimation:false}).setView(point,18,{animate:false});const road=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:20,attribution:'&copy; OpenStreetMap'}).addTo(detailMap);const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:20,attribution:'Tiles &copy; Esri'});L.control.layers({'ถนน':road,'ดาวเทียม':sat},null,{collapsed:true}).addTo(detailMap);const marker=L.marker(point,{icon:detailHousePinIcon(L),keyboard:false,riseOnHover:true,zIndexOffset:1000}).addTo(detailMap).bindTooltip(`บ้าน ${esc(h.house_no||'')}`,{direction:'top',offset:[0,-10],className:'hq31-detail-tooltip'});const recenter=()=>{if(!detailMap)return;try{detailMap.invalidateSize({pan:false});detailMap.setView(point,18,{animate:false});marker.setLatLng(point);}catch{}};detailMap.whenReady(()=>requestAnimationFrame(()=>requestAnimationFrame(recenter)));setTimeout(recenter,120);setTimeout(recenter,360);}

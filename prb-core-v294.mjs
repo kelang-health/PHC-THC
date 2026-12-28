@@ -1,7 +1,7 @@
 // Shared pieces of the v294 screens: who is signed in, which houses are being looked at, and one way to ask the server.
-import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from './config.js?v=2.0.303';
+import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from './config.js?v=2.0.304';
 import {getSharedSupabase,getSharedProfile,sharedCall,invalidateShared} from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
-import {FLAGS} from './prb-flags-v294.mjs?v=2.0.303';
+import {FLAGS} from './prb-flags-v294.mjs?v=2.0.304';
 export {FLAGS,sharedCall,invalidateShared};
 export const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const num=v=>Number(v||0).toLocaleString('th-TH');
