@@ -1,7 +1,7 @@
 // Dust (PM2.5) card at the top of the overview. The phone reads public data directly, so nothing goes through Supabase.
 // Ground station of the Pollution Control Department in ต.พระบาท first. When it is missing or old, the backups are asked together:
 // the GISTDA estimate, then the Open-Meteo (CAMS) model. Only the fixed point of the sub-district is sent, never the user's place.
-import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from './config.js?v=2.0.302';
+import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from './config.js?v=2.0.303';
 import {getSharedSupabase} from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 
 export const AIR4THAI='https://air4thai.pcd.go.th/forweb/getAQI_JSON.php?stationID=37t';

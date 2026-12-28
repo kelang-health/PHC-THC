@@ -1,3 +1,11 @@
+## Cloud v2.0.303 - 2026-12-28
+
+- Home visit: "cannot be reached / lives elsewhere / moved registration" is offered to officers only, who are the only ones with its form. For volunteers and community leaders it closed the sheet and reported nothing.
+- "Not found today" is gone for every role. It was kept in the visit summary on that device only and told nobody. A person not met keeps the open work as before. An old mark left in an open visit is ignored and is not shown as saved.
+- The button under each name now says what it does: "report a death" for volunteers and community leaders, "moved / death" for officers.
+- Volunteer manual: the same, and the pin colours of the map in use.
+- No count, right or database change.
+
 ## Cloud v2.0.302 - 2026-12-28
 
 - House page: the words after each member's name count every kind of open work (diabetes and blood pressure, 9 domains, child growth and development, repeat measurements, follow-up and referral). They knew only diabetes and blood pressure before, so a person with other open work could read "no open work". The names now add up to the total below them.
