@@ -1,3 +1,12 @@
+## Cloud v2.0.301 - 2026-12-28
+
+- Houses menu: tapping a house opens its page with the members first, then the visit button and the add-member box, then the map with buttons for the pin and directions. It used to open the GPS pin screen.
+- The same page opened from search, the community menu or a task card has the new order too. Totals, timeline and notes are at the end.
+- A house without a point is no longer described as having one.
+- A house assigned a moment ago is looked up again before it is refused, and a failed look-up now says so.
+- The add-member box waits for its part when a house is opened right after the app starts.
+- No database change.
+
 ## Cloud v2.0.300 - 2026-12-27
 
 - Overview groups and the lists of homebound, bedridden and disabled people: 3D pictures in the style of the task cards take the place of the plain symbols (`people-icons-3d.webp`, one file for all eleven). The pictures are decorative; the words still carry the meaning. No count, button, right or database change.
