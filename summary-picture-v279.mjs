@@ -38,7 +38,7 @@ const UNREAD=['unread','นอกช่วงกราฟอ้างอิง',
 export const RESULTS={
  ncd:[{item:'bp',title:'ความดันโลหิต',icon:3,groups:SCREEN},
   {item:'dm',title:'น้ำตาลในเลือด',icon:'drop',groups:SCREEN.map(g=>g[0]==='risk'?['risk','เสี่ยง หรือควรตรวจซ้ำ',WATCH]:g)},
-  {item:'known',title:'ป่วยอยู่แล้ว (มีในทะเบียนโรค)',icon:2,note:'อายุ 35 ปีขึ้นไป ดูแลตามนัด ไม่นับรวมในยอดคัดกรอง',groups:[['ht','ความดันสูงอย่างเดียว',KNOWN],['dm','เบาหวานอย่างเดียว',KNOWN],['both','เบาหวานและความดันสูง',KNOWN]]}],
+  {item:'known',title:'ป่วยอยู่แล้ว (มีในทะเบียนโรค)',icon:2,note:'ป่วยก่อนเริ่มปีงบ ดูแลตามนัด ไม่นับเป้าของโรคที่เป็นอยู่แล้ว',groups:[['ht','ความดันสูงอย่างเดียว',KNOWN],['dm','เบาหวานอย่างเดียว',KNOWN],['both','เบาหวานและความดันสูง',KNOWN]]}],
  growth:[{item:'overall',title:'สรุปการเจริญเติบโต',icon:7,groups:[['good_growth','สูงดีสมส่วน',GOOD],['monitor','ควรเฝ้าระวัง',WATCH],['needs_followup','ควรติดตามโภชนาการ',BAD],['reference_unavailable','อ่านผลได้ไม่ครบ',GREY,1],['unread','ยังไม่มีผล',GREY,1]]},
   {item:'weight_for_height',title:'น้ำหนักเทียบส่วนสูง',icon:6,groups:[['ผอม','ผอม',BAD],['ค่อนข้างผอม','ค่อนข้างผอม',WATCH],['สมส่วน','สมส่วน',GOOD],['ท้วม','ท้วม',WATCH],['เริ่มอ้วน','เริ่มอ้วน',BAD],['อ้วน','อ้วน',BAD],UNREAD]},
   {item:'height_for_age',title:'ส่วนสูงตามอายุ',icon:7,groups:[['เตี้ย','เตี้ย',BAD],['ค่อนข้างเตี้ย','ค่อนข้างเตี้ย',WATCH],['ส่วนสูงตามเกณฑ์','ตามเกณฑ์',GOOD],['ค่อนข้างสูง','ค่อนข้างสูง',GOOD],['สูง','สูง',GOOD],UNREAD]},

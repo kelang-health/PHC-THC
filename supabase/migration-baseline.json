@@ -1,8 +1,8 @@
 {
   "schema": 2,
   "hash_mode": "sha256_lf_normalized",
-  "latest_version": "20261227074751",
-  "migration_count": 346,
+  "latest_version": "20261228150100",
+  "migration_count": 348,
   "migrations": [
     {
       "version": "20260908121831",
@@ -2079,6 +2079,18 @@
       "name": "prb_results_v294",
       "filename": "20261227074751_prb_results_v294.sql",
       "sha256": "e33e10945ebcda3b857033cd13f0c270b3ee5130d3fa037e47500636ad44804d"
+    },
+    {
+      "version": "20261228150000",
+      "name": "hdc_target_rule_v303",
+      "filename": "20261228150000_hdc_target_rule_v303.sql",
+      "sha256": "aef5aeb1e8c4fda3413094e90c2196fe646e7f31c7e06093f0245a4d399ae3a1"
+    },
+    {
+      "version": "20261228150100",
+      "name": "hdc_target_refresh_v303",
+      "filename": "20261228150100_hdc_target_refresh_v303.sql",
+      "sha256": "e0b0227e1ffc621902d7f2f5d0080d588f049f14983e9ccc1b296c093eb80823"
     }
   ]
 }

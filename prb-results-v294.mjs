@@ -5,7 +5,7 @@ import {DOMAINS,JOBS,OVERVIEW,RESULTS} from './summary-picture-v279.mjs?v=2.0.30
 import {openHouse} from './prb-today-v294.mjs?v=2.0.302';
 import {openPersonHistory} from './prb-person-v294.mjs?v=2.0.302';
 const PAGE=30,GREY='#9aa6ba',NAMES=Object.fromEntries(DOMAINS.map(d=>[d[0],d[1]]));
-const NOTE={child_development:'นับเด็กที่ครบช่วงวัยประเมินในไตรมาสนี้',elderly9:'1 คนพบได้มากกว่า 1 ด้าน',growth:'ผลครั้งล่าสุดของแต่ละคน',ncd:'ผลครั้งล่าสุดของแต่ละคน ไม่ใช่การวินิจฉัยโรค'};
+const NOTE={child_development:'นับเด็กที่ครบช่วงวัยประเมินในไตรมาสนี้',elderly9:'1 คนพบได้มากกว่า 1 ด้าน',growth:'ผลครั้งล่าสุดของแต่ละคน',ncd:'นับอายุ ณ 1 ม.ค. ของปีงบ ผลครั้งล่าสุดของแต่ละคน ไม่ใช่การวินิจฉัยโรค'};
 // Words the volunteers asked for. "refer" is only what the system already marked urgent; no level is made here.
 const GOOD=RESULTS.elderly9[0].groups[0][2],BAD=RESULTS.elderly9[0].groups[1][2],WATCH=RESULTS.growth[0].groups[1][2];
 const NINE=[['clear','ปกติทั้ง 9 ด้าน',GOOD],['found','เสี่ยง ให้เฝ้าระวัง',WATCH],['refer','ส่งต่อเจ้าหน้าที่ (เร่งด่วน)',BAD],['partial','ยังตรวจไม่ครบ',GREY,1]];
@@ -21,6 +21,8 @@ export async function open(first='',where=''){
  let d=null;
  const count=(job,item,g)=>d.rows.reduce((n,r)=>n+(r[0]===job&&r[1]===item&&(g==null||r[2]===g)?Number(r[3]):0),0);
  const done=job=>`มีผลแล้ว ${num(count(job,'progress','screened'))} จาก ${num(count(job,'progress'))} คน`;
+ // Diabetes and blood pressure each have their own target; the other cards share the target of the work.
+ const own=item=>{const k={bp:'target_ht',dm:'target_dm'}[item],of=k?count('ncd',k):0;return of?el('p',{class:'prb-count',data:{own:item},text:`ตรวจแล้ว ${num(count('ncd',k,'screened'))} จาก ${num(of)} คน`}):null;};
  async function run(){
   fill(s.body,say('wait','กำลังรวมผลคัดกรอง…'));
   try{d=await sharedCall(keyFor(p,at,'results'),()=>rpc('prb_results_v294',args),60000);if(s.open){jobs();if(first&&RESULTS[first]){groups(first);first='';}}}catch(e){if(s.open)fill(s.body,say('bad',troubleText(e),run));}
@@ -43,7 +45,7 @@ export async function open(first='',where=''){
    const kinds=job==='elderly9'?NINE:old;
    const all=count(job,item),named=new Set(kinds.map(x=>x[0])),other=[...new Set(d.rows.filter(r=>r[0]===job&&r[1]===item&&!named.has(r[2])).map(r=>r[2]))];
    const rows=[...kinds.filter(x=>!x[3]||count(job,item,x[0])),...other.map(x=>[x,'ผลอื่น: '+x,GREY])];
-   return el('section',{class:'prb-card',data:{item}},el('h3',{text:title}),note?el('p',{class:'prb-note',text:note}):null,all?null:el('p',{text:item==='known'?'ไม่มีในทะเบียน':'ยังไม่มีผลในรอบนี้ (ไม่ได้แปลว่าปกติ)'}),...(all?rows.filter(([k])=>count(job,item,k)).map(([k,label,color])=>line(job,item,k,label,color,count(job,item,k),pct(count(job,item,k),all),title+' · '+label)):[]),all?none('ไม่พบในรอบนี้',rows.filter(([k])=>!count(job,item,k)).map(x=>x[1])):null);
+   return el('section',{class:'prb-card',data:{item}},el('h3',{text:title}),note?el('p',{class:'prb-note',text:note}):null,own(item),all?null:el('p',{text:item==='known'?'ไม่มีในทะเบียน':'ยังไม่มีผลในรอบนี้ (ไม่ได้แปลว่าปกติ)'}),...(all?rows.filter(([k])=>count(job,item,k)).map(([k,label,color])=>line(job,item,k,label,color,count(job,item,k),pct(count(job,item,k),all),title+' · '+label)):[]),all?none('ไม่พบในรอบนี้',rows.filter(([k])=>!count(job,item,k)).map(x=>x[1])):null);
   });
   if(job==='elderly9')cards.push(el('section',{class:'prb-card',data:{item:'domains'}},el('h3',{text:'แยกรายด้าน (จำนวนคน)'}),el('p',{class:'prb-note',text:'กดตัวเลขเพื่อดูว่าเป็นใคร'}),...DOMAINS.filter(x=>count(job,x[0])).map(([c,label])=>three(c,label)),none('ยังไม่มีคนตรวจ',DOMAINS.filter(x=>!count(job,x[0])).map(x=>x[1])),el('p',{class:'prb-note',text:'เสี่ยง = เฝ้าระวังเมื่อไปเยี่ยม อสม. ไม่ต้องปิดเรื่องเอง · ส่งต่อ = ระบบตั้งเป็นเร่งด่วน ให้แจ้งเจ้าหน้าที่ทันที'})));
   add(g.body,el('p',{class:'prb-count',text:target?done(job):'ไม่มีกลุ่มเป้าหมายในรอบนี้'}),wait?line(job,'progress','waiting','ยังไม่คัดกรอง',GREY,wait,'','ยังไม่คัดกรอง'):null,...cards);

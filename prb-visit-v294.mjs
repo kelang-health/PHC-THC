@@ -9,6 +9,8 @@ const store={get(k){try{return JSON.parse(sessionStorage.getItem(k)||'null');}ca
 const idOf=m=>m.source_pcucode+':'+m.source_pid;
 // Which form fits an age is decided by the existing screening plan; here it is only described.
 const about=m=>{const a=Number(m.age_years);return m.service_target_active===false?'ไม่นับในงานเชิงรุก':!Number.isFinite(a)?'ไม่มีอายุในระบบ':a<6?'เด็ก 0–5 ปี: น้ำหนัก ส่วนสูง พัฒนาการ':a>=60?'ผู้สูงอายุ: เบาหวาน ความดัน และ 9 ด้าน':a>=35?'อายุ 35 ปีขึ้นไป: เบาหวาน ความดัน':'ไม่มีแบบคัดกรองประจำของช่วงวัยนี้';};
+// 35 with neither disease and still not in the target: the birthday came after 1 January.
+const late=m=>m.service_target_active!==false&&Number(m.age_years)===35&&m.ncd_target===false&&!m.known_ncd;
 const known=m=>m.service_target_active!==false&&m.ncd_target&&!m.screened_current_fy?[{key:'ncd:'+idOf(m),kind:'screen',label:'คัดกรองเบาหวาน ความดัน',reason:'ยังไม่มีผลในรอบนี้',buckets:['unscreened'],...m}]:[];
 
 // Who moved the pin, how, and how far. The distance is for reading only; it blocks nothing.
@@ -44,7 +46,7 @@ document.addEventListener('phc:house-detail-rendered',async e=>{
  function label(m){
   const card=[...people.querySelectorAll('[data-hq-member]')].find(e=>e.dataset.hqMember===idOf(m)),words=card?.querySelector('[data-hq-work]'),list=card?.querySelector('[data-hq-work-list]');if(!words)return;
   const mine=of(m),watch=all(m).some(isWatch),urgent=mine.some(t=>t.buckets?.includes('urgent')),off=m.service_target_active===false;
-  words.textContent=mine.length?`${urgent?'เร่งด่วน · ':''}ค้าง ${num(mine.length)} งาน`:off?'ไม่นับงานเชิงรุก':watch?'เฝ้าระวัง':m.known_ncd?'ไม่ค้าง · มีโรคเดิม':'ไม่มีงานค้าง';
+  words.textContent=mine.length?`${urgent?'เร่งด่วน · ':''}ค้าง ${num(mine.length)} งาน`:off?'ไม่นับงานเชิงรุก':watch?'เฝ้าระวัง':m.known_ncd?'ไม่ค้าง · มีโรคเดิม':late(m)?'ไม่ค้าง · นับเป้าปีหน้า':'ไม่มีงานค้าง';
   words.closest('.hq31-member-status').dataset.work=urgent?'urgent':mine.length?'open':watch&&!off?'watch':'none';
   list.hidden=!mine.length;fill(list,el('b',{text:'งานที่ค้าง'}),el('ul',{},...mine.map(t=>el('li',{text:t.label+(t.due_on?' · '+dueText(t.due_on):'')}))));
  }

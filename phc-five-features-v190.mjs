@@ -405,7 +405,7 @@ function normalizeScreeningSeedV2023(seed,pcucode,pid,personName=''){
     dspm_target_months:seed.dspm_target_months??seed.screening_dspm_target_months??null,
     plan_date:planDate,plan_source:'worklist_precomputed',record_mode:preGoLiveV208()?'test':'production',
     session_id:seed.session_id||null,ncd_screening_id:seed.ncd_screening_id||null,
-    has_dm:hasDm,has_ht:hasHt,dm_target:dmTarget,ht_target:htTarget,ncd_required:ncdRequired,
+    has_dm:hasDm,has_ht:hasHt,dm_target:dmTarget,ht_target:htTarget,ncd_required:ncdRequired,elderly9_target:seed.elderly9_target??null,
     dm_screened_current_fy:seed.dm_screened_current_fy===true,
     ht_screened_current_fy:seed.ht_screened_current_fy===true,
     ncd_status:['ncd_35_59','elderly_60_plus'].includes(route)?(ncdRequired?(ncdComplete?'complete':'required'):'not_required'):'not_required',
@@ -417,6 +417,9 @@ function normalizeScreeningSeedV2023(seed,pcucode,pid,personName=''){
     completed_domains:Array.isArray(seed.completed_domains)?seed.completed_domains:[]
   };
 }
+// The target counts age on 1 January of the fiscal year. Only a disease the person does not have can be missing for age.
+const ncdNextYear=s=>Number(s?.age_years)===35&&(!s.dm_target&&!s.has_dm||!s.ht_target&&!s.has_ht);
+const birthdayNote=(years,on)=>`${on?`รอครบ ${years} ปี วันที่ ${fmt(on)}`:`จะครบ ${years} ปี ภายใน 1 ม.ค.`} · อยู่ในเป้าปีนี้ ตรวจได้เมื่อครบอายุ`;
 function ncdRequirementTextV2117(s){
   if(!s?.dm_target&&!s?.ht_target)return 'มีโรคเดิม DM + HT แล้ว · ไม่อยู่ในเป้าหมายคัดกรอง DM/HT ซ้ำ';
   if(s?.dm_target&&s?.ht_target)return 'ต้องคัดกรอง DM + HT';
@@ -508,15 +511,26 @@ async function renderScreenRouteV276(body,s,personName,flow){
     await childSteps(root,s,flow);
   }
   else if(s.route==='school_6_14'){root.innerHTML=growthHtml();bindGrowth(root,s)}
-  else if(s.route==='youth_15_34'){await renderYouthRouteV206(root,s,personName)}
+  else if(s.route==='youth_15_34'){
+    await renderYouthRouteV206(root,s,personName);
+    // Without an extra round, "not a target" would contradict the line about the birthday.
+    if((s.dm_target||s.ht_target)&&!root.querySelector('section'))root.replaceChildren();
+    if(s.dm_target||s.ht_target)root.insertAdjacentHTML('afterbegin',`<div class="phc190-note" data-waiting>เบาหวาน ความดัน: ${esc(birthdayNote(35,s.ncd_waiting_on))}</div>`);
+  }
   else if(s.route==='ncd_35_59'){
     const noTarget=s.ncd_status==='not_required'||(!s.dm_target&&!s.ht_target);
-    root.innerHTML=noTarget
+    root.innerHTML=noTarget&&ncdNextYear(s)
+      ? `<div class="phc190-step" data-next-year><h3>NCD Screening</h3><p>🟢 ครบ 35 ปีหลัง 1 ม.ค. · นับเป้าปีหน้า</p><div class="phc190-note">ปีนี้ไม่ค้างงาน ตรวจและบันทึกได้ แต่ยังไม่นับเป้าปีนี้</div><button class="phc190-secondary" data-open-ncd>ตรวจเบาหวาน ความดัน</button></div>`
+      : noTarget
       ? `<div class="phc190-step"><h3>NCD Screening</h3><p>🟢 ${esc(ncdRequirementTextV2117(s))}</p><div class="phc190-note">ยังดูแลเยี่ยมบ้านได้ตามปกติ</div></div>`
       : `<div class="phc190-step"><h3>NCD Screening</h3>${s.ncd_status==='complete'?await ncdDoneHtml(s)+repeatNcdHtml:`<p>🟡 ${esc(ncdRequirementTextV2117(s))}</p>`}${s.ncd_status==='complete'?'':`<button class="phc190-primary" data-open-ncd>${esc(ncdActionLabelV2117(s))}</button>`}</div>`;
     root.querySelector('[data-open-ncd]')?.addEventListener('click',()=>openExistingNcd(personName,s.source_pcucode,s.source_pid));
     bindRepeatNcd(root,s,personName);
-  }else{await renderElderlyRoute(root,s,personName)}
+    if(s.elderly9_target===true)root.insertAdjacentHTML('beforeend',`<div class="phc190-note" data-waiting>ผู้สูงอายุ 9 ด้าน: ${esc(birthdayNote(60,s.elderly9_waiting_on))}</div>`);
+  }else{
+    await renderElderlyRoute(root,s,personName);
+    if(s.elderly9_target===false)root.insertAdjacentHTML('afterbegin','<div class="phc190-note" data-next-year>9 ด้าน: ครบ 60 ปีหลัง 1 ม.ค. นับเป้าปีหน้า · ประเมินได้ แต่ยังไม่นับเป้าปีนี้</div>');
+  }
 }
 
 function setMentalAnswerV206(card,value){card.dataset.value=String(value);card.querySelectorAll('[data-mental-answer]').forEach(b=>{const active=b.dataset.mentalAnswer===String(value);b.classList.toggle('active',active);b.classList.toggle('normal',active&&String(value)==='false');b.classList.toggle('observation',active&&String(value)==='true')})}
