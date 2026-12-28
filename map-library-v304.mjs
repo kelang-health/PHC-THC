@@ -21,7 +21,9 @@ export function loadMapLibrary(){
   };
   timer=setTimeout(fail,WAIT_MS);
   script.src=PLACES[place]+'.js';script.async=true;script.onerror=fail;
-  script.onload=()=>{if(!window.L?.map)return fail();clearTimeout(timer);resolve(window.L);};
+  script.onload=()=>{if(!window.L?.map)return fail();clearTimeout(timer);
+   // Left alone, Leaflet reads this from its style sheet, and gets it wrong for good when the sheet comes later than the first pin.
+   window.L.Icon.Default.imagePath=new URL('images/',script.src).href;resolve(window.L);};
   document.head.append(script);
  }).finally(()=>{pending=null;});
 }

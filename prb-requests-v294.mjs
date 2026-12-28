@@ -1,6 +1,6 @@
 // Requests a person has sent: houses and members, with the officer's reason when sent back. The same record is corrected; no copy is made.
-import {FLAGS,add,dayText,el,esc,fill,invalidateShared,keyFor,me,nav,num,openSheet,rpc,say,scopeOf,sharedCall,troubleText} from './prb-core-v294.mjs?v=2.0.304';
-import {openHouse} from './prb-today-v294.mjs?v=2.0.304';
+import {FLAGS,add,dayText,el,esc,fill,invalidateShared,keyFor,me,nav,num,openSheet,rpc,say,scopeOf,sharedCall,troubleText} from './prb-core-v294.mjs?v=2.0.305';
+import {openHouse} from './prb-today-v294.mjs?v=2.0.305';
 const HOUSE={pending_jhcis_create:'รอเจ้าหน้าที่ตรวจ',pending_jhcis_update:'รอเจ้าหน้าที่ตรวจ',review_required:'รอเจ้าหน้าที่ตรวจ',needs_correction:'ส่งกลับให้แก้ไข'},
  MEMBER={pending:'รอเจ้าหน้าที่ตรวจ',needs_correction:'ส่งกลับให้แก้ไข',verified:'ตรวจแล้ว รอเชื่อมทะเบียน',rejected:'ไม่รับคำขอ'},
  REVIEW={waiting:'รอเจ้าหน้าที่ตรวจ',checking:'เจ้าหน้าที่กำลังตรวจ',returned:'ส่งกลับ ขอข้อมูลเพิ่ม',resolved:'ปิดเรื่องแล้ว'};

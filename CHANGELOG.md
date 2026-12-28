@@ -1,3 +1,8 @@
+## Cloud v2.0.305 - 2026-12-28
+
+- Maps: the plain blue pin (a new point from GPS) keeps its picture when the map's style sheet arrives after the first pin. Leaflet then worked out a wrong address for the picture and kept it. The same could happen in earlier versions.
+- No count, right or database change.
+
 ## Cloud v2.0.304 - 2026-12-28
 
 - Pin screen: when the map cannot be loaded it says so and offers "try again". GPS, adjust and save stay shut until the map is there, so no point is saved that nobody could look at. Before, the screen stayed on "loading house" with an empty map while save could still be pressed.
