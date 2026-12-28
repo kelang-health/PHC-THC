@@ -1,3 +1,10 @@
+## Cloud v2.0.302 - 2026-12-28
+
+- House page: the words after each member's name count every kind of open work (diabetes and blood pressure, 9 domains, child growth and development, repeat measurements, follow-up and referral). They knew only diabetes and blood pressure before, so a person with other open work could read "no open work". The names now add up to the total below them.
+- Opening a member names the open work and its due date. The words are asked for again after a save; work waiting to be sent stays open.
+- When the list cannot be read the words say that other work is not known, not that there is none.
+- No count, rule, right or database change.
+
 ## Cloud v2.0.301 - 2026-12-28
 
 - Houses menu: tapping a house opens its page with the members first, then the visit button and the add-member box, then the map with buttons for the pin and directions. It used to open the GPS pin screen.

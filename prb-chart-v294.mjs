@@ -1,5 +1,5 @@
 // Small line chart: real dates on the axis, one unit per chart, a different mark for each line, tap to read a value.
-import {dayText,el,num} from './prb-core-v294.mjs?v=2.0.301';
+import {dayText,el,num} from './prb-core-v294.mjs?v=2.0.302';
 const NS='http://www.w3.org/2000/svg',COLORS=['#257de0','#c4501a','#6a4ce2','#00806a'],DASH=['','7 5','2 5','10 4 2 4'];
 const S=(t,a={},text)=>{const e=document.createElementNS(NS,t);for(const [k,v] of Object.entries(a))e.setAttribute(k,v);if(text!=null)e.textContent=text;return e;};
 const mark=(i,x,y,c)=>[()=>S('circle',{cx:x,cy:y,r:5}),()=>S('rect',{x:x-4.5,y:y-4.5,width:9,height:9}),()=>S('path',{d:`M${x} ${y-6}L${x+6} ${y+5}H${x-6}Z`}),()=>S('path',{d:`M${x} ${y-6}L${x+6} ${y}L${x} ${y+6}L${x-6} ${y}Z`})][i%4]();

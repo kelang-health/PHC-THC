@@ -1,7 +1,7 @@
-import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from './config.js?v=2.0.301';
+import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from './config.js?v=2.0.302';
 import {getSharedSupabase,getSharedProfile,sharedCall,invalidateShared,isPortalViewActive,bindPortalActivation} from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
-import {openWaitingRequests} from './member-waiting-v2261.mjs?v=2.0.301';
-import {queuePanel} from './field-queue-v227.mjs?v=2.0.301';
+import {openWaitingRequests} from './member-waiting-v2261.mjs?v=2.0.302';
+import {queuePanel} from './field-queue-v227.mjs?v=2.0.302';
 // Aggregate sizes only. Never retain URLs, query strings, names or payloads.
 const traffic=Object.create(null);
 if(typeof PerformanceObserver!=='undefined'){
