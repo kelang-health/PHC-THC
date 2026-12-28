@@ -26,11 +26,12 @@ document.addEventListener('phc:house-detail-rendered',async e=>{
  const key=`prb294:visit:${p.user_id}:${houseId}`,house=data.house||{},members=data.members||[];
  let tasks=null,failed='';
  const all=m=>tasks?tasks.filter(t=>t.source_pcucode===m.source_pcucode&&Number(t.source_pid)===Number(m.source_pid)):known(m),of=m=>all(m).filter(t=>!isWatch(t));
- visit={key,houseId,members,house,data:store.get(key),draw};draw();
- if(FLAGS.serverReady)try{tasks=(await loadHouseTasks(p,houseId)).rows||[];}catch(err){failed=troubleText(err);}
- draw();
+ visit={key,houseId,members,house,data:store.get(key),draw,load};draw();await load();
+ // After a save the numbers are asked for again. If that fails the older, higher ones stay.
+ async function load(fresh){if(FLAGS.serverReady)try{tasks=(await loadHouseTasks(p,houseId,fresh)).rows||[];failed='';}catch(err){if(!tasks)failed=troubleText(err);}draw();}
  function draw(){
   if(!root.isConnected||!people?.isConnected)return;const v=visit?.key===key?visit.data:null,left=members.reduce((n,m)=>n+of(m).length,0);
+  if(tasks)members.forEach(label);
   // The names stay first. Only while a visit is running does its list go above them.
   const at=v?people?.parentElement:people;if(at&&box.parentElement!==at)v?people.before(box):people.append(box);
   fill(box,
@@ -38,6 +39,14 @@ document.addEventListener('phc:house-detail-rendered',async e=>{
    failed?el('p',{class:'prb-note warn',text:'งานค้างรายคน: '+failed}):null,
    !v?el('button',{type:'button',class:'prb-start',onclick(){visit.data={at:new Date().toISOString(),done:{}};store.set(key,visit.data);draw();box.scrollIntoView({block:'start'});}},el('span',{text:'เริ่มเยี่ยมบ้าน'}),el('small',{text:'ทำทีละคน ระบบสรุปให้ก่อนออก'}))
     :el('div',{class:'prb-list'},el('p',{class:'prb-count',text:`กำลังเยี่ยม · เริ่ม ${timeText(v.at)}`}),...members.map(m=>person(m,v)),el('button',{type:'button',class:'prb-btn main wide',text:'สรุปและจบการเยี่ยม',onclick:()=>summary(v)})));
+ }
+ // The words after a name count every kind of open work, by the same list as the total below the names.
+ function label(m){
+  const card=[...people.querySelectorAll('[data-hq-member]')].find(e=>e.dataset.hqMember===idOf(m)),words=card?.querySelector('[data-hq-work]'),list=card?.querySelector('[data-hq-work-list]');if(!words)return;
+  const mine=of(m),watch=all(m).some(isWatch),urgent=mine.some(t=>t.buckets?.includes('urgent')),off=m.service_target_active===false;
+  words.textContent=mine.length?`${urgent?'เร่งด่วน · ':''}ค้าง ${num(mine.length)} งาน`:off?'ไม่นับงานเชิงรุก':watch?'เฝ้าระวัง':m.known_ncd?'ไม่ค้าง · มีโรคเดิม':'ไม่มีงานค้าง';
+  words.closest('.hq31-member-status').dataset.work=urgent?'urgent':mine.length?'open':watch&&!off?'watch':'none';
+  list.hidden=!mine.length;fill(list,el('b',{text:'งานที่ค้าง'}),el('ul',{},...mine.map(t=>el('li',{text:t.label+(t.due_on?' · '+dueText(t.due_on):'')}))));
  }
  function person(m,v){
   const state=v.done[idOf(m)],mine=of(m),watch=all(m).filter(isWatch);
@@ -68,7 +77,7 @@ document.addEventListener('phc:house-detail-rendered',async e=>{
  }
 });
 // The queue tells what really happened to the form that was opened for the person in "now".
-document.addEventListener('prb:save-state',e=>{if(!visit?.data||!now||!['saved','queued'].includes(e.detail.state))return;visit.data.done[now]={state:e.detail.state,label:e.detail.label};store.set(visit.key,visit.data);visit.draw();});
+document.addEventListener('prb:save-state',e=>{if(e.detail.state==='saved')visit?.load(true);if(!visit?.data||!now||!['saved','queued'].includes(e.detail.state))return;visit.data.done[now]={state:e.detail.state,label:e.detail.label};store.set(visit.key,visit.data);visit.draw();});
 // Some forms open on another page. This button leads back to the house until the visit is finished.
 const bar=document.getElementById('prb-bar');let back=null;
 function showBack(){

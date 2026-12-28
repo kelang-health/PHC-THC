@@ -58,6 +58,6 @@ export async function loadBucket(p,at,bucket,offset=0){
  }
  return {rows:rows.slice(offset,offset+PAGE),total:rows.length,counts:count(rows)};
 }
-export const loadHouseTasks=(p,house)=>FLAGS.serverReady?ask(p,{scope:'house',pid:house},'prb_house_tasks_v294',{p_house_id:house},15000):Promise.resolve(null);
+export const loadHouseTasks=(p,house,fresh)=>FLAGS.serverReady?fresh?rpc('prb_house_tasks_v294',{p_house_id:house}):ask(p,{scope:'house',pid:house},'prb_house_tasks_v294',{p_house_id:house},15000):Promise.resolve(null);
 export const countText=c=>`${num(c.tasks)} งาน · ${num(c.people)} คน · ${num(c.houses)} หลัง${c.tasks>c.people?' (บางคนมีหลายงาน นับคนครั้งเดียว)':''}`;
 export {count as countRows};
