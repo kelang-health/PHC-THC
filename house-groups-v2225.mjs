@@ -62,9 +62,18 @@ async function load(force=false){const before=epoch,current=await getSharedProfi
 async function loadOwnTotal(ticket){try{const r=await sharedCall(`house-groups:${profile.user_id}:own`,()=>client.rpc('assignment_summary_fast_v2058',{p_scope:'self',p_owner_pid:null}),60000);if(ticket!==epoch||r?.error)return;ownTotal=Number(r?.data?.assigned_houses)||0;renderList();}catch{}}
 function close(){if(!overlay)return;const focus=overlay.returnFocus;document.body.style.overflow=overlay.previousOverflow;overlay.remove();overlay=null;document.removeEventListener('keydown',escapeDialog);if(focus?.isConnected)focus.focus();}
 function escapeDialog(e){if(e.key==='Escape')close();else if(e.key==='Tab'&&overlay){const buttons=[...overlay.querySelectorAll('button:not(:disabled)')],first=buttons[0],last=buttons.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}}}
-async function openHouse(row,button){if(!row)return;
+// The people in the house come first; the map and the pin are on that same page. Right after the app opens the page
+// may not be listening yet, so ask for a moment, and if it never answers go to the pin screen as before.
+let opening=0;
+function openMembers(houseId){
+ const turn=++opening,until=Date.now()+4000,ask=()=>{if(turn!==opening)return;
+  const detail={houseId,handled:false};document.dispatchEvent(new CustomEvent('phc:open-house-detail',{detail}));if(detail.handled)return;
+  if(Date.now()<until)setTimeout(ask,100);else document.dispatchEvent(new CustomEvent('phc:open-field-house',{detail:{houseId}}));};
+ ask();
+}
+async function openHouse(row,button){if(!row)return;opening++;
  if(row.house_group==='review'){if(row.review)document.dispatchEvent(new CustomEvent('phc:open-house-registration-review',{detail:{houseId:row.id}}));else document.dispatchEvent(new CustomEvent('phc:open-house-detail',{detail:{houseId:row.id}}));return;}
- if(row.house_group==='care'){document.dispatchEvent(new CustomEvent('phc:open-field-house',{detail:{houseId:row.id}}));return;}
+ if(row.house_group==='care'){openMembers(row.id);return;}
  await openNotice(row,button);
 }
 async function openNotice(row,button){close();const o=document.createElement('div');overlay=o;o.returnFocus=button;o.previousOverflow=document.body.style.overflow;document.body.style.overflow='hidden';o.className='hg25-overlay';o.innerHTML='<section class="hg25-dialog" role="dialog" aria-modal="true" aria-labelledby="hg25-title"><button type="button" class="hg25-close" data-hg-close>ปิด</button><h2 id="hg25-title">รายละเอียดบ้าน</h2><div data-hg-notice role="status">กำลังโหลดข้อมูลทะเบียน…</div></section>';document.body.append(o);o.querySelector('[data-hg-close]').onclick=close;o.onclick=e=>{if(e.target===o)close();};document.addEventListener('keydown',escapeDialog);o.querySelector('[data-hg-close]').focus();
@@ -89,7 +98,7 @@ export async function initHouseGroupsV2225(url,key){if(started)return;started=tr
   // Supabase repeats SIGNED_IN for the same user when the app regains focus; keep the loaded cards then.
   if(event==='INITIAL_SESSION'){authUser=user;return;}
   if(event==='SIGNED_IN'&&user&&user===authUser)return;
-  if(['SIGNED_OUT','SIGNED_IN','USER_UPDATED'].includes(event)){authUser=user;epoch++;close();rows=[];ownTotal=0;profile=null;group='care';term='';limit=PAGE;root?.remove();root=null;document.querySelector('[data-portal-panel="houses"]')?.classList.remove('house-groups-ready');invalidateShared('house-groups:');}});
+  if(['SIGNED_OUT','SIGNED_IN','USER_UPDATED'].includes(event)){authUser=user;epoch++;opening++;close();rows=[];ownTotal=0;profile=null;group='care';term='';limit=PAGE;root?.remove();root=null;document.querySelector('[data-portal-panel="houses"]')?.classList.remove('house-groups-ready');invalidateShared('house-groups:');}});
  bindPortalActivation('houses',()=>load());
  document.addEventListener('phc:house-registration-corrected',()=>load(true));
  document.addEventListener('phc:house-requests-updated',()=>load(true));

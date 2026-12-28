@@ -21,22 +21,22 @@ function pinHistory(id){
 document.addEventListener('phc:house-detail-rendered',async e=>{
  if(!FLAGS.phase2)return;const {root,data,houseId}=e.detail,p=await me();
  if(!p||!data?.health_access||!root.isConnected||root.querySelector('[data-prb-visit]'))return;
- const box=el('section',{class:'prb-visit',data:{prbVisit:'1'}});root.querySelector('.hq31-modal-head')?.insertAdjacentElement('afterend',box);
+ const box=el('section',{class:'prb-visit',data:{prbVisit:'1'}});const people=root.querySelector('.hq31-members')?.closest('section'),place=root.querySelector('[data-hq-place]');
+ if(FLAGS.serverReady&&data.house?.latitude!=null&&data.house?.longitude!=null)place?.append(pinHistory(houseId));
  const key=`prb294:visit:${p.user_id}:${houseId}`,house=data.house||{},members=data.members||[];
  let tasks=null,failed='';
  const all=m=>tasks?tasks.filter(t=>t.source_pcucode===m.source_pcucode&&Number(t.source_pid)===Number(m.source_pid)):known(m),of=m=>all(m).filter(t=>!isWatch(t));
  visit={key,houseId,members,house,data:store.get(key),draw};draw();
  if(FLAGS.serverReady)try{tasks=(await loadHouseTasks(p,houseId)).rows||[];}catch(err){failed=troubleText(err);}
- if(box.isConnected)draw();
+ draw();
  function draw(){
-  if(!box.isConnected)return;const v=visit?.key===key?visit.data:null,left=members.reduce((n,m)=>n+of(m).length,0);
-  const has=Number.isFinite(parseFloat(house.latitude))&&Number.isFinite(parseFloat(house.longitude)),checked=has&&house.review_required!==true;
+  if(!root.isConnected||!people?.isConnected)return;const v=visit?.key===key?visit.data:null,left=members.reduce((n,m)=>n+of(m).length,0);
+  // The names stay first. Only while a visit is running does its list go above them.
+  const at=v?people?.parentElement:people;if(at&&box.parentElement!==at)v?people.before(box):people.append(box);
   fill(box,
-   el('div',{class:'prb-visit-top'},el('p',{},el('b',{text:has?(checked?'✓ มีพิกัดบ้าน':'⌖ มีพิกัด แต่ต้องตรวจ'):'⌖ ยังไม่มีพิกัด'}),el('br'),tasks?`งานค้าง ${num(left)} งาน · ${num(new Set(tasks.filter(t=>!isWatch(t)).map(idOf)).size)} คน`:`งานที่ทราบ ${num(left)} งาน (เฉพาะเบาหวาน ความดัน) งานอื่นเห็นเมื่อเปิดรายคน`),
-    has?el('a',{class:'prb-btn',href:`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(house.latitude+','+house.longitude)}`,target:'_blank',rel:'noopener noreferrer',text:'นำทางไปบ้านนี้'}):null),
-   FLAGS.serverReady&&has?pinHistory(houseId):null,
+   el('p',{},tasks?`งานค้าง ${num(left)} งาน · ${num(new Set(tasks.filter(t=>!isWatch(t)).map(idOf)).size)} คน`:`งานที่ทราบ ${num(left)} งาน (เฉพาะเบาหวาน ความดัน) งานอื่นเห็นเมื่อเปิดรายคน`),
    failed?el('p',{class:'prb-note warn',text:'งานค้างรายคน: '+failed}):null,
-   !v?el('button',{type:'button',class:'prb-start',onclick(){visit.data={at:new Date().toISOString(),done:{}};store.set(key,visit.data);draw();}},el('span',{text:'เริ่มเยี่ยมบ้าน'}),el('small',{text:'ทำทีละคน ระบบสรุปให้ก่อนออก'}))
+   !v?el('button',{type:'button',class:'prb-start',onclick(){visit.data={at:new Date().toISOString(),done:{}};store.set(key,visit.data);draw();box.scrollIntoView({block:'start'});}},el('span',{text:'เริ่มเยี่ยมบ้าน'}),el('small',{text:'ทำทีละคน ระบบสรุปให้ก่อนออก'}))
     :el('div',{class:'prb-list'},el('p',{class:'prb-count',text:`กำลังเยี่ยม · เริ่ม ${timeText(v.at)}`}),...members.map(m=>person(m,v)),el('button',{type:'button',class:'prb-btn main wide',text:'สรุปและจบการเยี่ยม',onclick:()=>summary(v)})));
  }
  function person(m,v){

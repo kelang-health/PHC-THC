@@ -58,7 +58,7 @@ const css=fs.readFileSync(path.join(__dirname,'..','style.css'),'utf8');
   assert.equal(await page.locator('[data-myh-pending]').isVisible(),false);
   await page.click('[data-hg-more]');assert.equal(await page.locator('[data-hg-list] [data-hg-open]').count(),35);
   assert.equal(await page.locator('[data-hg-more]').isVisible(),false);
-  await page.click('[data-hg-open="c0"]');assert.equal((await page.evaluate(()=>test.events.at(-1))).name,'phc:open-field-house');
+  await page.click('[data-hg-open="c0"]');assert.equal((await page.evaluate(()=>test.events.at(-1))).name,'phc:open-house-detail');
   await page.click('[data-group="review"]');assert.equal(await page.locator('[data-hg-list] [data-hg-open]').count(),1);assert.equal(await page.locator('[data-myh-pending]').isVisible(),true);
   await page.click('[data-hg-open="r"]');assert.equal((await page.evaluate(()=>test.events.at(-1))).name,'phc:open-house-registration-review');
   await page.click('[data-group="empty"]');assert.equal(await page.locator('[data-myh-pending]').isVisible(),false);
