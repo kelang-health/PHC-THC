@@ -1,8 +1,8 @@
 // One person's measurements over time: a graph to see the direction, a table to read the numbers.
 // No limit lines are drawn: what counts as high is decided by the forms and officers, not by this graph.
-import {add,client,dayText,el,fill,num,openSheet,rpc,say,troubleText} from './prb-core-v294.mjs?v=2.0.305';
-import {domainText} from './prb-work-v294.mjs?v=2.0.305';
-import {lineChart} from './prb-chart-v294.mjs?v=2.0.305';
+import {add,client,dayText,el,fill,num,openSheet,rpc,say,troubleText} from './prb-core-v294.mjs?v=2.0.306';
+import {domainText} from './prb-work-v294.mjs?v=2.0.306';
+import {lineChart} from './prb-chart-v294.mjs?v=2.0.306';
 const n=v=>v==null||v===''||!Number.isFinite(Number(v))?null:Number(v);
 async function read(m){
  const c=await client(),who={p_source_pcucode:m.source_pcucode,p_source_pid:Number(m.source_pid)};
@@ -29,7 +29,7 @@ export async function openPersonHistory(m,{over=false}={}){
    add('น้ำหนักเด็ก','กก.',[{name:'น้ำหนัก',points:at('weight_kg')}],d.growth.map(r=>[dayText(r.screened_at),num(r.age_months),num(r.weight_kg),num(r.height_cm),r.interpretation_label||'ยังไม่แปลผล']).reverse(),['วันที่','อายุ เดือน','น้ำหนัก กก.','ส่วนสูง ซม.','ผลตามเกณฑ์เดิม']);
    add('ส่วนสูงเด็ก','ซม.',[{name:'ส่วนสูง',points:at('height_cm')}],[],[]);}
   if(Number(m.age_years)>=60)out.push(el('section',{class:'prb-card'},el('h3',{text:'ผู้สูงอายุ 9 ด้าน'}),d.nine.length?table(['วันที่','ด้าน','ผล'],d.nine.map(r=>[dayText(r.assessed_at),domainText(r.domain_code),r.status==='observation'?'! พบประเด็นต้องติดตาม':'✓ ไม่พบประเด็น'])):el('p',{class:'prb-note',text:'ยังไม่มีผลในระบบ'})));
-  fill(s.body,d.part?el('p',{class:'prb-note warn',text:'บางส่วนโหลดไม่สำเร็จ ประวัติที่เห็นอาจไม่ครบ'}):'',...out,el('button',{type:'button',class:'prb-btn main wide',text:'ไปหน้าวัดซ้ำและติดตาม',onclick:async()=>{const t=await import('./prb-today-v294.mjs?v=2.0.305');s.close();document.querySelector('[data-hq-overlay]:not([hidden]) [data-hq-close]')?.click();t.openBucket('repeat');}}));
+  fill(s.body,d.part?el('p',{class:'prb-note warn',text:'บางส่วนโหลดไม่สำเร็จ ประวัติที่เห็นอาจไม่ครบ'}):'',...out,el('button',{type:'button',class:'prb-btn main wide',text:'ไปหน้าวัดซ้ำและติดตาม',onclick:async()=>{const t=await import('./prb-today-v294.mjs?v=2.0.306');s.close();document.querySelector('[data-hq-overlay]:not([hidden]) [data-hq-close]')?.click();t.openBucket('repeat');}}));
  }catch(e){if(s.open)fill(s.body,say('bad',troubleText(e),()=>{s.close();openPersonHistory(m,{over});}));}
 }
 export const table=(heads,rows)=>el('div',{class:'prb-table',tabindex:'0'},el('table',{},el('thead',{},el('tr',{},...heads.map(h=>el('th',{scope:'col',text:h})))),el('tbody',{},...rows.map(r=>el('tr',{},...r.map((c,i)=>i?el('td',{text:c}):el('th',{scope:'row',text:c})))))));

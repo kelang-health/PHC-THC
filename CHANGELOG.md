@@ -1,3 +1,12 @@
+## Cloud v2.0.306 - 2026-12-29
+
+- Screening targets count age on 1 January of the fiscal year, the way HDC does, with JHCIS as the only source of the people: diabetes and blood pressure from 35, the 9 domains from 60. The target no longer grows with birthdays during the year.
+- Diabetes and blood pressure each have their own target. Somebody who already has one of them is still in the target of the other, so the NCD number on the pages went from 3,955 to 5,403 people on the day of the change; 5,103 of them were already screened. The number now agrees with the list of work.
+- People who reach the age after 1 January are shown as counted next year and can still be examined; people whose birthday is still to come show the date.
+- Progress page and results page say how many for each disease. Lists of findings to follow up hold the same people as before.
+- Ready for two new fields from the sync program (first diagnosis before 1 October). Until they are sent, known patients are left out as before.
+- Database: migrations `20261229020924` and `20261229020953`, additive; undo in `supabase/proposed/hdc-target-v306-rollback.sql`. No person or result was changed.
+
 ## Cloud v2.0.305 - 2026-12-28
 
 - Maps: the plain blue pin (a new point from GPS) keeps its picture when the map's style sheet arrives after the first pin. Leaflet then worked out a wrong address for the picture and kept it. The same could happen in earlier versions.

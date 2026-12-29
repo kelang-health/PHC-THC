@@ -6,7 +6,6 @@
 -- the two flags, everyone with the disease counts as known before the year, as before this change.
 -- To count age on another day, change private.screening_age_date_v306 only.
 -- Undo: supabase/proposed/hdc-target-v306-rollback.sql. After this file, refresh the plan and the reports once.
-begin;
 set local lock_timeout='5s';
 set local statement_timeout='120s';
 set local check_function_bodies=off;
@@ -837,5 +836,3 @@ $p$,
   perform private.patch_v306('private.telegram_summary_extra_v288(date,timestamptz,boolean)',array[$p$filter(where n.severity in('risk','alert','urgent')) first_abnormal$p$,$p$filter(where not c.known_ncd and n.severity in('risk','alert','urgent')) first_abnormal$p$],array[1]);
 end $do$;
 drop function private.patch_v306(text,text[],integer[]);
-
-commit;

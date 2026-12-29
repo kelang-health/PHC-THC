@@ -1,4 +1,4 @@
--- Undo of 20261228150000_hdc_target_rule_v306.sql: puts back the views and functions as they were on production
+-- Undo of 20261229020924_hdc_target_rule_v306.sql: puts back the views and functions as they were on production
 -- on 28 December 2026 (read from the live database, definitions only). Not a migration; run by hand if needed.
 -- The new columns stay (they hurt nothing); the last lines, in a comment, remove them too.
 -- After it, refresh the reports once: select private.refresh_report_snapshots_v2031('rollback_v306');

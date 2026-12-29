@@ -1,7 +1,7 @@
 import { readMapReference } from './map-reference-cache-v2188.mjs?v=2.0.188';
 import { getSharedSupabase, getSharedProfile, bindPortalActivation, sharedCall, invalidateShared } from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 import { captureSmartGps, gpsPointReady, smartGpsProgressText, smartGpsFinalText, gpsPermissionState, showGpsPermissionHelp } from './smart-gps-v2136.mjs?v=2.0.138-gps-permission&p=2178';
-import { loadMapLibrary as ensureLeaflet } from './map-library-v304.mjs?v=2.0.305';
+import { loadMapLibrary as ensureLeaflet } from './map-library-v304.mjs?v=2.0.306';
 const VERSION='2.0.141';
 const COMMUNITY_STABLE_CACHE_MS_V2039=120000;
 const USER_STAFF_STABLE_CACHE_MS_V2055=300000;

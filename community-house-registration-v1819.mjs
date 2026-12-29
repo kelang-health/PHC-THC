@@ -1,6 +1,6 @@
 import { getSharedSupabase, getSharedProfile } from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 import { gpsPermissionState, showGpsPermissionHelp } from './smart-gps-v2136.mjs?v=2.0.138-gps-permission&p=2178';
-import { loadMapLibrary as ensureLeaflet } from './map-library-v304.mjs?v=2.0.305';
+import { loadMapLibrary as ensureLeaflet } from './map-library-v304.mjs?v=2.0.306';
 const VERSION='2.0.138';
 const DEFAULT_CENTER=[18.2696,99.5071];
 let supabase=null,profile=null,observer=null,modal=null,map=null,marker=null,boundaryLayer=null,currentCommunity='',currentMoo='',currentMode='add',currentHouse=null,currentPoint=null,currentLocationCheck=null;

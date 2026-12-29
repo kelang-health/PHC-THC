@@ -1,7 +1,7 @@
 {
   "schema": 2,
   "hash_mode": "sha256_lf_normalized",
-  "latest_version": "20261228150100",
+  "latest_version": "20261229020953",
   "migration_count": 348,
   "migrations": [
     {
@@ -2081,16 +2081,16 @@
       "sha256": "e33e10945ebcda3b857033cd13f0c270b3ee5130d3fa037e47500636ad44804d"
     },
     {
-      "version": "20261228150000",
+      "version": "20261229020924",
       "name": "hdc_target_rule_v306",
-      "filename": "20261228150000_hdc_target_rule_v306.sql",
-      "sha256": "19351a4401201d5b69eb507a253a54ed65769bc70b6bbacdaeec66534cff013d"
+      "filename": "20261229020924_hdc_target_rule_v306.sql",
+      "sha256": "f80560091d37196f7f04efb6f35e91ee14f70dfec809376ca613b346fec0e31d"
     },
     {
-      "version": "20261228150100",
+      "version": "20261229020953",
       "name": "hdc_target_refresh_v306",
-      "filename": "20261228150100_hdc_target_refresh_v306.sql",
-      "sha256": "24b9b4c0c44a47f813d36218ac9a6c97fb049bdaf6a03f0f8487890ac0fcf5f9"
+      "filename": "20261229020953_hdc_target_refresh_v306.sql",
+      "sha256": "51cdc2f9d01333a2bce53284e8e643d1079e7b0f667d4ee5b4edefcc36d6cbe9"
     }
   ]
 }

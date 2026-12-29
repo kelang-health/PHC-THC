@@ -12,7 +12,7 @@ Everything here uses made-up people. Never run these files against production.
 
 1. Before: read-only, note the current totals (`count(*) filter(where dm_target)`, `ht_target`, `ncd_target`) of
    `health_screening_target_cache_v2030`, and check that the nightly backup of the project is there.
-2. `20261228150000_hdc_target_rule_v306.sql`, then `20261228150100_hdc_target_refresh_v306.sql` (about half a minute).
+2. `20261229020924_hdc_target_rule_v306.sql`, then `20261229020953_hdc_target_refresh_v306.sql` (about half a minute).
    The first stops by itself if a view or function is no longer the one it was written for.
 3. After: totals again, `private.ncd_integrity_runs_v2176` passes, then release the pages.
 4. The sync program may send `dm_before_fy` and `ht_before_fy` only after step 2, the first time for everybody.

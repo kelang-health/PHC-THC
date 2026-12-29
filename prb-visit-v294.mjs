@@ -1,9 +1,9 @@
 // One household page: what each member still needs, a guided home visit, and a summary before leaving.
 // Nothing is saved for the whole house. Each person opens their own existing form and is confirmed first.
-import {client,FLAGS,TAGS,add,canManage,dayText,dueText,el,esc,fill,me,num,openSheet,rpc,say,tag,timeText,troubleText} from './prb-core-v294.mjs?v=2.0.305';
-import {isWatch,loadHouseTasks} from './prb-work-v294.mjs?v=2.0.305';
-import {startTask} from './prb-today-v294.mjs?v=2.0.305';
-import {openPersonHistory} from './prb-person-v294.mjs?v=2.0.305';
+import {client,FLAGS,TAGS,add,canManage,dayText,dueText,el,esc,fill,me,num,openSheet,rpc,say,tag,timeText,troubleText} from './prb-core-v294.mjs?v=2.0.306';
+import {isWatch,loadHouseTasks} from './prb-work-v294.mjs?v=2.0.306';
+import {startTask} from './prb-today-v294.mjs?v=2.0.306';
+import {openPersonHistory} from './prb-person-v294.mjs?v=2.0.306';
 let visit=null,now=null;
 const store={get(k){try{return JSON.parse(sessionStorage.getItem(k)||'null');}catch{return null;}},set(k,v){try{v?sessionStorage.setItem(k,JSON.stringify(v)):sessionStorage.removeItem(k);}catch{}}};
 const idOf=m=>m.source_pcucode+':'+m.source_pid;

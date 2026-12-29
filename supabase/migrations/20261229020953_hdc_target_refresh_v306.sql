@@ -1,4 +1,4 @@
--- After 20261228150000: count the targets and the saved reports once by the new rule, so no page shows a mix.
+-- After 20261229020924: count the targets and the saved reports once by the new rule, so no page shows a mix.
 -- Kept apart from the change itself because it takes about half a minute. Nothing here changes a person or a result.
 do $$
 declare v jsonb; v_claims text:=current_setting('request.jwt.claims',true); v_role text:=current_setting('request.jwt.claim.role',true);
