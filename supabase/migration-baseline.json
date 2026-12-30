@@ -1,8 +1,8 @@
 {
   "schema": 2,
   "hash_mode": "sha256_lf_normalized",
-  "latest_version": "20261229020953",
-  "migration_count": 348,
+  "latest_version": "20261230060000",
+  "migration_count": 349,
   "migrations": [
     {
       "version": "20260908121831",
@@ -2091,6 +2091,12 @@
       "name": "hdc_target_refresh_v306",
       "filename": "20261229020953_hdc_target_refresh_v306.sql",
       "sha256": "51cdc2f9d01333a2bce53284e8e643d1079e7b0f667d4ee5b4edefcc36d6cbe9"
+    },
+    {
+      "version": "20261230060000",
+      "name": "close_depression_followup_on_repeat_v307",
+      "filename": "20261230060000_close_depression_followup_on_repeat_v307.sql",
+      "sha256": "5435bd4d82c1f9815557de055d5bcfc6cf7ddf27ed83cf7de58d0258f995f43c"
     }
   ]
 }
