@@ -1,6 +1,6 @@
 // Appointments the centre made in JHCIS: who has to be told, and who was not seen after the day.
 // The pages only read and note an answer. A date is changed in JHCIS by the officers, never here.
-import {FLAGS,add,dayText,daysBetween,el,fill,keyFor,me,num,openSheet,refreshWork,rpc,say,scopeOf,scopeText,sharedCall,timeText,today,troubleText} from './prb-core-v294.mjs?v=2.0.310';
+import {FLAGS,add,dayText,daysBetween,el,fill,keyFor,me,num,openSheet,refreshWork,rpc,say,scopeOf,scopeText,sharedCall,timeText,today,troubleText} from './prb-core-v294.mjs?v=2.0.311';
 const PAGE=30,OLD_HOURS=36;
 const args=at=>({p_scope:at.scope,p_owner_pid:at.pid});
 export const counts=(p,at)=>sharedCall(keyFor(p,at,'appt-counts'),()=>rpc('prb_appt_counts_v308',args(at)),60000);
@@ -33,7 +33,7 @@ function answer(r,done){
  draw();return box;
 }
 const card=(r,p,done)=>el('article',{class:'prb-task',data:{appt:r.ref}},el('strong',{text:r.display_name||'ไม่ระบุชื่อ'}),el('span',{text:`บ้าน ${r.house_no||'ไม่ระบุ'}${p.role==='admin'&&r.community?' · '+r.community:''}`}),el('p',{class:'prb-due',text:when(r)}),
- el('p',{text:[r.label,r.place].filter(Boolean).join(' · ')}),answer(Object.assign(r,{officer:p.role==='admin'}),done),el('button',{type:'button',class:'prb-btn',text:'เปิดบ้าน',onclick:async()=>(await import('./prb-today-v294.mjs?v=2.0.310')).openHouse(r.house_id)}));
+ el('p',{text:[r.label,r.place].filter(Boolean).join(' · ')}),answer(Object.assign(r,{officer:p.role==='admin'}),done),el('button',{type:'button',class:'prb-btn',text:'เปิดบ้าน',onclick:async()=>(await import('./prb-today-v294.mjs?v=2.0.311')).openHouse(r.house_id)}));
 const stale=c=>Date.now()-Date.parse(c.as_of)>OLD_HOURS*36e5?el('p',{class:'prb-note warn',text:'ข้อมูลนัดเก่ากว่า 1 วัน วันนัดอาจเปลี่ยนแล้ว กรุณาถามศูนย์ก่อนแจ้ง'}):null;
 const TABS=[['today','วันนี้'],['tomorrow','พรุ่งนี้'],['week','ใน 7 วัน'],['late','เลยนัด'],['waiting','รอศูนย์']];
 const EMPTY={today:'วันนี้ไม่มีนัด',tomorrow:'พรุ่งนี้ไม่มีนัด',week:'ไม่มีนัดใน 7 วันนี้',late:'ไม่มีคนเลยนัดที่ต้องถาม',waiting:'ไม่มีเรื่องรอศูนย์'};

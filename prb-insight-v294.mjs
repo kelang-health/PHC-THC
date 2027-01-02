@@ -1,6 +1,6 @@
 // Area analysis for officer accounts. Every share shows what was divided by what; a small group is never printed.
-import {FLAGS,add,dayText,el,fill,keyFor,me,num,openSheet,rpc,say,share,sharedCall,timeText,troubleText} from './prb-core-v294.mjs?v=2.0.310';
-import {table} from './prb-person-v294.mjs?v=2.0.310';
+import {FLAGS,add,dayText,el,fill,keyFor,me,num,openSheet,rpc,say,share,sharedCall,timeText,troubleText} from './prb-core-v294.mjs?v=2.0.311';
+import {table} from './prb-person-v294.mjs?v=2.0.311';
 const UNIT={month:'เดือน',quarter:'ไตรมาส',year:'ปีงบประมาณ'},NONE='ยังไม่มีข้อมูล';
 export async function open(){
  const p=await me();if(p?.role!=='admin')return;const s=openSheet('วิเคราะห์พื้นที่',{note:'เฉพาะเจ้าหน้าที่ · ใช้วางแผน ไม่ใช่การจัดอันดับชุมชนหรือบุคคล'});

@@ -1,3 +1,11 @@
+## Cloud v2.0.311 - 2027-01-02
+
+- Survey of vulnerable groups: a button "ตั้งครรภ์" for women of 10 to 49 (our own range). The volunteer writes down the due date of the pink book, an officer confirms it, and the server counts weeks 28 to 42; 14 days after the due date she leaves the list by herself.
+- Pregnancy is no longer taken from JHCIS: ours gets it only after the birth, so a zero would be wrong. Physical disability and lung disease can be sent without it (`tools/frail-sync`, still not running).
+- Groups that are asked at the houses show "–" until a house was surveyed, not zero.
+- The button follows the switch of the group on the server (`private.prb_frail_groups_v310.enabled`). On 2 January 2027 somebody had switched "pregnant_t3" off in production; the release leaves that as it is.
+- Database: migration `20270102135317`, additive columns; undo in `supabase/proposed/frail-v311-rollback.sql`.
+
 ## Cloud v2.0.310 - 2027-01-02
 
 - New: survey of vulnerable groups, nine groups after the definitions of PinHouse (Chiang Mai Provincial Public Health Office). A button stands below the due work on the home page and on the house page. The volunteer answers for the whole house in one save.

@@ -1,4 +1,4 @@
--- Made-up people only. Run on a throwaway database with the full structure and the migrations frail_v310 and frail-v311.sql installed. Everything is rolled back.
+-- Made-up people only. Run on a throwaway database with the full structure and the migrations frail_v310 and frail_v311 installed. Everything is rolled back.
 \set ON_ERROR_STOP on
 begin;
 create temp table g as select 'ชาย'::text m,'หญิง'::text f;

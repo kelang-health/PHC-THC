@@ -1,4 +1,4 @@
--- Vulnerable groups: pregnancy comes from the survey, no longer from JHCIS. NOT installed. Additive: three columns, two new functions, five functions replaced.
+-- Vulnerable groups: pregnancy comes from the survey, no longer from JHCIS. Additive: three columns, two new functions, five functions replaced.
 -- Why: our JHCIS gets a pregnancy only after the birth, so "0 in the third trimester" would be wrong. The volunteer writes down the due date of the
 -- pink book, an officer confirms it, and the person is counted from day 196 to 294 (due date - 84 to + 14), the days of the PinHouse catalogue.
 -- JHCIS can now send disability and lung disease without it. What people note at the houses has no number until somebody was asked.

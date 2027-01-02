@@ -1,6 +1,6 @@
 // Survey of vulnerable groups, after the groups of PinHouse (Chiang Mai PHO). The server holds the rules; the page only asks and shows.
 // Bedridden, dialysis, oxygen at home and pregnancy (by its due date) count only after an officer confirmed them. There is no level of urgency: the model has none.
-import {FLAGS,add,dayText,el,fill,keyFor,me,num,openSheet,refreshWork,rpc,say,scopeOf,scopeText,sharedCall,timeText,troubleText} from './prb-core-v294.mjs?v=2.0.310';
+import {FLAGS,add,dayText,el,fill,keyFor,me,num,openSheet,refreshWork,rpc,say,scopeOf,scopeText,sharedCall,timeText,troubleText} from './prb-core-v294.mjs?v=2.0.311';
 export const on=FLAGS.frail&&FLAGS.serverReady;
 const ORDER=['child_under5','elder70','elder60_alone','pregnant_t3','mobility_disab','resp_chronic','bedbound','dialysis','oxygen','cardio_stroke','clip'],STAFF=['bedbound','dialysis','oxygen'],PREG='pregnant_t3',PAGE=30;
 const SHORT={child_under5:'เด็กอายุน้อยกว่า 5 ปี',elder70:'อายุ 70 ปีขึ้นไป',elder60_alone:'60 ปีขึ้นไปที่อยู่ลำพัง',pregnant_t3:'ตั้งครรภ์ไตรมาส 3',mobility_disab:'พิการการเคลื่อนไหว',resp_chronic:'โรคทางเดินหายใจเรื้อรัง',bedbound:'ติดเตียง',dialysis:'ฟอกไต',oxygen:'ใช้ออกซิเจน',cardio_stroke:'โรคหัวใจและหลอดเลือดสมอง'};
@@ -13,7 +13,7 @@ const args=(at,community)=>({p_scope:at.scope,p_owner_pid:at.pid,p_community:com
 // Thai days. The due date is that of the pink book; week 28 to 42 is worked out by the server.
 const day=n=>new Date(Date.now()+252e5+n*864e5).toISOString().slice(0,10),weeks=due=>Math.floor((280-(Date.parse(due)-Date.parse(day(0)))/864e5)/7),dueOk=v=>/^\d{4}-\d\d-\d\d$/.test(v||'')&&v>=day(-14)&&v<=day(280);
 const counts=(p,at,community='')=>sharedCall(keyFor(p,at,'frail-counts:'+community),()=>rpc('prb_frail_counts_v310',args(at,community)),60000);
-const openHouse=async id=>(await import('./prb-today-v294.mjs?v=2.0.310')).openHouse(id);
+const openHouse=async id=>(await import('./prb-today-v294.mjs?v=2.0.311')).openHouse(id);
 
 // ---- one form for one house
 export async function openForm(houseId,{after}={}){
@@ -24,6 +24,8 @@ export async function openForm(houseId,{after}={}){
   if(!s.open)return;
   const top=el('div',{class:'prb-card'},el('strong',{text:`บ้าน ${d.house_no||'ไม่ระบุ'}${d.moo?' หมู่ '+d.moo:''}`}),el('span',{text:[d.community,`${num(d.people.length)} คน`].filter(Boolean).join(' · ')}),el('span',{text:d.surveyed_at?'สำรวจล่าสุด '+dayText(d.surveyed_at):'ยังไม่เคยสำรวจ'}));
   if(!d.people.length)return fill(s.body,top,say('empty','ไม่มีคนที่อยู่ในพื้นที่ในบ้านนี้ตามทะเบียน'));
+  // The group can be switched off on the server: then it is neither asked nor noted as asked.
+  const pregOn=d.groups.some(g=>g.code===PREG);
   const picked=d.people.map(()=>({})),note=el('div'),check=el('input',{type:'checkbox','data-frail-all':true}),save=el('button',{type:'button',class:'prb-start','data-frail-save':true},el('span',{text:'บันทึกผลสำรวจบ้านนี้'}));
   const shownNow=(p,code)=>ask(p,code,'vhv')?ask(p,code,'vhv').says:p.codes.includes(code);
   const pair=(mine,code,text,hint)=>{const row=el('div',{class:'prb-frail-ask',role:'group','aria-label':text,data:{ask:code}});
@@ -37,7 +39,7 @@ export async function openForm(houseId,{after}={}){
      const paint=()=>{const v=mine[c]??was;b.setAttribute('aria-pressed',String(v));fill(b,pic(c),el('span',{text:(v?'✓ ':'')+(c==='oxygen'?'ออกซิเจน':SHORT[c])}),mine[c]===undefined&&ask(p,c,'vhv')?el('small',{text:'รอเจ้าหน้าที่'}):null);};paint();return b;}));
    // Asked of women of 10 to 49, and of anybody already noted as pregnant. Off again = delivered or not pregnant.
    const was=!!p.preg?.says,wasDue=p.preg?.due||'';let due=wasDue,panel=null;
-   if(p.gender==='หญิง'&&p.age>=10&&p.age<50||p.preg){
+   if(pregOn&&(p.gender==='หญิง'&&p.age>=10&&p.age<50||p.preg)){
     panel=el('div',{class:'prb-frail-due',hidden:true});const b=el('button',{type:'button',data:{tick:PREG},onclick(){set(!(mine[PREG]??was));}}),told=el('small',{role:'status'});
     const tell=()=>{told.textContent=!due?'ดูวันกำหนดคลอดในสมุดฝากครรภ์':dueOk(due)?`กำหนดคลอด ${dayText(due)} · วันนี้ประมาณ ${num(weeks(due))} สัปดาห์`:'วันนี้ไม่ถูกต้อง กรุณาดูในสมุดฝากครรภ์อีกครั้ง';told.classList.toggle('bad',!!due&&!dueOk(due));};
     const input=el('input',{type:'date',min:day(-14),max:day(280),value:due,'data-due':true,oninput(e){due=e.target.value;set(true);}});
@@ -55,12 +57,12 @@ export async function openForm(houseId,{after}={}){
    if(!check.checked){fill(note,say('bad','ถามครบทุกคนแล้ว ให้แตะช่องยืนยันก่อนบันทึก'));check.focus();return;}
    const answers=d.people.flatMap((p,i)=>Object.entries(picked[i]).filter(([c,v])=>c!=='due'&&!(c==='elder60_alone'&&v===p.alone)).map(([code,yes])=>({pcucode:p.source_pcucode,pid:Number(p.source_pid),code,yes,...(code===PREG&&yes?{due:picked[i].due}:{})})));
    busy=true;save.disabled=true;fill(note,say('wait','กำลังบันทึก…'));
-   try{const r=await rpc('prb_frail_save_v311',{p_house_id:houseId,p_answers:answers,p_all_asked:true});refreshWork();document.dispatchEvent(new CustomEvent('prb:frail-saved',{detail:{houseId}}));after?.();
+   try{const r=await rpc(pregOn?'prb_frail_save_v311':'prb_frail_save_v310',{p_house_id:houseId,p_answers:answers,p_all_asked:true});refreshWork();document.dispatchEvent(new CustomEvent('prb:frail-saved',{detail:{houseId}}));after?.();
     if(s.open)fill(s.body,el('div',{class:'prb-state'},el('p',{},'✓ บันทึกแล้ว · '+timeText(r.at)),r.waiting?el('p',{text:`รอเจ้าหน้าที่ยืนยัน ${num(r.waiting)} คน จึงจะนับเข้ากลุ่ม`}):null,el('button',{type:'button',class:'prb-btn main',text:'เสร็จแล้ว',onclick:()=>s.close()})));}
    catch(e){busy=false;save.disabled=false;fill(note,say('bad',trouble(e)));}
   };
   fill(s.body,top,d.source_ready?null:el('p',{class:'prb-note',text:'กลุ่มพิการการเคลื่อนไหว และโรคทางเดินหายใจ ยังไม่ได้เชื่อมกับ JHCIS จึงยังไม่แสดง'}),...cards,
-   el('label',{class:'prb-frail-all'},check,el('span',{text:'ถามครบทุกคนแล้ว คนที่ไม่ได้แตะ คือไม่ได้ติดเตียง ไม่ได้ฟอกไต ไม่ได้ใช้ออกซิเจนที่บ้าน และไม่ได้ตั้งครรภ์'})),note,save);
+   el('label',{class:'prb-frail-all'},check,el('span',{text:`ถามครบทุกคนแล้ว คนที่ไม่ได้แตะ คือไม่ได้ติดเตียง ไม่ได้ฟอกไต ${pregOn?'ไม่ได้ใช้ออกซิเจนที่บ้าน และไม่ได้ตั้งครรภ์':'และไม่ได้ใช้ออกซิเจนที่บ้าน'}`})),note,save);
  }
  run();
 }
@@ -97,7 +99,7 @@ export async function open(first='list'){
  async function paintMap(mine){
   const canvas=el('div',{class:'prb-map'}),info=el('p',{class:'prb-count',role:'status'}),sel=el('div',{class:'prb-list'}),pick=el('details',{class:'prb-card prb-frail-filter'}),L0=c.groups.filter(g=>g.people!=null);
   fill(body,pick,info,canvas,sel,say('wait','กำลังโหลดแผนที่…'));
-  let rows,L;try{[rows,L]=await Promise.all([rpc('prb_frail_map_v310',args(at,community)),import('./prb-map-v294.mjs?v=2.0.310').then(m=>m.mapLibrary().catch(()=>null))]);}catch(e){if(s.open&&mine===ticket)fill(body,say('bad',troubleText(e),draw));return;}
+  let rows,L;try{[rows,L]=await Promise.all([rpc('prb_frail_map_v310',args(at,community)),import('./prb-map-v294.mjs?v=2.0.311').then(m=>m.mapLibrary().catch(()=>null))]);}catch(e){if(s.open&&mine===ticket)fill(body,say('bad',troubleText(e),draw));return;}
   if(!s.open||mine!==ticket)return;body.querySelector('.prb-state')?.remove();let layer=null;
   // Without keyboard:false the first tap on a pin low on the screen only scrolls the page.
   if(L){map=L.map(canvas,{zoomAnimation:false,preferCanvas:true,keyboard:false}).setView([18.27,99.51],14);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);layer=L.layerGroup().addTo(map);}
@@ -120,7 +122,7 @@ export async function open(first='list'){
    c.owners.length?el('h3',{text:'แยกตาม อสม.'}):null,c.owners.length?el('p',{class:'prb-note',text:'เรียงตามชื่อ ไม่จัดอันดับ'}):null,...c.owners.map(o=>line(o.name||'บ้านที่ยังไม่มี อสม.',o.done,o.houses)),
    admin&&!community?el('h3',{text:'แยกตามชุมชน'}):null,...(admin&&!community?places||[]:[]).map(o=>line(o.community||'ไม่ระบุชุมชน',o.done,o.houses,o.community?el('button',{type:'button',class:'prb-btn',text:'ดูชุมชนนี้',onclick:()=>{community=o.community;run();}}):null)),
    !c.owners.length&&!admin?line('บ้านที่ฉันดูแล',c.survey_done,c.survey_houses):null,
-   el('p',{class:'prb-note',text:'บ้านอื่นที่ไม่มีกลุ่มเปราะบางตามทะเบียน สำรวจได้จากหน้าบ้าน เมื่อพบคนฟอกไต ใช้ออกซิเจน ติดเตียง หรือตั้งครรภ์'}));
+   el('p',{class:'prb-note',text:`บ้านอื่นที่ไม่มีกลุ่มเปราะบางตามทะเบียน สำรวจได้จากหน้าบ้าน เมื่อพบคนฟอกไต ใช้ออกซิเจน ${c.groups.some(g=>g.code===PREG)?'ติดเตียง หรือตั้งครรภ์':'หรือติดเตียง'}`}));
  }
  function draw(){
   const mine=++ticket;map?.remove();map=null;
