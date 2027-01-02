@@ -1,6 +1,6 @@
 import {getSharedSupabase,getSharedProfile,invalidateShared} from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 import {gpsPermissionState,showGpsPermissionHelp} from './smart-gps-v2136.mjs?v=2.0.138-gps-permission&p=2178';
-import { loadMapLibrary as leaflet } from './map-library-v304.mjs?v=2.0.309';
+import { loadMapLibrary as leaflet } from './map-library-v304.mjs?v=2.0.310';
 // Pending field-house corrections only. All authorization is rechecked by Supabase RPC.
 const $=(s,r=document)=>r.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

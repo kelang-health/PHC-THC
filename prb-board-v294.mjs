@@ -1,8 +1,8 @@
 // Chair's board: the community at a glance and the load of each volunteer. Sorted by name, never by who did most.
-import {boardCard} from './prb-appt-v308.mjs?v=2.0.309';
-import {FLAGS,add,client,dayText,el,esc,fill,keyFor,known,me,nav,num,openSheet,rpc,say,scopeOf,setScope,share,sharedCall,timeText,troubleText} from './prb-core-v294.mjs?v=2.0.309';
-import {fieldSummary} from './prb-work-v294.mjs?v=2.0.309';
-import {openMap} from './prb-today-v294.mjs?v=2.0.309';
+import {boardCard} from './prb-appt-v308.mjs?v=2.0.310';
+import {FLAGS,add,client,dayText,el,esc,fill,keyFor,known,me,nav,num,openSheet,rpc,say,scopeOf,setScope,share,sharedCall,timeText,troubleText} from './prb-core-v294.mjs?v=2.0.310';
+import {fieldSummary} from './prb-work-v294.mjs?v=2.0.310';
+import {openMap} from './prb-today-v294.mjs?v=2.0.310';
 const at={scope:'community',pid:null},pctText=(n,d)=>{const p=share(n,d);return p==null?'ยังไม่มีเป้าหมาย':`${num(n)} จาก ${num(d)} (ร้อยละ ${p.toLocaleString('th-TH',{minimumFractionDigits:1})})`;};
 async function load(p){
  if(FLAGS.serverReady)return {...await sharedCall(keyFor(p,at,'board'),()=>rpc('prb_chair_board_v294'),60000),full:true};

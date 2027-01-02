@@ -1,6 +1,6 @@
 // Work per volunteer: all jobs together or one job, four levels, and a picture for LINE.
 // One small answer holds every job, so all jobs together always equals the jobs added up.
-import {LEVELS,level,makePeoplePicture} from './summary-picture-v279.mjs?v=2.0.309';
+import {LEVELS,level,makePeoplePicture} from './summary-picture-v279.mjs?v=2.0.310';
 import {sharedCall} from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=v=>Number(v||0).toLocaleString('th-TH');

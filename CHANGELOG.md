@@ -1,3 +1,12 @@
+## Cloud v2.0.310 - 2027-01-02
+
+- New: survey of vulnerable groups, nine groups after the definitions of PinHouse (Chiang Mai Provincial Public Health Office). A button stands below the due work on the home page and on the house page. The volunteer answers for the whole house in one save.
+- Community leaders and officers see numbers, names, a map and the progress. Volunteers see only the houses they care for. The server checks this; the map carries no names; opening a list of names is logged.
+- Bedridden, dialysis and oxygen count only after an officer confirmed them. An assessment "bedridden" of the past year only raises the question. "Lives alone" follows the register until somebody asked at the house. Our own settings, not in the manual: a survey is valid for a year.
+- Third trimester, physical disability and chronic lung disease come from JHCIS and show "–" until the main machine sends them (`tools/frail-sync`, not running yet). The tenth group, heart and stroke, is off. No level of urgency is shown, because the manual has none.
+- Nothing is written back to JHCIS and nothing is sent by LINE. Appointments stay off (`appts:false`).
+- Database: migration `20270102132248`, additive only; undo in `supabase/proposed/frail-v310-rollback.sql`, which keeps the answers.
+
 ## Cloud v2.0.309 - 2027-01-02
 
 - House page: everybody of the register is listed. A green label "อยู่ในพื้นที่และเป้าหมายบริการ" stands under the targets (type 1 and 3, as before), a grey one "ไม่อยู่ในพื้นที่" under type 2 and 4. 3D pictures show the age group, the label, the warning and the two buttons; the words carry the meaning.

@@ -1,13 +1,13 @@
 // Work due today. With the proposed database part, the count and its list come from one server rule.
 // Without it, only the existing functions are used and what they cannot answer stays "not available".
-import {FLAGS,keyFor,rpc,sharedCall,scopeOf,today,num} from './prb-core-v294.mjs?v=2.0.309';
+import {FLAGS,keyFor,rpc,sharedCall,scopeOf,today,num} from './prb-core-v294.mjs?v=2.0.310';
 export const PAGE=30;
 const TTL=60000,DOMAINS={vision:'การมองเห็น',urinary:'การกลั้นปัสสาวะ',hearing:'การได้ยิน',adl:'กิจวัตรประจำวัน',cognition:'ความจำ',depression:'อารมณ์เศร้า',mobility:'การเคลื่อนไหว/หกล้ม',oral:'สุขภาพช่องปาก',nutrition:'โภชนาการ'};
 export const domainText=c=>DOMAINS[c]||c||'';
 const ask=(p,at,name,args,ttl=TTL)=>sharedCall(keyFor(p,at,name+':'+JSON.stringify(args)),()=>rpc(name,args),ttl);
 const scopeArgs=at=>({p_scope:at.scope,p_owner_pid:at.pid});
 const legacy=async(key,make,ttl)=>{const r=await sharedCall(key,make,ttl);if(r?.error)throw r.error;return r?.data??r;};
-const raw=async(name,args)=>{const {client}=await import('./prb-core-v294.mjs?v=2.0.309');return (await client()).rpc(name,args);};
+const raw=async(name,args)=>{const {client}=await import('./prb-core-v294.mjs?v=2.0.310');return (await client()).rpc(name,args);};
 export const fieldSummary=(p,at)=>legacy(`report-snapshot:field:${at.scope}:${at.pid??''}`,()=>raw('report_snapshot_v2033',{p_report_key:'field',p_scope:at.scope,p_owner_pid:at.pid}),60000);
 const careSummary=(p,at)=>legacy(`report-snapshot:care-v2195:${at.scope}:${at.pid??''}:0`,()=>raw('report_snapshot_care_v2195',{p_scope:at.scope,p_owner_pid:at.pid}),180000);
 export const myHouses=p=>legacy(`my-household-cards-v2039:${p.user_id}:${p.volunteer_pid}`,()=>raw('my_household_cards_v1860'),60000);

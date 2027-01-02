@@ -1,8 +1,8 @@
 // Field map: which house first, and why. Urgency always comes before distance. The list beside the map holds every house,
 // including those without a pin, and is all that is needed when the map or GPS does not work.
-import {FLAGS,add,client,daysBetween,el,esc,fill,keyFor,me,nav,num,openSheet,rpc,say,scopeOf,scopeText,sharedCall,tag,TAGS,timeText,troubleText} from './prb-core-v294.mjs?v=2.0.309';
-import {loadBucket,myHouses,noPoint} from './prb-work-v294.mjs?v=2.0.309';
-import {openHouse} from './prb-today-v294.mjs?v=2.0.309';
+import {FLAGS,add,client,daysBetween,el,esc,fill,keyFor,me,nav,num,openSheet,rpc,say,scopeOf,scopeText,sharedCall,tag,TAGS,timeText,troubleText} from './prb-core-v294.mjs?v=2.0.310';
+import {loadBucket,myHouses,noPoint} from './prb-work-v294.mjs?v=2.0.310';
+import {openHouse} from './prb-today-v294.mjs?v=2.0.310';
 import {captureSmartGps,gpsPermissionState,showGpsPermissionHelp} from './smart-gps-v2136.mjs?v=2.0.138-gps-permission&p=2178';
 const COLOR={urgent:'#b3261e',due:'#c25e00',unscreened:'#e0b400',done:'#1c7c4a',empty:'#7a8682',coord:'#6f4bb0',follow:'#1f5fa8'};
 const SIGN={urgent:'!',due:'●',unscreened:'◐',done:'✓',empty:'○',coord:'⌖',follow:'↻'};

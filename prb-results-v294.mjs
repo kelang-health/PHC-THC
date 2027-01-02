@@ -1,9 +1,9 @@
 // What the screenings found: work -> group -> people -> home. A chair sees the community; a volunteer sees the houses in their own care.
 // Words and groups are the ones the summary picture already uses. No level is worked out here, and people have no ranking.
-import {FLAGS,add,dayText,el,fill,keyFor,me,num,openSheet,rpc,say,scopeOf,scopeText,share,sharedCall,timeText,troubleText} from './prb-core-v294.mjs?v=2.0.309';
-import {DOMAINS,JOBS,OVERVIEW,RESULTS} from './summary-picture-v279.mjs?v=2.0.309';
-import {openHouse} from './prb-today-v294.mjs?v=2.0.309';
-import {openPersonHistory} from './prb-person-v294.mjs?v=2.0.309';
+import {FLAGS,add,dayText,el,fill,keyFor,me,num,openSheet,rpc,say,scopeOf,scopeText,share,sharedCall,timeText,troubleText} from './prb-core-v294.mjs?v=2.0.310';
+import {DOMAINS,JOBS,OVERVIEW,RESULTS} from './summary-picture-v279.mjs?v=2.0.310';
+import {openHouse} from './prb-today-v294.mjs?v=2.0.310';
+import {openPersonHistory} from './prb-person-v294.mjs?v=2.0.310';
 const PAGE=30,GREY='#9aa6ba',NAMES=Object.fromEntries(DOMAINS.map(d=>[d[0],d[1]]));
 const NOTE={child_development:'นับเด็กที่ครบช่วงวัยประเมินในไตรมาสนี้',elderly9:'1 คนพบได้มากกว่า 1 ด้าน',growth:'ผลครั้งล่าสุดของแต่ละคน',ncd:'นับอายุ ณ 1 ม.ค. ของปีงบ ผลครั้งล่าสุดของแต่ละคน ไม่ใช่การวินิจฉัยโรค'};
 // Words the volunteers asked for. "refer" is only what the system already marked urgent; no level is made here.

@@ -1,8 +1,8 @@
 {
   "schema": 2,
   "hash_mode": "sha256_lf_normalized",
-  "latest_version": "20270102122324",
-  "migration_count": 350,
+  "latest_version": "20270102132248",
+  "migration_count": 351,
   "migrations": [
     {
       "version": "20260908121831",
@@ -2103,6 +2103,12 @@
       "name": "house_people_v309",
       "filename": "20270102122324_house_people_v309.sql",
       "sha256": "3d8efacc307b039432cc8149c6ad762a7233b88626f5dfd96dbbda9358c5ecb4"
+    },
+    {
+      "version": "20270102132248",
+      "name": "frail_v310",
+      "filename": "20270102132248_frail_v310.sql",
+      "sha256": "edd20634f27bf35a659fade9d23f85c8416bb670536c05045603a23e4f5e6f94"
     }
   ]
 }

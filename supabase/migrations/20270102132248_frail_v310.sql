@@ -1,4 +1,4 @@
--- Survey of vulnerable groups, after the definitions of PinHouse (Chiang Mai Provincial Public Health Office, JHCIS catalogue v1). NOT installed. Additive only.
+-- Survey of vulnerable groups, after the definitions of PinHouse (Chiang Mai Provincial Public Health Office, JHCIS catalogue v1). Additive only.
 -- Counted from the register: age groups and people over 60 who live alone. From JHCIS (sent by the main machine): third trimester, physical disability, COPD/asthma.
 -- Bedridden, dialysis and oxygen at home are noted by the volunteer and count only after an officer confirmed them.
 -- No level of urgency is made up here: the manual has none. A group whose source is not connected has no number, never zero.

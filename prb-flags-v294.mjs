@@ -16,6 +16,6 @@ export const FLAGS=Object.freeze({
  appts:false,
  // Everybody in the house, with a label. The database part was installed on 2 Jan 2027 (migration 20270102122324). false = targets only, as before.
  people:true,
- // Survey of vulnerable groups. Stays false until supabase/proposed/frail-v310.sql is installed.
- frail:false
+ // Survey of vulnerable groups. Needs migration 20270102132248. Undo: false here, then supabase/proposed/frail-v310-rollback.sql.
+ frail:true
 });
