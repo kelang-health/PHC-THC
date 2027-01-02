@@ -4,7 +4,10 @@
 import {client,FLAGS,add,el,fill,num,rpc,say,troubleText} from './prb-core-v294.mjs?v=2.0.306';
 export const on=FLAGS.people&&FLAGS.serverReady;
 const IN='อยู่ในพื้นที่และเป้าหมายบริการ',OUT='ไม่อยู่ในพื้นที่';
-export const label=(inside,confirmed)=>el('span',{class:'prb-live '+(inside||confirmed?'in':'out'),data:{live:inside?'in':confirmed?'confirmed':'out'}},el('span',{text:inside||confirmed?'✓ '+IN:'○ '+OUT}),confirmed?el('small',{text:'ยืนยันแล้ว รอเจ้าหน้าที่แก้ใน JHCIS'}):null);
+// Pictures only help the eye; the words beside them say the same.
+export const pic=k=>el('i',{class:'prb-3d '+k,'aria-hidden':'true'});
+const face=age=>pic('face '+(age==null?'none':age<6?'baby':age<15?'child':age<35?'youth':age<60?'work':'old'));
+export const label=(inside,confirmed)=>el('span',{class:'prb-live '+(inside||confirmed?'in':'out'),data:{live:inside?'in':confirmed?'confirmed':'out'}},pic(inside||confirmed?'in':'out'),el('span',{text:inside||confirmed?IN:OUT}),confirmed?el('small',{text:'ยืนยันแล้ว รอเจ้าหน้าที่แก้ใน JHCIS'}):null);
 const trouble=e=>({RESIDENT_EXCLUDED:'เจ้าหน้าที่ตรวจแล้วว่าไม่อยู่ในพื้นที่ ถ้ากลับมาอยู่จริง กรุณาแจ้งเจ้าหน้าที่',RESIDENT_NOT_ALLOWED:'บัญชีนี้ยืนยันคนนี้ไม่ได้ หรือข้อมูลเพิ่งเปลี่ยน กรุณาเปิดใหม่',RESIDENT_HAS_BOOKING:'คนนี้มีคิวจองอยู่ ต้องยกเลิกคิวก่อนจึงจะยกเลิกคำยืนยันได้'})[String(e?.message||'').match(/RESIDENT_[A-Z]+/)?.[0]]||troubleText(e).replace('ยังโหลดไม่ได้','ยังไม่ได้บันทึก');
 
 // The warning. It sits in the card itself, so it also shows inside the booking window. done() runs only after the server has kept the answer.
@@ -13,7 +16,7 @@ export function warning(p,what,done,cancel){
  yes.onclick=async()=>{yes.disabled=no.disabled=true;fill(note,say('wait','กำลังบันทึก…'));
   try{await rpc('prb_resident_confirm_v309',{p_pcucode:p.source_pcucode,p_pid:Number(p.source_pid),p_over_6_months:true});p.confirmed=true;p.can_undo=true;done();}
   catch(e){fill(note,say('bad',trouble(e)));yes.disabled=no.disabled=false;}};
- return el('div',{class:'prb-live-ask',role:'group','aria-label':'คำเตือนก่อน'+what},el('b',{text:`⚠ ตามทะเบียน ${p.display_name||'คนนี้'} ไม่อยู่ในพื้นที่`}),
+ return el('div',{class:'prb-live-ask',role:'group','aria-label':'คำเตือนก่อน'+what},el('b',{class:'prb-3d-line'},pic('warn'),el('span',{text:`ตามทะเบียน ${p.display_name||'คนนี้'} ไม่อยู่ในพื้นที่`})),
   el('p',{text:`ยังไม่ใช่เป้าหมายบริการ ก่อน${what} ให้ถามคนในบ้านว่าอยู่จริงเกิน 6 เดือนแล้วหรือไม่`}),el('p',{text:'ถ้าเสียชีวิตหรือย้ายไปแล้ว อย่ากดยืนยัน ให้แจ้งเจ้าหน้าที่'}),yes,no,note);
 }
 
@@ -26,7 +29,7 @@ function actions(p,repaint){
  const buttons=()=>{
   if(p.excluded)return fill(box,el('p',{class:'prb-note',text:'เจ้าหน้าที่ตรวจแล้วว่าไม่อยู่ในพื้นที่ จึงยังจองหรือคัดกรองไม่ได้ ถ้ากลับมาอยู่จริง กรุณาแจ้งเจ้าหน้าที่'}));
   const go=(what,fn)=>()=>p.confirmed?fn(p):fill(box,warning(p,what,()=>{repaint();fn(p);},buttons));
-  fill(box,el('div',{class:'prb-row'},el('button',{type:'button',class:'prb-btn','data-live-screen':true,text:'คัดกรอง',onclick:go('คัดกรอง',screen)}),canBook()?el('button',{type:'button',class:'prb-btn','data-live-book':true,text:'จองบริการ',onclick:go('จองบริการ',book)}):null),
+  fill(box,el('div',{class:'prb-row'},el('button',{type:'button',class:'prb-btn','data-live-screen':true,onclick:go('คัดกรอง',screen)},pic('screen'),'คัดกรอง'),canBook()?el('button',{type:'button',class:'prb-btn','data-live-book':true,onclick:go('จองบริการ',book)},pic('book'),'จองบริการ'):null),
    p.confirmed&&p.can_undo?el('button',{type:'button',class:'prb-btn','data-live-undo':true,text:'ยืนยันผิดคน · ยกเลิกคำยืนยัน',onclick:undo}):null);
  };
  async function undo(ev){
@@ -40,13 +43,13 @@ const facts=p=>[p.age_years==null?'ไม่มีวันเกิดในร
 // House page: a label for every member, then the others of the register.
 function houseCard(p){
  const card=el('details',{class:'hq31-member prb-away',data:{away:p.source_pcucode+':'+p.source_pid}});
- const paint=()=>fill(card,el('summary',{},el('span',{},el('strong',{text:p.display_name||'ไม่ระบุชื่อ'}),el('small',{text:facts(p)}),label(false,p.confirmed))),el('div',{class:'hq31-member-body'},actions(p,paint)));
+ const paint=()=>fill(card,el('summary',{},el('span',{},el('strong',{class:'prb-3d-line'},face(p.age_years),el('span',{text:p.display_name||'ไม่ระบุชื่อ'})),el('small',{text:facts(p)}),label(false,p.confirmed))),el('div',{class:'hq31-member-body'},actions(p,paint)));
  paint();return card;
 }
 if(on)document.addEventListener('phc:house-detail-rendered',async e=>{
  const {root,data,houseId}=e.detail,list=root.querySelector('.hq31-members');if(!data?.health_access||!list)return;
  const members=data.members||[];
- for(const m of members){const card=[...list.querySelectorAll('[data-hq-member]')].find(x=>x.dataset.hqMember===m.source_pcucode+':'+m.source_pid);card?.querySelector('summary small')?.after(label(m.service_target_active!==false));}
+ for(const m of members){const card=[...list.querySelectorAll('[data-hq-member]')].find(x=>x.dataset.hqMember===m.source_pcucode+':'+m.source_pid);const name=card?.querySelector('summary strong');if(name){name.classList.add('prb-3d-line');name.replaceChildren(face(m.age_years),el('span',{text:name.textContent}));}card?.querySelector('summary small')?.after(label(m.service_target_active!==false));}
  const wait=say('wait','กำลังโหลดคนที่เหลือในทะเบียนบ้าน…');list.append(wait);
  const load=async()=>{
   try{
@@ -66,7 +69,7 @@ if(on){
  if(input&&status){
   const box=el('section',{class:'prb-live-found',id:'prb-live-found',hidden:true,'aria-label':'ชื่อที่ตรงกันแต่ไม่อยู่ในพื้นที่'});status.after(box);let ticket=0,timer=0,shown='';
   const clear=()=>{ticket++;clearTimeout(timer);shown='';box.hidden=true;box.replaceChildren();};
-  const row=p=>{const a=el('article',{class:'prb-card',data:{away:p.source_pcucode+':'+p.source_pid}}),paint=()=>fill(a,el('strong',{text:p.display_name||'ไม่ระบุชื่อ'}),el('span',{text:[facts(p),`บ้าน ${p.house_no||'ไม่ระบุ'}`,p.community].filter(Boolean).join(' · ')}),label(false,p.confirmed),actions(p,paint));paint();return a;};
+  const row=p=>{const a=el('article',{class:'prb-card',data:{away:p.source_pcucode+':'+p.source_pid}}),paint=()=>fill(a,el('strong',{class:'prb-3d-line'},face(p.age_years),el('span',{text:p.display_name||'ไม่ระบุชื่อ'})),el('span',{text:[facts(p),`บ้าน ${p.house_no||'ไม่ระบุ'}`,p.community].filter(Boolean).join(' · ')}),label(false,p.confirmed),actions(p,paint));paint();return a;};
   const find=async term=>{const mine=++ticket;
    try{const d=await rpc('prb_away_people_v309',{p_house_id:null,p_query:term});if(mine!==ticket)return;shown=term;box.hidden=!d.rows?.length;fill(box,el('h3',{text:`ชื่อตรงกันแต่ไม่อยู่ในพื้นที่ ${num(d.total)} คน`}),...(d.rows||[]).map(row),d.total>d.rows.length?el('p',{class:'prb-note',text:`แสดง ${num(d.rows.length)} คนแรก พิมพ์ชื่อให้ยาวขึ้นเพื่อค้นให้แคบลง`}):null);}
    catch(err){if(mine!==ticket)return;shown=term;box.hidden=false;fill(box,say('bad','คนที่ไม่อยู่ในพื้นที่: '+troubleText(err),()=>find(term)));}};

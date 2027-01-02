@@ -2,6 +2,8 @@
 
 `today-icons-3d.webp` contains resized images from Fluent Emoji (https://github.com/microsoft/fluentui-emoji): house, old woman, puzzle piece, pot of food, chart increasing.
 
+`live-icons-3d.webp` contains resized images from the same set: house with garden and check mark button, luggage, warning, spiral calendar, stethoscope.
+
 `people-icons-3d.webp` contains resized and combined images from the same project: baby, boy, backpack, person, basketball, construction worker, old man, old woman, older person, house, person in bed, person in manual wheelchair, drop of blood, candy.
 
 `result-icons-3d.webp` contains resized images from the same project, used on the screening result cards.
