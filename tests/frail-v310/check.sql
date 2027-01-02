@@ -1,4 +1,4 @@
--- Made-up people only. Run on a throwaway database with the full structure and the migrations frail_v310 and frail_v311 installed. Everything is rolled back.
+-- Made-up people only. Run on a throwaway database with the full structure and the migrations frail_v310 and frail_v311 and frail-v312.sql installed. Everything is rolled back.
 \set ON_ERROR_STOP on
 begin;
 create temp table g as select 'ชาย'::text m,'หญิง'::text f;
@@ -20,7 +20,7 @@ create function pg_temp.no(q text,want text) returns void language plpgsql as $$
 create function pg_temp.same(a text,b text,what text) returns void language plpgsql as $$begin if a is distinct from b then raise exception '%: % instead of %',what,a,b; end if; raise notice 'ok   %',what; end$$;
 create function pg_temp.n(c text,sc text default 'self') returns text language sql as $$select x->>'people' from jsonb_array_elements(public.prb_frail_counts_v310(sc)->'groups') x where x->>'code'=c$$;
 create function pg_temp.ids(c text,sc text default 'self') returns text language sql as $$select coalesce(string_agg(x->>'source_pid',',' order by (x->>'source_pid')::int),'') from jsonb_array_elements(public.prb_frail_list_v310(sc,null,null,c,50,0)->'rows') x$$;
-create function pg_temp.save(h text,a text,ok boolean default true) returns text language sql as $$select public.prb_frail_save_v311(md5(h)::uuid,coalesce((select jsonb_agg(jsonb_build_object('pcucode','06116','pid',split_part(x,':',1)::int,'code',split_part(x,':',2),'yes',split_part(x,':',3)::boolean,'due',nullif(split_part(x,':',4),''))) from unnest(string_to_array(nullif(a,''),',')) x),'[]'),ok)->>'waiting'$$;
+create function pg_temp.save(h text,a text,ok boolean default true) returns text language sql as $$select public.prb_frail_save_v311(md5(h)::uuid,coalesce((select jsonb_agg(jsonb_build_object('pcucode','06116','pid',split_part(x,':',1)::int,'code',split_part(x,':',2),'yes',split_part(x,':',3)::boolean)) from unnest(string_to_array(nullif(a,''),',')) x),'[]'),ok)->>'waiting'$$;
 create function pg_temp.sync(rows text,mins int,force boolean default false,codes text default '["mobility_disab","resp_chronic"]') returns jsonb language sql as $$select public.prb_frail_sync_v310(jsonb_build_object('pcucode','06116','as_of',now()-make_interval(mins=>mins),'force',force,'codes',codes::jsonb,'rows',rows::jsonb))$$;
 do $$
 declare j jsonb; dd date:=(select d from d);
@@ -68,24 +68,18 @@ begin
   perform pg_temp.no('select pg_temp.sync(''[]'',6)','FRAIL_OLDER_THAN_LAST');
   perform pg_temp.be(2); perform pg_temp.same(pg_temp.save('h3','8:bedbound:true,9:resp_chronic:false'),'1','"not so" goes to the officer'); perform pg_temp.same(pg_temp.ids('resp_chronic','community'),'9','still counted until then');
   perform pg_temp.be(1); perform public.prb_frail_decide_v310('06116',9,'resp_chronic',false); perform pg_temp.same(pg_temp.ids('resp_chronic')||pg_temp.ids('waiting'),'','officer agrees: off the list');
-  -- pregnancy, from the survey
-  perform pg_temp.be(3); perform pg_temp.no('select pg_temp.save(''h1'',''4:pregnant_t3:true'')','FRAIL_INPUT'); perform pg_temp.no(format('select pg_temp.save(''h1'',''4:pregnant_t3:true:%s'')',dd+281),'FRAIL_INPUT'); perform pg_temp.no(format('select pg_temp.save(''h1'',''4:pregnant_t3:true:%s'')',dd-15),'FRAIL_INPUT');
-  update public.health_persons set gender=(select m from g) where source_pid=12; perform pg_temp.no(format('select pg_temp.save(''h6'',''12:pregnant_t3:true:%s'')',dd+50),'FRAIL_INPUT'); update public.health_persons set gender=(select f from g) where source_pid=12;
-  perform pg_temp.no(format('select public.prb_frail_save_v310(%L,%L,true)',md5('h1')::uuid,jsonb_build_array(jsonb_build_object('pcucode','06116','pid',4,'code','pregnant_t3','yes',true,'due',dd+50))),'FRAIL_INPUT');
-  perform pg_temp.same(pg_temp.save('h1','4:pregnant_t3:true:'||(dd+84)),'1','pregnant with a due date: waits for an officer'); perform pg_temp.same(pg_temp.ids('pregnant_t3'),'','not counted before that');
-  perform pg_temp.same(public.prb_frail_form_v310(md5('h1')::uuid)->'people'->1->'preg'->>'due',(dd+84)::text,'the form shows the date again');
-  perform pg_temp.same((select count(*)::text from private.prb_frail_log_v310 where code='pregnant_t3'),'1','one line in the log'); perform pg_temp.save('h1','4:pregnant_t3:true:'||(dd+84)); perform pg_temp.same((select count(*)::text from private.prb_frail_log_v310 where code='pregnant_t3'),'1','the same again changes nothing');
-  perform pg_temp.be(1); perform pg_temp.same((select x->'asks'->0->>'due' from jsonb_array_elements(public.prb_frail_list_v310('all',null,null,'waiting')->'rows') x),(dd+84)::text,'the officer sees the date');
-  perform public.prb_frail_decide_v310('06116',4,'pregnant_t3',true); perform pg_temp.same(pg_temp.ids('pregnant_t3')||'|'||pg_temp.ids('waiting'),'4|','week 28, first day: counted');
-  update private.prb_frail_answers_v310 set due_on=dd+85,member_due=dd+85 where code='pregnant_t3'; perform pg_temp.same(pg_temp.ids('pregnant_t3')||'|'||pg_temp.n('pregnant_t3'),'|0','a day earlier: known, not counted yet'); perform pg_temp.same(public.prb_frail_form_v310(md5('h1')::uuid)->'people'->1->'preg'->>'says','true','but still shown as pregnant at the house');
-  update private.prb_frail_answers_v310 set due_on=dd-14,member_due=dd-14 where code='pregnant_t3'; perform pg_temp.same(pg_temp.ids('pregnant_t3'),'4','day 294: last day');
-  update private.prb_frail_answers_v310 set due_on=dd-15,member_due=dd-15 where code='pregnant_t3'; perform pg_temp.same(pg_temp.ids('pregnant_t3')||pg_temp.ids('waiting')||coalesce(public.prb_frail_form_v310(md5('h1')::uuid)->'people'->1->>'preg','-'),'-','after that she leaves the list by herself');
-  perform pg_temp.be(3); perform pg_temp.same(pg_temp.save('h1','4:pregnant_t3:true:'||(dd+200)),'1','another pregnancy: asked again');
-  perform pg_temp.be(1); perform public.prb_frail_decide_v310('06116',4,'pregnant_t3',true); update private.prb_frail_answers_v310 set due_on=dd+30,member_due=dd+30 where code='pregnant_t3';
-  perform pg_temp.be(3); perform pg_temp.same(pg_temp.save('h1','4:pregnant_t3:true:'||(dd+40)),'1','another date goes to the officer'); perform pg_temp.same(pg_temp.save('h1','4:pregnant_t3:false'),'1','so does "delivered"'); perform pg_temp.same(pg_temp.ids('pregnant_t3'),'4','counted until the officer agrees');
-  perform pg_temp.be(1); perform public.prb_frail_decide_v310('06116',4,'pregnant_t3',true); perform pg_temp.same(pg_temp.ids('pregnant_t3')||(select member_due-dd from private.prb_frail_answers_v310 where code='pregnant_t3'),'430','officer: still pregnant, the confirmed date stays');
-  perform public.prb_frail_decide_v310('06116',4,'pregnant_t3',false); perform pg_temp.same(pg_temp.ids('pregnant_t3')||pg_temp.ids('waiting'),'','officer: not pregnant'); perform pg_temp.no('select public.prb_frail_decide_v310(''06116'',12,''pregnant_t3'',true)','FRAIL_INPUT');
-  perform pg_temp.save('h6','12:pregnant_t3:true:'||(dd+10)); perform pg_temp.same(pg_temp.ids('pregnant_t3')||'|'||pg_temp.ids('waiting'),'12|','an officer''s own entry counts at once');
+  -- pregnancy, as told at the house
+  update public.health_persons set gender=(select m from g) where source_pid=12; perform pg_temp.be(3); perform pg_temp.no('select pg_temp.save(''h6'',''12:pregnant_t3:true'')','FRAIL_INPUT'); update public.health_persons set gender=(select f from g) where source_pid=12;
+  perform pg_temp.no(format('select public.prb_frail_save_v310(%L,%L,true)',md5('h1')::uuid,jsonb_build_array(jsonb_build_object('pcucode','06116','pid',4,'code','pregnant_t3','yes',true))),'FRAIL_INPUT');
+  perform pg_temp.be(4); perform pg_temp.no('select pg_temp.save(''h1'',''4:pregnant_t3:true'')','HOUSE_OUT_OF_SCOPE'); perform pg_temp.be(3);
+  perform pg_temp.same(pg_temp.save('h1','4:pregnant_t3:true'),'0','pregnant: nothing waits for an officer'); perform pg_temp.same(pg_temp.ids('pregnant_t3')||'|'||pg_temp.ids('waiting'),'4|','counted at once');
+  perform pg_temp.save('h1','4:pregnant_t3:true'); perform pg_temp.same((select count(*)::text from private.prb_frail_log_v310 where code='pregnant_t3'),'1','the same again changes nothing');
+  perform pg_temp.same(public.prb_frail_form_v310(md5('h1')::uuid)->'people'->1->>'codes','["pregnant_t3"]','the form shows it again');
+  update private.prb_frail_answers_v310 set answered_at=now()-interval '293 days' where code='pregnant_t3'; perform pg_temp.same(pg_temp.ids('pregnant_t3'),'4','day 293: still there');
+  update private.prb_frail_answers_v310 set answered_at=now()-interval '295 days' where code='pregnant_t3'; perform pg_temp.same(pg_temp.ids('pregnant_t3'),'','after 294 days it ends by itself');
+  perform pg_temp.save('h1','4:pregnant_t3:true'); perform pg_temp.same(pg_temp.ids('pregnant_t3'),'4','another pregnancy can be told');
+  perform pg_temp.save('h1','4:pregnant_t3:false'); perform pg_temp.same(pg_temp.ids('pregnant_t3')||pg_temp.ids('waiting'),'','delivered: off at once, nothing waits');
+  perform pg_temp.be(1); perform pg_temp.no('select public.prb_frail_decide_v310(''06116'',4,''pregnant_t3'',true)','FRAIL_INPUT'); perform pg_temp.save('h6','12:pregnant_t3:true'); perform pg_temp.same(pg_temp.ids('pregnant_t3'),'12','an officer can note it too');
   insert into private.prb_frail_source_v310 select '06116',900+i,'resp_chronic' from generate_series(1,12) i;
   perform pg_temp.no('select pg_temp.sync(''[]'',2)','FRAIL_TOO_MANY_GONE'); perform pg_temp.sync('[]',2,true);
   update private.prb_frail_surveys_v310 set surveyed_at=now()-interval '366 days' where house_id=md5('h2')::uuid; perform pg_temp.be(3);
