@@ -56,16 +56,14 @@ def run(*args, **env):
 ok = lambda n: print("ok  ", n)
 
 r = run(); assert r.returncode == 0 and "ยังไม่ส่ง" in r.stdout and not got, r.stderr; ok("without --send nothing is sent")
-assert "ตั้งครรภ์ไตรมาส 3 5 คน" in r.stdout and "พิการการเคลื่อนไหว 2 คน" in r.stdout and "ทางเดินหายใจเรื้อรัง 2 คน" in r.stdout, r.stdout; ok("totals")
+assert "ตั้งครรภ์" not in r.stdout and "พิการการเคลื่อนไหว 2 คน" in r.stdout and "ทางเดินหายใจเรื้อรัง 2 คน" in r.stdout, r.stdout; ok("totals")
 r = run("--send"); assert r.returncode == 0, r.stderr
 path, auth, p = got.pop(); assert path == "/rest/v1/rpc/prb_frail_sync_v310" and auth == "Bearer made-up-key"
 by = lambda c: {x["pid"] for x in p["rows"] if x["code"] == c}
-assert by("pregnant_t3") == {1, 2, 3, 6, 7, 9}, by("pregnant_t3"); ok("week 28 to 42; LMP first, else EDC; delivered, type 2 and too early are out; who reaches it soon is sent with the day")
-preg = {x["pid"]: (x["from"], x["to"]) for x in p["rows"] if x["code"] == "pregnant_t3"}
-assert preg[1] == (day(0), day(98)) and preg[3] == (day(-98), day(0)) and preg[2][0] == day(1) and preg[6] == (day(0), day(98)) and preg[7] == (day(-4), day(94)); ok("196 and 294 days")
+assert not by("pregnant_t3"); ok("pregnancy is not taken from JHCIS, whatever it holds")
 assert by("mobility_disab") == {11, 22}; ok("physical disability once; types 1 and 3 only")
 assert by("resp_chronic") == {13, 14}; ok("J44 and J45 that are not discharged; J46, dead and house 0 are out")
-assert p["codes"] == ["pregnant_t3", "mobility_disab", "resp_chronic"] and {k for x in p["rows"] for k in x} == {"pid", "code", "from", "to"}; ok("no name and no diagnosis code is sent")
+assert p["codes"] == ["mobility_disab", "resp_chronic"] and {k for x in p["rows"] for k in x} == {"pid", "code"}; ok("no name and no diagnosis code is sent")
 run("--send", "--cardio"); p = got.pop()[2]; assert by("cardio_stroke") == {17, 19}; ok("tenth group only when asked: I20-I25, I50, I60-I69")
 script[:] = [(400, '{"message":"FRAIL_TOO_MANY_GONE 9 of 10"}')]; r = run("--send"); assert r.returncode == 2 and "FRAIL_TOO_MANY_GONE 9 of 10" in r.stderr; ok("a refusal is told")
 r = run("--send", SUPABASE_URL="http://example.com"); assert r.returncode == 2; got.clear(); ok("only the right kind of address")

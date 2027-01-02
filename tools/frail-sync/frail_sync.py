@@ -1,6 +1,7 @@
 """Send the vulnerable groups that JHCIS knows to PRB Plus (public.prb_frail_sync_v310). Runs on the main machine.
 
-The rules are those of the PinHouse catalogue for JHCIS, v1: third trimester (week 28 to 42, no delivery noted), physical disability, COPD and asthma.
+The rules are those of the PinHouse catalogue for JHCIS, v1: physical disability, COPD and asthma. Pregnancy is not read here: our JHCIS
+gets it only after the birth, so its "0" would be wrong. It comes from the survey at the houses.
 Reads JHCIS only. Without --send it prints totals and sends nothing. Only the person number and the group leave the machine: no name, identity number or diagnosis code.
 Settings are environment variables: JHCIS_DB_HOST, JHCIS_DB_PORT, JHCIS_DB_USER, JHCIS_DB_PASS, JHCIS_DB_NAME, JHCIS_PCUCODE,
 and for --send SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY. Keep them in the private folder of the machine, never in this folder.
@@ -15,23 +16,22 @@ import sys
 import time
 import urllib.error
 import urllib.request
-from datetime import date, datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone
 
 import pymysql
 
 TZ = timezone(timedelta(hours=7))  # the clock of the centre
-AHEAD = 35  # also those who reach week 28 soon, so that a day without sending does no harm
 LIVES = "p.pcucodeperson=%s AND p.typelive IN ('1','3') AND p.dischargetype='9' AND EXISTS(SELECT 1 FROM house h WHERE h.pcucode=p.pcucodeperson AND h.hcode=p.hcode AND h.hcode<>0)"
 CHRONIC = ("SELECT DISTINCT p.pid FROM person p JOIN personchronic c ON c.pcucodeperson=p.pcucodeperson AND c.pid=p.pid "
            "WHERE " + LIVES + " AND c.datedischart IS NULL AND ({})")
-LABEL = {"pregnant_t3": "ตั้งครรภ์ไตรมาส 3", "mobility_disab": "พิการการเคลื่อนไหว", "resp_chronic": "ทางเดินหายใจเรื้อรัง", "cardio_stroke": "หัวใจและหลอดเลือดสมอง"}
+LABEL = {"mobility_disab": "พิการการเคลื่อนไหว", "resp_chronic": "ทางเดินหายใจเรื้อรัง", "cardio_stroke": "หัวใจและหลอดเลือดสมอง"}
 
 
 class Stop(Exception):
     """A reason, in plain words, for not sending."""
 
 
-def read(conn, pcu: str, today: date, cardio: bool) -> list[dict]:
+def read(conn, pcu: str, cardio: bool) -> list[dict]:
     out = []
     with conn.cursor() as c:
         try:
@@ -39,18 +39,6 @@ def read(conn, pcu: str, today: date, cardio: bool) -> list[dict]:
         except pymysql.err.MySQLError:
             pass  # MySQL before 5.6.5; everything below only selects
         c.execute("START TRANSACTION WITH CONSISTENT SNAPSHOT")
-        c.execute("SELECT p.pid,a.lmp,a.edc FROM person p JOIN visitancpregnancy a ON a.pcucodeperson=p.pcucodeperson AND a.pid=p.pid WHERE " + LIVES +
-                  " AND NOT EXISTS(SELECT 1 FROM visitancdeliver d WHERE d.pcucodeperson=a.pcucodeperson AND d.pid=a.pid AND d.pregno=a.pregno)"
-                  " AND (a.lmp>=%s OR a.edc>=%s)", (pcu, today - timedelta(days=294), today - timedelta(days=14)))
-        found: dict[int, tuple[date, date]] = {}
-        for pid, lmp, edc in c.fetchall():
-            start = lmp if isinstance(lmp, date) else edc - timedelta(days=280) if isinstance(edc, date) else None  # a zero date comes as text or None
-            if start is None:
-                continue
-            a, b = start + timedelta(days=196), start + timedelta(days=294)
-            if b >= today and a <= today + timedelta(days=AHEAD) and (int(pid) not in found or found[int(pid)][0] < a):
-                found[int(pid)] = (a, b)
-        out += [{"pid": pid, "code": "pregnant_t3", "from": a.isoformat(), "to": b.isoformat()} for pid, (a, b) in sorted(found.items())]
         # Joined on the disability table of JHCIS, as PinHouse does: type 3 = physical.
         c.execute("SELECT DISTINCT p.pid FROM person p JOIN personunable1type u ON u.pcucodeperson=p.pcucodeperson AND u.pid=p.pid "
                   "JOIN cpersonincomplete t ON t.incompletecode=u.typecode WHERE " + LIVES + " AND t.incompletetype=3", (pcu,))
@@ -107,12 +95,11 @@ def main() -> int:
         conn = pymysql.connect(host=need("JHCIS_DB_HOST"), port=int(os.environ.get("JHCIS_DB_PORT") or 3306), user=need("JHCIS_DB_USER"), password=need("JHCIS_DB_PASS"),
                                database=os.environ.get("JHCIS_DB_NAME") or "jhcisdb", charset="utf8", connect_timeout=10, read_timeout=120, autocommit=False)
         try:
-            rows = read(conn, pcu, now.date(), o.cardio)
+            rows = read(conn, pcu, o.cardio)
         finally:
             conn.close()
         codes = [k for k in LABEL if o.cardio or k != "cardio_stroke"]
-        day = now.date().isoformat()
-        total = " · ".join(f"{LABEL[k]} {sum(r['code'] == k and r.get('from', day) <= day for r in rows)} คน" for k in codes)
+        total = " · ".join(f"{LABEL[k]} {sum(r['code'] == k for r in rows)} คน" for k in codes)
         if not rows:
             raise Stop("อ่านไม่พบใครเลย ไม่ส่ง กรุณาตรวจ JHCIS")
         if not o.send:
