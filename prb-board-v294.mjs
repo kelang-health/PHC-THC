@@ -1,4 +1,5 @@
 // Chair's board: the community at a glance and the load of each volunteer. Sorted by name, never by who did most.
+import {boardCard} from './prb-appt-v308.mjs?v=2.0.306';
 import {FLAGS,add,client,dayText,el,esc,fill,keyFor,known,me,nav,num,openSheet,rpc,say,scopeOf,setScope,share,sharedCall,timeText,troubleText} from './prb-core-v294.mjs?v=2.0.306';
 import {fieldSummary} from './prb-work-v294.mjs?v=2.0.306';
 import {openMap} from './prb-today-v294.mjs?v=2.0.306';
@@ -18,6 +19,7 @@ export async function open(){
   try{
    const d=await load(p);if(!s.open)return;const t=d.totals||{},cell=(k,v,u)=>el('div',{class:'prb-fact'},el('span',{text:k}),el('strong',{text:v==null?'ยังไม่มีข้อมูล':num(v)+' '+u}));
    fill(s.body,el('p',{class:'prb-count',text:'ข้อมูล ณ '+timeText(d.as_of)}),
+    boardCard(p),
     el('div',{class:'prb-facts'},cell('อสม.',t.volunteers,'คน'),cell('บ้าน',t.houses,'หลัง'),cell('ประชากร',t.people,'คน'),cell('บ้านไม่มีผู้ดูแล',t.houses_without_volunteer,'หลัง'),cell('งานเลยกำหนด',t.overdue,'งาน'),cell('คำขอรอตรวจ',t.requests_waiting,'เรื่อง'),cell('ติดต่อไม่ได้',t.not_reached,'คน')),
     d.full?null:el('p',{class:'prb-note',text:'ช่อง “ยังไม่มีข้อมูล” รอเปิดใช้ส่วนฐานข้อมูล ไม่ได้แปลว่าเป็นศูนย์'}),
     el('section',{class:'prb-card'},el('h3',{text:'ความครอบคลุมแยกงาน'}),...(d.coverage||[]).map(c=>{const n=share(c.complete,c.target);return el('div',{class:'prb-cover'},el('p',{},el('b',{text:c.task_label}),el('br'),pctText(c.complete,c.target)),n==null?null:el('progress',{max:'100',value:String(n),'aria-label':c.task_label}));}),d.coverage?.length?null:el('p',{text:'ยังไม่มีข้อมูล'})),

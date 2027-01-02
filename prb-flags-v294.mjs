@@ -11,5 +11,7 @@ export const FLAGS=Object.freeze({
  phase4:true,   // area analysis (officer accounts only)
  // The database part was installed on 27 Dec 2026 (migrations 20261227074419, 20261227074634, 20261227074751).
  // false = screens go back to the functions of before and say plainly which numbers are not available.
- serverReady:true
+ serverReady:true,
+ // Appointments from JHCIS. Stays false until supabase/proposed/appointments-v308.sql is installed and the main machine sends them.
+ appts:false
 });
