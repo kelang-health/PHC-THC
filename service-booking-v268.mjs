@@ -3,6 +3,7 @@
 // everything else loads only after it is pressed. All rules are enforced by the database.
 import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from './config.js?v=2.0.306';
 import {getSharedSupabase} from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
+import {on as showAway,label as liveLabel,warning} from './prb-people-v309.mjs?v=2.0.306';
 const names={pending:'แจ้งแล้ว รอตรวจสอบสิทธิ',booked:'แจ้งแล้ว รอตรวจสอบสิทธิ',confirmed:'ผ่านการตรวจสอบ รอแจ้งวันนัด',attended:'มารับบริการแล้ว',no_show:'ไม่มารับบริการ',cancelled:'ยกเลิกแล้ว',rejected:'ไม่ผ่านการตรวจสอบ'};
 const levels=['ซ่อน','ดูอย่างเดียว','จองได้','จัดการได้'];
 const toldNames={ok:'แจ้งแล้ว มาได้',change:'ขอเปลี่ยนวัน รอเจ้าหน้าที่',unreached:'ติดต่อไม่ได้ ลองใหม่'};
@@ -42,7 +43,7 @@ const client=await getSharedSupabase(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 const host=document.getElementById('service-booking');
 let owner=null,seq=0;
 async function rpc(name,args){
- const {data,error}=await client.rpc('svc_booking_'+name+({find:'_v270',book:'_v270',home:'_v272',told:'_v272'}[name]||'_v268'),args);
+ const {data,error}=await client.rpc('svc_booking_'+name+({away:'_v309',find:'_v270',book:'_v270',home:'_v272',told:'_v272'}[name]||'_v268'),args);
  if(error)throw Error(/^(22023|42501)$/.test(error.code||'')?error.message:'ทำรายการไม่สำเร็จ กรุณาตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง');
  return data;
 }
@@ -61,14 +62,16 @@ function paint(b,todo){
  b.dataset.todo=todo||0;b.innerHTML=`<i aria-hidden="true"></i><span><b>จองบริการสุขภาพ</b><small>${todo?`มีนัดต้องแจ้ง ${num(todo)} รายการ`:'ตรวจคัดกรองและวัคซีน'}</small></span><em>${todo?'แจ้งนัด':'เริ่มจอง'}</em>`;
 }
 
-async function open(opener){
+// The house page and the name search open the booking with the person already looked up.
+document.addEventListener('prb:book-person',e=>{const b=document.getElementById('svc-entry');if(b)open(b,e.detail.query);});
+async function open(opener,ask=''){
  if(document.getElementById('svc-dialog'))return;
  const d=document.createElement('dialog');d.id='svc-dialog';d.setAttribute('aria-labelledby','svc-title');
  d.innerHTML='<header><strong id="svc-title">จองบริการสุขภาพ</strong><button type="button" data-close>ปิด ×</button></header><nav aria-label="ส่วนของหน้า"></nav><div class="body"></div>';
  const nav=d.querySelector('nav'),body=d.querySelector('.body');
  d.querySelector('[data-close]').onclick=()=>d.close();d.onclose=()=>{d.remove();if(opener.isConnected)opener.focus();};
  document.body.append(d);d.showModal();
- let home={},view=Number(opener.dataset.todo)?'list':'search',ticket=0;
+ let home={},view=Number(opener.dataset.todo)&&!ask?'list':'search',ticket=0;
  const note=(text,bad)=>{let e=body.querySelector('.say');if(!e){e=document.createElement('p');e.setAttribute('role','status');body.prepend(e);}e.className='say'+(bad?' bad':'');e.textContent=text;e.scrollIntoView({block:'nearest'});};
  // Runs one action with its button locked; a stale answer after leaving the page is dropped.
  const act=(button,fn)=>async event=>{event?.preventDefault?.();button.disabled=true;try{await fn();}catch(e){if(d.open)note(e.message,true);}finally{button.disabled=false;}};
@@ -92,14 +95,21 @@ async function open(opener){
    const done=new Map(p.services.filter(s=>live(s.status)).map(s=>[rounds.get(s.round).service_name,s.status]));
    const left=p.services.filter(s=>!s.status),room=left.some(s=>rounds.get(s.round).free>0);
    a.innerHTML=`<strong>${esc(p.name)}</strong><span>อายุ ${esc(p.age)} ปี · ${esc(house(p))}</span>`+[...done].map(([n,s])=>`<span class="tag ${esc(s)}">${esc(n)}: ${esc(names[s])}</span>`).join('')+(home.level<2?names2.map(n=>`<span class="tag">จองได้: ${esc(n)}</span>`).join(''):left.length&&!room?'<span class="tag cancelled">รับครบจำนวนแล้ว</span>':'');
-   if(home.level>=2&&room){const b=document.createElement('button');b.type='button';b.className='main';b.textContent=done.size?'จองบริการอื่นเพิ่ม':'จอง';b.onclick=()=>a.replaceWith(bookForm(p,a));a.append(b);}
+   if(home.level>=2&&room){const b=document.createElement('button');b.type='button';b.className='main';b.textContent=done.size?'จองบริการอื่นเพิ่ม':'จอง';b.onclick=()=>a.replaceWith(p.away&&!p.confirmed?askFirst(p,a):bookForm(p,a));a.append(b);}
+   if(showAway)a.querySelector('strong').nextElementSibling.after(liveLabel(!p.away,p.confirmed));
+   if(p.away&&p.excluded){a.querySelector('button')?.remove();a.insertAdjacentHTML('beforeend','<small>เจ้าหน้าที่ตรวจแล้วว่าไม่อยู่ในพื้นที่ ถ้ากลับมาอยู่จริง กรุณาแจ้งเจ้าหน้าที่</small>');}
    return a;
   };
+  // Somebody who is not in the area: the warning first, the booking form only after the confirmation is kept.
+  const askFirst=(p,old)=>{const w=document.createElement('article');w.append(warning({source_pcucode:p.pcu,source_pid:p.pid,display_name:p.name},'จองบริการ',()=>{p.confirmed=true;w.replaceWith(bookForm(p,card(p)));},()=>w.replaceWith(old)));return w;};
   form.onsubmit=act(form.querySelector('button'),async()=>{
-   const data=await rpc('find',{p_query:form.elements.q.value});if(!alive())return;
+   const q=form.elements.q.value;let trouble='';
+   const [data,more]=await Promise.all([rpc('find',{p_query:q}),showAway&&q.trim().length>1?rpc('away',{p_query:q}).catch(e=>{trouble=e.message;return null;}):null]);if(!alive())return;
    rounds=new Map(data.rounds.map(r=>[r.id,r]));body.querySelector('.say')?.remove();
    count.textContent=data.matched?`พบ ${num(data.matched)} คน`+(data.matched>data.items.length?` · แสดง ${data.items.length} คนแรก พิมพ์ชื่อเพื่อค้นให้แคบลง`:''):'ไม่พบผู้ที่จองได้ตามที่ค้น ตรวจตัวสะกด หรือสอบถามเจ้าหน้าที่';
-   box.replaceChildren(...data.items.map(card));
+   const here=new Set(data.items.map(p=>p.pid)),away=(more?.items||[]).filter(p=>!here.has(p.pid)).map(p=>({...p,away:true,services:p.services.filter(s=>rounds.has(s.round))}));
+   if(away.length)count.textContent=(data.matched?count.textContent+' · ':'')+`ไม่อยู่ในพื้นที่ ${num(away.length)} คน`;
+   box.replaceChildren(...data.items.map(card),...away.map(card));if(trouble)note('ค้นคนที่ไม่อยู่ในพื้นที่ไม่สำเร็จ: '+trouble,true);
   });
   const bookForm=(p,old)=>{
    const f=document.createElement('form'),manage=home.level===3,picked=new Set();
@@ -137,6 +147,7 @@ async function open(opener){
    };
    step1();return f;
   };
+  if(ask){form.elements.q.value=ask;ask='';form.requestSubmit();}
  }
 
  async function list(alive){

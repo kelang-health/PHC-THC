@@ -1,4 +1,5 @@
 import {getSharedSupabase,getSharedProfile,sharedCall,invalidateShared,bindPortalActivation} from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
+import {FLAGS} from './prb-flags-v294.mjs?v=2.0.306';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=v=>Number(v||0).toLocaleString('th-TH');
 const labels={assigned:'บ้านที่ผูกกับฉัน',care:'บ้านดูแล',review:'รอตรวจสอบ',empty:'บ้านว่าง'};
@@ -73,7 +74,8 @@ function openMembers(houseId){
 }
 async function openHouse(row,button){if(!row)return;opening++;
  if(row.house_group==='review'){if(row.review)document.dispatchEvent(new CustomEvent('phc:open-house-registration-review',{detail:{houseId:row.id}}));else document.dispatchEvent(new CustomEvent('phc:open-house-detail',{detail:{houseId:row.id}}));return;}
- if(row.house_group==='care'){openMembers(row.id);return;}
+ // With everybody shown, a house without targets opens the same page: its people are there in grey.
+ if(row.house_group==='care'||(FLAGS.people&&row.house_group==='empty')){openMembers(row.id);return;}
  await openNotice(row,button);
 }
 async function openNotice(row,button){close();const o=document.createElement('div');overlay=o;o.returnFocus=button;o.previousOverflow=document.body.style.overflow;document.body.style.overflow='hidden';o.className='hg25-overlay';o.innerHTML='<section class="hg25-dialog" role="dialog" aria-modal="true" aria-labelledby="hg25-title"><button type="button" class="hg25-close" data-hg-close>ปิด</button><h2 id="hg25-title">รายละเอียดบ้าน</h2><div data-hg-notice role="status">กำลังโหลดข้อมูลทะเบียน…</div></section>';document.body.append(o);o.querySelector('[data-hg-close]').onclick=close;o.onclick=e=>{if(e.target===o)close();};document.addEventListener('keydown',escapeDialog);o.querySelector('[data-hg-close]').focus();

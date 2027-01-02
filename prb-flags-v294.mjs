@@ -13,5 +13,7 @@ export const FLAGS=Object.freeze({
  // false = screens go back to the functions of before and say plainly which numbers are not available.
  serverReady:true,
  // Appointments from JHCIS. Stays false until supabase/proposed/appointments-v308.sql is installed and the main machine sends them.
- appts:false
+ appts:false,
+ // Everybody in the house, with a label. Stays false until supabase/proposed/house-people-v309.sql is installed.
+ people:false
 });

@@ -1,6 +1,6 @@
 const fs=require('fs'),path=require('path'),assert=require('node:assert/strict');
 const {chromium}=require('C:/Users/acer/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
-const source=fs.readFileSync(path.join(__dirname,'..','house-groups-v2225.mjs'),'utf8').replace(/^import[^\n]*\n/,'').replaceAll('export ','');
+const source=fs.readFileSync(path.join(__dirname,'..','house-groups-v2225.mjs'),'utf8').replace(/^import[^\n]*\n/gm,'').replace(/^/,'const FLAGS={people:false};\n').replaceAll('export ','');
 const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8'),nav=html.match(/<nav id="portal-nav"[\s\S]*?<\/nav>/)[0];
 const css=fs.readFileSync(path.join(__dirname,'..','style.css'),'utf8');
 (async()=>{const browser=await chromium.launch({channel:'msedge',headless:true});try{
