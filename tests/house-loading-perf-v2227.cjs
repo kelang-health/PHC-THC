@@ -1,7 +1,7 @@
 const fs=require('fs'),path=require('path'),assert=require('node:assert/strict');
 const {chromium}=require('C:/Users/acer/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
 const read=n=>fs.readFileSync(path.join(__dirname,'..',n),'utf8');
-const moduleBody=n=>read(n).replace(/^import[^\n]*\n/,'').replaceAll('export ','');
+const moduleBody=n=>read(n).replace(/^import[^\n]*\n/gm,'').replaceAll('export ','');
 const runtime=read('shared-runtime-v2035.mjs');
 const cacheCode=runtime.slice(runtime.indexOf('export async function sharedCall'),runtime.indexOf('export function sharedDiagnostics')).replaceAll('export ','');
 const fixture=[{id:'care',house_no:'1',moo:'7',community:'หนองวัวเฒ่า',house_group:'care',target_count:2,type2_count:0,reason:'มีเป้าหมาย'},
@@ -22,7 +22,7 @@ const fixture=[{id:'care',house_no:'1',moo:'7',community:'หนองวัว�
  document.querySelectorAll('[data-portal-view]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-portal-panel]').forEach(p=>p.hidden=p.dataset.portalPanel!==b.dataset.portalView);document.dispatchEvent(new CustomEvent('phc:portal-view-changed',{detail:{view:b.dataset.portalView}}));});`});
  await page.addScriptTag({content:read('perf-diagnostics-v2034.mjs')});
  await page.addScriptTag({content:`(()=>{${moduleBody('house-registration-review-v2202.mjs')} initHouseRegistrationReview2202('','');})();`});
- await page.addScriptTag({content:`(()=>{${moduleBody('house-groups-v2225.mjs')} initHouseGroupsV2225('','');})();`});
+ await page.addScriptTag({content:`(()=>{const FLAGS={people:false};${moduleBody('house-groups-v2225.mjs')} initHouseGroupsV2225('','');})();`});
  const settle=()=>page.waitForFunction(()=>!PHCPerfDiagnostics.report().activeNav);
  const report=()=>page.evaluate(()=>PHCPerfDiagnostics.report());
  async function respond(data){await page.waitForFunction(()=>testCalls.filter(n=>n==='house_groups_v2225').length>0);assert.ok(pending.length);await pending.shift().fulfill({json:data});}
