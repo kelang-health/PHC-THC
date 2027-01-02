@@ -23,7 +23,7 @@ async function load(p,at){
  return {as_of:new Date().toISOString(),partial:true,houses:houses.map(h=>({id:h.id,house_no:h.house_no,moo:h.moo,community:h.community,latitude:h.latitude,longitude:h.longitude,members:h.member_count??null,volunteer:h.volunteer_pid!=null,urgent:n(u,h),today:n(t,h),overdue:null,unscreened:null,other:0,target:null,coord_issue:noPoint(h)?'missing':h.review_required?'review':null,dup_point:points.get(at6(h))>1}))};
 }
 let leaflet;
-function mapLibrary(){
+export function mapLibrary(){
  if(window.L?.map)return Promise.resolve(window.L);
  return leaflet??=new Promise((ok,no)=>{if(!document.querySelector('link[href*="leaflet@1.9.4"]')){const l=document.createElement('link');l.rel='stylesheet';l.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';document.head.append(l);}
   const s=document.createElement('script');s.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';s.onload=()=>window.L?.map?ok(window.L):no(Error('MAP'));s.onerror=()=>no(Error('MAP'));document.head.append(s);setTimeout(()=>no(Error('MAP')),12000);}).catch(e=>{leaflet=null;throw e;});

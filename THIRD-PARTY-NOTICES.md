@@ -4,6 +4,8 @@
 
 `live-icons-3d.webp` contains resized images from the same set: house with garden and check mark button, luggage, warning, spiral calendar, stethoscope.
 
+`frail-icons-3d.webp` contains resized and combined images from the same set: baby, old man, house with old woman, pregnant woman, manual wheelchair, lungs, person in bed, drop of blood, bubbles, anatomical heart, clipboard.
+
 `people-icons-3d.webp` contains resized and combined images from the same project: baby, boy, backpack, person, basketball, construction worker, old man, old woman, older person, house, person in bed, person in manual wheelchair, drop of blood, candy.
 
 `result-icons-3d.webp` contains resized images from the same project, used on the screening result cards.

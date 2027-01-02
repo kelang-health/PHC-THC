@@ -1,5 +1,6 @@
 // First page: what to do today, and the list behind every number.
 import {box,refreshBox} from './prb-appt-v308.mjs?v=2.0.309';
+import {box as frailBox,on as frailOn,refreshBox as refreshFrail} from './prb-frail-v310.mjs?v=2.0.309';
 import {FLAGS,TAGS,add,canManage,client,closeSheets,dayText,dueText,el,esc,fill,hasOwnWork,known,me,nav,num,openSheet,refreshWork,rpc,say,scopeOf,scopeText,share,tag,timeText,troubleText} from './prb-core-v294.mjs?v=2.0.309';
 import {PAGE,countRows,countText,isWatch,loadBucket,loadToday,myHouses,noPoint,repeatIsWholeCommunity} from './prb-work-v294.mjs?v=2.0.309';
 import {bindPortalActivation,isPortalViewActive} from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
@@ -106,7 +107,7 @@ function doors(p){
  return list.length?el('nav',{class:'prb-home prb-row prb-doors','aria-label':'เมนูอื่น'},...list):null;
 }
 // The appointment box keeps its place while the rest is drawn again.
-const put=(...k)=>fill(host,FLAGS.appts&&k[0]?box:null,...k);
+const put=(first,...k)=>fill(host,FLAGS.appts&&first?box:null,first,frailOn&&first!==undefined?frailBox:null,...k);
 function draw(p,d){
  const b=d.buckets||{},cell=(kind,title,n,unit,sub,action)=>{const off=n==null;return el('button',{type:'button',class:`prb-kpi ${kind}${n===0?' zero':''}${off?' off':''}`,data:{kpi:kind},onclick:action},el('span',{class:'prb-kpi-name'},el('i',{'aria-hidden':'true',text:TAGS[kind]?.[0]||'⌖'}),title),el('strong',{text:off?'ยังไม่มีข้อมูล':num(n)+' '+unit}),el('small',{text:sub}));};
  const sub=k=>b[k]==null?(k==='overdue'&&!FLAGS.serverReady?'รอฐานข้อมูล':'โหลดไม่ได้ กดเพื่อลองใหม่'):b[k].people!=null&&b[k].tasks?`${num(b[k].people)} คน`:HINT[k];
@@ -126,8 +127,8 @@ const explainOverdue=()=>openSheet('งานเลยกำหนด').body.app
 export async function render(force=false){
  if(!FLAGS.phase1||!host)return;
  const mine=++ticket,p=await me();if(mine!==ticket||!isPortalViewActive('overview'))return;
- if(!p||p.role==='admin'){if(p)refreshBox(p);put(p&&doors(p));shown='';return;}
- const at=scopeOf(p),id=p.user_id+at.scope+at.pid;refreshBox(p);
+ if(!p||p.role==='admin'){if(p){refreshBox(p);refreshFrail(p);}put(p?doors(p):undefined);shown='';return;}
+ const at=scopeOf(p),id=p.user_id+at.scope+at.pid;refreshBox(p);refreshFrail(p);
  if(force){refreshWork();(await import('./prb-core-v294.mjs?v=2.0.309')).invalidateShared('report-snapshot:');}
  if(shown!==id){put(el('section',{class:'prb-home'},el('h2',{text:TITLE}),say('wait','กำลังรวมงานของคุณ…')),doors(p));shown=id;}
  else host.querySelector('.prb-home:not(.prb-appt)')?.setAttribute('aria-busy','true');
