@@ -29,19 +29,19 @@ const no=(p,re)=>assert.rejects(p,re),DENY=/permission denied|NOT_ALLOWED|REQUIR
 const counts=(i,s='self',o=null)=>as(i,()=>q('public.prb_appt_counts_v308($1,$2)',[s,o])),list=(i,b,s='self',o=null,l=50,f=0)=>as(i,()=>q('public.prb_appt_list_v308($1,$2,$3,$4,$5)',[s,o,b,l,f]));
 const tell=(i,ref,d,r,w=null)=>as(i,()=>q('public.prb_appt_tell_v308($1,$2,$3,$4,$5)',['06116',ref,d,r,w]));
 let tick=0;const send=(rows,o={})=>as(0,()=>q('public.prb_appt_sync_v308($1)',[{pcucode:'06116',as_of:new Date(Date.now()-6e4+(++tick)).toISOString(),from:day(-20),to:day(30),rows,...o}]),'service_role');
-const A=(ref,pid,d,o={})=>({ref,pid,date:day(d),time:'08:30',place:'ศูนย์',kind:'dm_ht',status:'booked',...o});
+const A=(ref,pid,d,o={})=>({ref,pid,date:day(d),time:'08:30',place:'ศูนย์',kinds:['dm_ht'],status:'booked',...o});
 
 assert.deepEqual(await counts(3),{enabled:false});await no(send([]),/APPT_OFF/);ok('off after installing: no numbers, nothing accepted');
 await db.exec("insert into private.prb_appt_kinds_v308 values('dm_ht','นัดเบาหวาน ความดัน',false),('vaccine','วัคซีนเด็ก',true);update private.prb_appt_config_v308 set enabled=true,communities='{a}'");
 assert.deepEqual(await counts(3),{enabled:false},'no data yet is not zero');
-const base=[A('a1',1,1),A('a2',2,1,{kind:'vaccine'}),A('a3',1,5),A('a4',3,1),A('a5',4,2),A('a6',5,1),A('a7',6,0,{time:''}),A('a8',2,-3),A('a9',2,-4,{status:'attended'}),A('a10',1,-15),A('a11',9,1),A('a12',777,1),A('a13',1,20),A('a14',2,3,{kind:'secret_x'})];
+const base=[A('a1',1,1),A('a2',2,1,{kinds:['vaccine','a4_blood']}),A('a3',1,5),A('a4',3,1),A('a5',4,2),A('a6',5,1),A('a7',6,0,{time:''}),A('a8',2,-3),A('a9',2,-4,{status:'attended'}),A('a10',1,-15),A('a11',9,1),A('a12',777,1),A('a13',1,20),A('a14',2,3,{kinds:['secret_x']})];
 assert.deepEqual(await send(base),{sent:14,kept:11,gone:0});ok('only known people of the pilot community are kept');
 const v=await counts(3);assert.equal(v.enabled,true);assert.deepEqual([v.today,v.tomorrow,v.week,v.untold,v.late,v.waiting],[0,2,4,4,1,0]);
 assert.deepEqual([(await counts(2,'community')).week,(await counts(2)).week,(await counts(2,'volunteer',101)).week,(await counts(1,'all')).week],[7,1,4,7]);
 assert.deepEqual(await counts(4),{enabled:false});assert.deepEqual(await counts(5,'community'),{enabled:false});ok('volunteer, chair, chosen volunteer, officer; a community outside the pilot sees nothing');
 for(const [i,s,o] of [[3,'self',null],[2,'community',null],[2,'volunteer',103],[1,'all',null]]){const c=await counts(i,s,o);for(const b of ['today','tomorrow','week','late','waiting','untold']){const l=await list(i,b,s,o);assert.equal(l.total,c[b]);assert.equal(l.rows.length,l.total);assert.equal(l.owners.reduce((n,x)=>n+x.total,0),l.total);}}
 const pages=[];for(let f=0;f<7;f+=3)pages.push(...(await list(2,'week','community',null,3,f)).rows.map(r=>r.ref));assert.equal(new Set(pages).size,7);ok('every count equals its list; pages do not repeat');
-const wk=await list(3,'week');assert.deepEqual(wk.rows.map(r=>[r.ref,r.label]).sort(),[['a1','นัดรับบริการ'],['a14','นัดรับบริการ'],['a2','วัคซีนเด็ก'],['a3','นัดรับบริการ']]);assert.doesNotMatch(JSON.stringify(await list(2,'week','community')),/dm_ht|secret|kind|เบาหวาน/);ok('a kind is named only when the centre allows it');
+const wk=await list(3,'week');assert.deepEqual(wk.rows.map(r=>[r.ref,r.label]).sort(),[['a1','นัดรับบริการ'],['a14','นัดรับบริการ'],['a2','เจาะเลือด · วัคซีนเด็ก'],['a3','นัดรับบริการ']]);assert.doesNotMatch(JSON.stringify(await list(2,'week','community')),/dm_ht|secret|kind|เบาหวาน/);ok('a kind is named only when the centre allows it; two kinds on one day are one appointment');
 await no(counts(0),DENY);await no(counts(6),DENY);await no(counts(2,'volunteer',102),DENY);await no(as(0,()=>q('public.prb_appt_counts_v308()'),'anon'),DENY);
 for(const t of ['prb_appts_v308','prb_appt_log_v308','prb_appt_config_v308','prb_appt_kinds_v308'])for(const r of ['authenticated','service_role','anon'])await no(as(3,()=>db.query('select * from private.'+t),r),/permission denied/);
 await no(as(1,()=>q("public.prb_appt_sync_v308('{}')")),DENY);await no(as(1,()=>q('public.prb_appt_answers_v308(null)')),DENY);await no(as(1,()=>q("private.prb_appt_mine_v308(1)")),DENY);ok('no direct table; only the sync program may send');

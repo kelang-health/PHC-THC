@@ -5,18 +5,21 @@
 create table private.prb_appt_config_v308(
   only_row boolean primary key default true check(only_row),
   enabled boolean not null default false,
-  communities text[] not null default '{}',              -- private.community_key() of each pilot community; '{*}' = all
+  communities text[] not null default '{*}',             -- '{*}' = all (the centre's choice, 2 Jan 2027), or private.community_key() of each one
   as_of timestamptz, synced_at timestamptz);
 insert into private.prb_appt_config_v308 default values;
 
 create table private.prb_appt_kinds_v308(
   code text primary key check(code ~ '^[a-z0-9_]{1,30}$'), label text not null check(char_length(label) between 1 and 60),
   show_name boolean not null default false);
+-- The kinds JHCIS has. None of them names a disease. The centre said every kind may be shown by name.
+insert into private.prb_appt_kinds_v308 values('a1_medicine','รับยา',true),('a2_result','ฟังผล',true),('a3_wound','ทำแผล',true),('a4_blood','เจาะเลือด',true),
+  ('a5_dtx','ตรวจน้ำตาลปลายนิ้ว',true),('a6_bp','วัดความดัน',true),('b_vaccine','รับวัคซีน',true);
 
 create table private.prb_appts_v308(
   source_pcucode text not null, ref text not null check(ref ~ '^[A-Za-z0-9:_-]{1,80}$'),
   source_pid bigint not null, appt_date date not null, appt_time text check(appt_time ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'),
-  place text not null default '' check(char_length(place)<=80), kind text references private.prb_appt_kinds_v308(code),
+  place text not null default '' check(char_length(place)<=80), kinds text[] not null default '{}',
   status text not null check(status in ('booked','attended','cancelled')),
   told text check(told in ('told','change','unreached','came')), told_by uuid, told_at timestamptz, want_date date,
   synced_at timestamptz not null default now(),
@@ -47,12 +50,11 @@ language sql stable security definer set search_path='' as $$
   with clock as materialized (select (now() at time zone 'Asia/Bangkok')::date d,(c.as_of at time zone 'Asia/Bangkok')::date seen from private.prb_appt_config_v308 c),
   h as materialized (select * from private.prb_houses_v294(p_scope,p_owner_pid) x where private.prb_appt_on_v308(x.community)),
   a as (select a.*,p.display_name,h.id house_id,h.house_no,h.community,h.volunteer_pid,clock.d,clock.seen,
-      case when k.show_name then k.label else 'นัดรับบริการ' end label,
+      coalesce((select string_agg(k.label,' · ' order by k.code) from private.prb_appt_kinds_v308 k where k.code=any(a.kinds) and k.show_name),'นัดรับบริการ') label,
       case when a.appt_date<clock.d and a.told in ('told','unreached') and (a.told_at at time zone 'Asia/Bangkok')::date<=a.appt_date then null else a.told end state
     from clock join private.prb_appts_v308 a on a.status='booked' and a.appt_date between clock.d-14 and clock.d+7
     join public.health_persons p on p.source_pcucode=a.source_pcucode and p.source_pid=a.source_pid and p.active
-    join h on h.source_pcucode=p.house_pcucode and h.hcode=p.hcode
-    left join private.prb_appt_kinds_v308 k on k.code=a.kind)
+    join h on h.source_pcucode=p.house_pcucode and h.hcode=p.hcode)
   select source_pcucode,ref,source_pid,display_name,house_id,house_no,community,volunteer_pid,appt_date,appt_time,place,label,state,told_by,told_at,want_date,
     array_remove(array[case when appt_date=d then 'today' end,case when appt_date=d+1 then 'tomorrow' end,case when appt_date>=d then 'week' end,
       case when appt_date<d and seen>appt_date and (state is null or state='unreached') then 'late' end,
@@ -127,7 +129,7 @@ begin
 end $$;
 
 -- The main machine sends ALL appointments of the days from..to: what is missing was taken away in JHCIS.
--- p: {pcucode,as_of,from,to,force?,rows:[{ref,pid,date,time?,place?,kind?,status}]}
+-- p: {pcucode,as_of,from,to,force?,rows:[{ref,pid,date,time?,place?,kinds?,status}]}
 create function public.prb_appt_sync_v308(p jsonb) returns jsonb
 language plpgsql security definer set search_path='' as $$
 declare c private.prb_appt_config_v308%rowtype; v_pcu text:=p->>'pcucode'; v_as timestamptz:=(p->>'as_of')::timestamptz; v_from date:=(p->>'from')::date; v_to date:=(p->>'to')::date;
@@ -135,13 +137,13 @@ declare c private.prb_appt_config_v308%rowtype; v_pcu text:=p->>'pcucode'; v_as 
 begin
   select * into c from private.prb_appt_config_v308 for update;
   if not c.enabled then raise exception 'APPT_OFF' using errcode='22023'; end if;
-  if coalesce(v_pcu,'')='' or num_nulls(v_as,v_from,v_to)>0 or jsonb_typeof(p->'rows') is distinct from 'array' or jsonb_array_length(p->'rows')>5000
+  if coalesce(v_pcu,'')='' or num_nulls(v_as,v_from,v_to)>0 or jsonb_typeof(p->'rows') is distinct from 'array' or jsonb_array_length(p->'rows')>20000
     or v_from<v_day-31 or v_to>v_day+62 or v_to<v_from or v_as>now()+interval '5 minutes' then raise exception 'APPT_INPUT' using errcode='22023'; end if;
   if c.as_of is not null and v_as<=c.as_of then raise exception 'APPT_OLDER_THAN_LAST' using errcode='22023'; end if;
-  create temp table if not exists prb_appt_in(ref text,pid bigint,d date,t text,place text,kind text,status text) on commit drop;
+  create temp table if not exists prb_appt_in(ref text,pid bigint,d date,t text,place text,kinds text[],status text) on commit drop;
   truncate pg_temp.prb_appt_in;
-  insert into pg_temp.prb_appt_in select r.ref,r.pid,r.date,nullif(btrim(r.time),''),left(btrim(coalesce(r.place,'')),80),r.kind,r.status
-    from jsonb_to_recordset(p->'rows') r(ref text,pid bigint,date date,"time" text,place text,kind text,status text);
+  insert into pg_temp.prb_appt_in select r.ref,r.pid,r.date,nullif(btrim(r.time),''),left(btrim(coalesce(r.place,'')),80),coalesce(r.kinds,'{}'),r.status
+    from jsonb_to_recordset(p->'rows') r(ref text,pid bigint,date date,"time" text,place text,kinds text[],status text);
   get diagnostics v_sent=row_count;
   if exists(select 1 from pg_temp.prb_appt_in r where r.ref is null or r.pid is null or r.d is null or r.d not between v_from and v_to or r.status is null or r.status not in ('booked','attended','cancelled'))
     or exists(select 1 from pg_temp.prb_appt_in r group by r.ref having count(*)>1) then raise exception 'APPT_INPUT' using errcode='22023'; end if;
@@ -156,9 +158,9 @@ begin
   update private.prb_appts_v308 a set status='cancelled',synced_at=now() where a.source_pcucode=v_pcu and a.status='booked' and a.appt_date between v_from and v_to
     and not exists(select 1 from pg_temp.prb_appt_in r where r.ref=a.ref);
   get diagnostics v_gone=row_count;
-  insert into private.prb_appts_v308 as a(source_pcucode,ref,source_pid,appt_date,appt_time,place,kind,status)
-    select v_pcu,r.ref,r.pid,r.d,r.t,r.place,(select k.code from private.prb_appt_kinds_v308 k where k.code=r.kind),r.status from pg_temp.prb_appt_in r
-  on conflict(source_pcucode,ref) do update set source_pid=excluded.source_pid,appt_date=excluded.appt_date,appt_time=excluded.appt_time,place=excluded.place,kind=excluded.kind,
+  insert into private.prb_appts_v308 as a(source_pcucode,ref,source_pid,appt_date,appt_time,place,kinds,status)
+    select v_pcu,r.ref,r.pid,r.d,r.t,r.place,array(select k.code from private.prb_appt_kinds_v308 k where k.code=any(r.kinds) order by 1),r.status from pg_temp.prb_appt_in r
+  on conflict(source_pcucode,ref) do update set source_pid=excluded.source_pid,appt_date=excluded.appt_date,appt_time=excluded.appt_time,place=excluded.place,kinds=excluded.kinds,
     status=excluded.status,synced_at=now(),
     -- A new date, time or place has to be told again.
     told=case when (a.source_pid,a.appt_date,a.appt_time,a.place) is not distinct from (excluded.source_pid,excluded.appt_date,excluded.appt_time,excluded.place) then a.told end,

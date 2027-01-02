@@ -8,7 +8,7 @@ const mark=(c,i,t)=>el('span',{class:'prb-tag '+c},el('i',{'aria-hidden':'true',
 const past=r=>r.appt_date<today();
 const state=r=>({told:()=>mark('green','✓','แจ้งแล้ว'),change:()=>mark('purple','↻',(past(r)?'ขอนัดใหม่':'ขอเลื่อน')+' · รอเจ้าหน้าที่'),unreached:()=>mark('yellow','?','ติดต่อไม่ได้'),came:()=>mark('green','✓','แจ้งว่ามาแล้ว · รอศูนย์ตรวจ')}[r.state]||(()=>past(r)?mark('yellow','?','ยังไม่พบการมารับบริการ'):mark('orange','●','ยังไม่ได้แจ้ง')))();
 const weekday=d=>new Date(d+'T00:00:00+07:00').toLocaleDateString('th-TH',{weekday:'long',timeZone:'Asia/Bangkok'}).replace('วัน','');
-const when=r=>{const n=daysBetween(today(),r.appt_date),d=`${weekday(r.appt_date)} ${dayText(r.appt_date)}`;return n<0?`เลยนัดมา ${num(-n)} วัน · นัด${d}`:`${n===0?'วันนี้':n===1?'พรุ่งนี้':`อีก ${num(n)} วัน`} · ${d}${r.appt_time?` · ${r.appt_time} น.`:' · ไม่ระบุเวลา'}`;};
+const when=r=>{const n=daysBetween(today(),r.appt_date),d=`${weekday(r.appt_date)} ${dayText(r.appt_date)}`;return n<0?`เลยนัดมา ${num(-n)} วัน · นัด${d}`:`${n===0?'วันนี้':n===1?'พรุ่งนี้':`อีก ${num(n)} วัน`} · ${d}${r.appt_time?` · ${r.appt_time} น.`:''}`;};
 const trouble=e=>/APPT_CHANGED/.test(e?.message)?'วันนัดเปลี่ยนหรือถูกยกเลิกแล้ว กรุณากลับไปเปิดรายการใหม่':/APPT_RESULT/.test(e?.message)?'เลือกผลนี้ไม่ได้ กรุณาตรวจวันที่':troubleText(e);
 
 // The answer buttons. A wrong tap can be put right: "แก้ผล" shows the buttons again.
