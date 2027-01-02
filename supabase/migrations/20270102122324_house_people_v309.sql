@@ -1,7 +1,13 @@
--- Everybody registered in a house is shown; the rule for who is a target does not change. NOT installed. Additive, and small named changes to six functions.
+-- Everybody registered in a house is shown; the rule for who is a target does not change. Additive, and small named changes to six functions.
 -- Cloud already holds the people with JHCIS type 2 and 4, but hides them. They are shown with a grey label. Before somebody books or screens for
 -- one of them, the person in charge confirms that they have lived here for more than 6 months. That opens booking and screening for that one
 -- person and puts them in the officers' existing list "รายการรอตรวจ". Totals and reports change only when the officers put the type right in JHCIS.
+
+-- The texts of the six functions as they are now, kept beside the undo file.
+create table private.prb_backup_v309 as select p.oid::regprocedure::text fn,pg_get_functiondef(p.oid) body,md5(pg_get_functiondef(p.oid)) md5,now() saved_at from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+  where (n.nspname,p.proname) in (('private','health_can_access_person'),('public','screening_plan_for_person_v2023'),('public','start_age_screening_v190'),('public','save_health_ncd_screening'),('private','svc_people_v268'),('public','svc_booking_book_v270'));
+alter table private.prb_backup_v309 enable row level security;
+revoke all on private.prb_backup_v309 from public,anon,authenticated,service_role;
 
 create table private.prb_residents_v309(
   source_pcucode text not null, source_pid bigint not null, house_pcucode text not null, hcode text not null,

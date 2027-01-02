@@ -1,5 +1,5 @@
 import {getSharedSupabase,getSharedProfile,sharedCall,invalidateShared,bindPortalActivation} from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
-import {FLAGS} from './prb-flags-v294.mjs?v=2.0.306';
+import {FLAGS} from './prb-flags-v294.mjs?v=2.0.309';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=v=>Number(v||0).toLocaleString('th-TH');
 const labels={assigned:'บ้านที่ผูกกับฉัน',care:'บ้านดูแล',review:'รอตรวจสอบ',empty:'บ้านว่าง'};

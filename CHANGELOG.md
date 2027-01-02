@@ -1,3 +1,12 @@
+## Cloud v2.0.309 - 2027-01-02
+
+- House page: everybody of the register is listed. A green label "อยู่ในพื้นที่และเป้าหมายบริการ" stands under the targets (type 1 and 3, as before), a grey one "ไม่อยู่ในพื้นที่" under type 2 and 4. 3D pictures show the age group, the label, the warning and the two buttons; the words carry the meaning.
+- People with the grey label are also found in the booking and in the name search of the health page. Booking or screening one of them first shows a warning and asks for "lives here for more than 6 months". Then the work goes on, and the person stands in the officers' list to be put right in JHCIS. Their bookings always wait for an officer.
+- Who is a target, every total and every report are unchanged until the type is changed in JHCIS. Records of type 1 and 3 that JHCIS has closed are only counted, without names. Schools show nobody.
+- A house without targets opens the same page instead of the short notice.
+- Included but switched off, with nothing installed: appointments (`appts:false`).
+- Database: migration `20270102122324`; the earlier texts of six functions are kept in `private.prb_backup_v309`; undo in `supabase/proposed/house-people-v309-rollback.sql`. Also brings in the file of migration `20261230042531`, installed earlier.
+
 ## Cloud v2.0.306 - 2026-12-29
 
 - Screening targets count age on 1 January of the fiscal year, the way HDC does, with JHCIS as the only source of the people: diabetes and blood pressure from 35, the 9 domains from 60. The target no longer grows with birthdays during the year.

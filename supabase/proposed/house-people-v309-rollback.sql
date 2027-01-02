@@ -20,3 +20,4 @@ end $do$;
 drop function public.prb_away_people_v309(uuid,text),public.prb_resident_confirm_v309(text,bigint,boolean),public.prb_resident_undo_v309(text,bigint),public.svc_booking_away_v309(text);
 drop function private.prb_resident_round_v309(integer,text,bigint),private.prb_resident_v309(text,bigint),private.prb_away_v309();
 drop table private.prb_residents_v309;
+-- private.prb_backup_v309 keeps the earlier texts; drop it once the md5 of each function has been compared with it.

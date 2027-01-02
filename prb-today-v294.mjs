@@ -1,7 +1,7 @@
 // First page: what to do today, and the list behind every number.
-import {box,refreshBox} from './prb-appt-v308.mjs?v=2.0.306';
-import {FLAGS,TAGS,add,canManage,client,closeSheets,dayText,dueText,el,esc,fill,hasOwnWork,known,me,nav,num,openSheet,refreshWork,rpc,say,scopeOf,scopeText,share,tag,timeText,troubleText} from './prb-core-v294.mjs?v=2.0.306';
-import {PAGE,countRows,countText,isWatch,loadBucket,loadToday,myHouses,noPoint,repeatIsWholeCommunity} from './prb-work-v294.mjs?v=2.0.306';
+import {box,refreshBox} from './prb-appt-v308.mjs?v=2.0.309';
+import {FLAGS,TAGS,add,canManage,client,closeSheets,dayText,dueText,el,esc,fill,hasOwnWork,known,me,nav,num,openSheet,refreshWork,rpc,say,scopeOf,scopeText,share,tag,timeText,troubleText} from './prb-core-v294.mjs?v=2.0.309';
+import {PAGE,countRows,countText,isWatch,loadBucket,loadToday,myHouses,noPoint,repeatIsWholeCommunity} from './prb-work-v294.mjs?v=2.0.309';
 import {bindPortalActivation,isPortalViewActive} from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 const host=document.getElementById('prb-home');
 const HINT={urgent:'ผลคัดกรองที่ระบบจัดเป็นเร่งด่วนอยู่แล้ว',overdue:'วัดซ้ำที่เลยวันกำหนด',today:'วัดซ้ำที่ครบกำหนดวันนี้',unscreened:'ยังไม่มีผลในรอบนี้'};
@@ -15,7 +15,7 @@ export async function startTask(row,p){
   const child={growth:'growth',child_development:'development'}[row.task_type];
   await open(row.source_pcucode,row.source_pid,row.display_name,null,child?{entry:child,development:child==='development'}:null);return true;
  }
- const {openFollowupCenter}=await import('./screening-followup-center-v2213.mjs?v=2.0.306');
+ const {openFollowupCenter}=await import('./screening-followup-center-v2213.mjs?v=2.0.309');
  await openFollowupCenter(await client(),{...scopeOf(p),ownerPid:scopeOf(p).pid,exact:p.role==='staff'},row.kind==='repeat'?'ncd':row.task_type==='elderly9'?'elderly9':'other');return true;
 }
 // Just after the page opens, the house window may not be listening yet: keep asking for a moment, then say so.
@@ -75,7 +75,7 @@ async function openUnscreened(p){
   const d=await loadToday(p);if(!sheet.open)return;const left=(d.byType||[]).filter(t=>Number(t.due)+Number(t.partial)>0);
   fill(sheet.body,...(left.length?left.map(t=>el('button',{type:'button',class:'prb-pick',onclick:async()=>{
    if(['ncd','elderly9'].includes(t.task_type)){sheet.close();closeSheets();document.documentElement.classList.remove('prb-has-sheet');window.PHCSetHealthIntentV2058?.({filter:t.task_type==='ncd'?'due':'elderly_due'});nav('health');}
-   else{const {openChildList}=await import('./child-list-v239.mjs?v=2.0.306');openChildList(await client(),t.task_type,at.scope,at.pid);}
+   else{const {openChildList}=await import('./child-list-v239.mjs?v=2.0.309');openChildList(await client(),t.task_type,at.scope,at.pid);}
   }},el('b',{text:t.task_label}),el('span',{text:`เหลือ ${num(Number(t.due)+Number(t.partial))} จาก ${num(t.target)} คน ›`}))):[say('empty','คัดกรองครบแล้วในขอบเขตนี้')]));
  }catch(e){if(sheet.open)fill(sheet.body,say('bad',troubleText(e)));}
 }
@@ -92,17 +92,17 @@ export async function openAppointments(){
  const b=document.getElementById('svc-entry');if(b)return b.click();
  openSheet('นัดหมายและจองบริการ').body.append(say('empty','ตอนนี้ยังไม่มีบริการที่เปิดให้บัญชีนี้ เมื่อเจ้าหน้าที่เปิดรอบและให้สิทธิ์ ปุ่มจองจะขึ้นที่หน้าภาพรวม'));
 }
-export async function openMap(){if(FLAGS.phase3&&FLAGS.fieldMap){const m=await import('./prb-map-v294.mjs?v=2.0.306');return m.openFieldMap();}if(nav('communities'))document.dispatchEvent(new Event('phc:open-community-map'));}
+export async function openMap(){if(FLAGS.phase3&&FLAGS.fieldMap){const m=await import('./prb-map-v294.mjs?v=2.0.309');return m.openFieldMap();}if(nav('communities'))document.dispatchEvent(new Event('phc:open-community-map'));}
 
 const TITLE='งานที่ถึงกำหนด';
-export const openResults=async(job,where)=>(await import('./prb-results-v294.mjs?v=2.0.306')).open(typeof job==='string'?job:'',where);
+export const openResults=async(job,where)=>(await import('./prb-results-v294.mjs?v=2.0.309')).open(typeof job==='string'?job:'',where);
 // Pages with nothing to show before the database part is installed have no door until then.
 // Doors to pages that are not in the known menu bar. They stay even while the numbers load or fail.
 function doors(p){
  const go=(t,data,onclick)=>el('button',{type:'button',class:'prb-btn',data,text:t,onclick}),chair=(t,name,open)=>go(t,{chair:name},async()=>(await open()).open());
  const mine=()=>go('ผลคัดกรองบ้านที่ฉันดูแล',{go:'results'},openResults),list=[...(FLAGS.newBar?[]:[go('ติดตาม',{go:'follow'},()=>nav('follow')),go('เมนูเพิ่มเติม',{go:'more'},()=>nav('more'))]),
   ...(p.role==='user'&&FLAGS.serverReady?[mine()]:[]),
-  ...(p.role==='staff'&&FLAGS.phase2?[chair('ภาพรวมสำหรับประธาน','board',()=>import('./prb-board-v294.mjs?v=2.0.306')),FLAGS.serverReady?go('วิเคราะห์ผลคัดกรองชุมชน',{chair:'results'},()=>openResults('','community')):null,FLAGS.serverReady?chair('คุณภาพข้อมูลชุมชนของเรา','quality',()=>import('./prb-quality-v294.mjs?v=2.0.306')):null]:[])];
+  ...(p.role==='staff'&&FLAGS.phase2?[chair('ภาพรวมสำหรับประธาน','board',()=>import('./prb-board-v294.mjs?v=2.0.309')),FLAGS.serverReady?go('วิเคราะห์ผลคัดกรองชุมชน',{chair:'results'},()=>openResults('','community')):null,FLAGS.serverReady?chair('คุณภาพข้อมูลชุมชนของเรา','quality',()=>import('./prb-quality-v294.mjs?v=2.0.309')):null]:[])];
  return list.length?el('nav',{class:'prb-home prb-row prb-doors','aria-label':'เมนูอื่น'},...list):null;
 }
 // The appointment box keeps its place while the rest is drawn again.
@@ -128,7 +128,7 @@ export async function render(force=false){
  const mine=++ticket,p=await me();if(mine!==ticket||!isPortalViewActive('overview'))return;
  if(!p||p.role==='admin'){if(p)refreshBox(p);put(p&&doors(p));shown='';return;}
  const at=scopeOf(p),id=p.user_id+at.scope+at.pid;refreshBox(p);
- if(force){refreshWork();(await import('./prb-core-v294.mjs?v=2.0.306')).invalidateShared('report-snapshot:');}
+ if(force){refreshWork();(await import('./prb-core-v294.mjs?v=2.0.309')).invalidateShared('report-snapshot:');}
  if(shown!==id){put(el('section',{class:'prb-home'},el('h2',{text:TITLE}),say('wait','กำลังรวมงานของคุณ…')),doors(p));shown=id;}
  else host.querySelector('.prb-home:not(.prb-appt)')?.setAttribute('aria-busy','true');
  try{const d=await loadToday(p);if(mine!==ticket)return;draw(p,d);}

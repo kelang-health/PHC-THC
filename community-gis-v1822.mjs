@@ -1,7 +1,7 @@
 import { readMapReference } from './map-reference-cache-v2188.mjs?v=2.0.188';
 import { getSharedSupabase } from './shared-runtime-v2035.mjs?v=2.0.126-log-usage';
 import { captureSmartGps, gpsPointReady, smartGpsProgressText, smartGpsFinalText, gpsPermissionState, showGpsPermissionHelp } from './smart-gps-v2136.mjs?v=2.0.138-gps-permission&p=2178';
-import { loadMapLibrary as ensureLeaflet } from './map-library-v304.mjs?v=2.0.306';
+import { loadMapLibrary as ensureLeaflet } from './map-library-v304.mjs?v=2.0.309';
 const VERSION='2.0.138';
 const DEFAULT_CENTER=[18.2696,99.5071];
 const FALLBACK_BOUNDS=[[18.18,99.41],[18.36,99.60]];

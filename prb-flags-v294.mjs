@@ -14,6 +14,6 @@ export const FLAGS=Object.freeze({
  serverReady:true,
  // Appointments from JHCIS. Stays false until supabase/proposed/appointments-v308.sql is installed and the main machine sends them.
  appts:false,
- // Everybody in the house, with a label. Stays false until supabase/proposed/house-people-v309.sql is installed.
- people:false
+ // Everybody in the house, with a label. The database part was installed on 2 Jan 2027 (migration 20270102122324). false = targets only, as before.
+ people:true
 });
