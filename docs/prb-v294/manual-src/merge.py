@@ -9,7 +9,7 @@ data = json.load(open(os.path.join(here, 'pages.json'), encoding='utf8'))
 w = PdfWriter(clone_from=src)
 part = lambda n: PdfReader(os.path.join(parts, n))
 size = float(w.pages[0].mediabox.width)
-for new, no in zip(part('replace.pdf').pages, data['replace']):
+for new, no in zip(part('replace.pdf').pages, sorted(data['replace'], key=int)):  # build.cjs writes them by number
     assert abs(float(new.mediabox.width) - size) < 1
     tmp = w.add_page(new); old = w.pages[int(no) - 1]
     for k in ('/Contents', '/Resources'): old[NameObject(k)] = tmp.raw_get(k)
