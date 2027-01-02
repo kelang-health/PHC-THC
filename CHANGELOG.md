@@ -1,3 +1,10 @@
+## Cloud v2.0.312 - 2027-01-02
+
+- Survey of vulnerable groups: "ตั้งครรภ์" is one tap. No due date and no officer; what the house tells counts at once. Decided by the project owner.
+- The group is now everybody told to be pregnant, not the third trimester of the PinHouse catalogue. It ends when the house says so, or 294 days after it was told.
+- The group is switched on in production.
+- Database: migration `20270102141250`, four functions replaced, nothing dropped; undo in `supabase/proposed/frail-v312-rollback.sql`.
+
 ## Cloud v2.0.311 - 2027-01-02
 
 - Survey of vulnerable groups: a button "ตั้งครรภ์" for women of 10 to 49 (our own range). The volunteer writes down the due date of the pink book, an officer confirms it, and the server counts weeks 28 to 42; 14 days after the due date she leaves the list by herself.

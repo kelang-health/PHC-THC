@@ -1,7 +1,7 @@
 // Everybody registered in a house is shown, with a label under the name. Who is a target does not change.
 // People JHCIS says live elsewhere (type 2 and 4) are grey. Booking or screening one of them first asks for "has lived here for more than 6 months".
 // The server keeps that answer, opens only that person, and puts them in the officers' list to be put right in JHCIS.
-import {client,FLAGS,add,el,fill,num,rpc,say,troubleText} from './prb-core-v294.mjs?v=2.0.311';
+import {client,FLAGS,add,el,fill,num,rpc,say,troubleText} from './prb-core-v294.mjs?v=2.0.312';
 export const on=FLAGS.people&&FLAGS.serverReady;
 const IN='อยู่ในพื้นที่และเป้าหมายบริการ',OUT='ไม่อยู่ในพื้นที่';
 // Pictures only help the eye; the words beside them say the same.

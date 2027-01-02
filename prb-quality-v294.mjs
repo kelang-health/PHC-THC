@@ -1,7 +1,7 @@
 // Data-quality findings and the officer's checking queue. Findings are questions, not verdicts: nothing is merged, deleted or overwritten.
-import {FLAGS,add,dayText,el,fill,me,num,openSheet,rpc,say,timeText,troubleText} from './prb-core-v294.mjs?v=2.0.311';
-import {openHouse} from './prb-today-v294.mjs?v=2.0.311';
-import {KIND,REVIEW} from './prb-requests-v294.mjs?v=2.0.311';
+import {FLAGS,add,dayText,el,fill,me,num,openSheet,rpc,say,timeText,troubleText} from './prb-core-v294.mjs?v=2.0.312';
+import {openHouse} from './prb-today-v294.mjs?v=2.0.312';
+import {KIND,REVIEW} from './prb-requests-v294.mjs?v=2.0.312';
 const HELP={duplicate_person:'ชื่อและวันเกิดตรงกันมากกว่าหนึ่งรายการ',person_without_house:'ผูกกับบ้านที่ถูกแทนที่หรือยังไม่ยืนยัน',volunteer_mismatch:'บ้านไม่มี อสม. หรือชุมชนไม่ตรงกัน',duplicate_house:'เลขที่ หมู่ และชุมชนเหมือนกัน',missing_birth:'จัดกลุ่มอายุไม่ได้',stale:'ไม่ได้ปรับปรุงพร้อมรอบล่าสุด'};
 export async function open(){
  const p=await me();if(!['admin','staff'].includes(p?.role))return;

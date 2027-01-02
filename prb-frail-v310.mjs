@@ -1,6 +1,6 @@
 // Survey of vulnerable groups, after the groups of PinHouse (Chiang Mai PHO). The server holds the rules; the page only asks and shows.
 // Pregnant counts as told at the house. Bedridden, dialysis and oxygen at home count only after an officer confirmed them. There is no level of urgency: the model has none.
-import {FLAGS,add,dayText,el,fill,keyFor,me,num,openSheet,refreshWork,rpc,say,scopeOf,scopeText,sharedCall,timeText,troubleText} from './prb-core-v294.mjs?v=2.0.311';
+import {FLAGS,add,dayText,el,fill,keyFor,me,num,openSheet,refreshWork,rpc,say,scopeOf,scopeText,sharedCall,timeText,troubleText} from './prb-core-v294.mjs?v=2.0.312';
 export const on=FLAGS.frail&&FLAGS.serverReady;
 const ORDER=['child_under5','elder70','elder60_alone','pregnant_t3','mobility_disab','resp_chronic','bedbound','dialysis','oxygen','cardio_stroke','clip'],STAFF=['bedbound','dialysis','oxygen'],PREG='pregnant_t3',PAGE=30;
 const SHORT={child_under5:'เด็กอายุน้อยกว่า 5 ปี',elder70:'อายุ 70 ปีขึ้นไป',elder60_alone:'60 ปีขึ้นไปที่อยู่ลำพัง',pregnant_t3:'ตั้งครรภ์',mobility_disab:'พิการการเคลื่อนไหว',resp_chronic:'โรคทางเดินหายใจเรื้อรัง',bedbound:'ติดเตียง',dialysis:'ฟอกไต',oxygen:'ใช้ออกซิเจน',cardio_stroke:'โรคหัวใจและหลอดเลือดสมอง'};
@@ -11,7 +11,7 @@ const age=p=>p.age==null?'ไม่มีวันเกิดในระบบ
 const trouble=e=>({FRAIL_UNANSWERED:'ยังมีคำถามที่ไม่ได้ตอบ กรุณาเปิดแบบใหม่แล้วตอบให้ครบ',FRAIL_INPUT:'ข้อมูลคนในบ้านเพิ่งเปลี่ยน กรุณาเปิดแบบใหม่',FRAIL_EMPTY_HOUSE:'ไม่มีคนที่อยู่ในพื้นที่ในบ้านนี้'})[String(e?.message||'').match(/FRAIL_[A-Z_]+/)?.[0]]||troubleText(e).replace('ยังโหลดไม่ได้','ยังไม่ได้บันทึก');
 const args=(at,community)=>({p_scope:at.scope,p_owner_pid:at.pid,p_community:community||null});
 const counts=(p,at,community='')=>sharedCall(keyFor(p,at,'frail-counts:'+community),()=>rpc('prb_frail_counts_v310',args(at,community)),60000);
-const openHouse=async id=>(await import('./prb-today-v294.mjs?v=2.0.311')).openHouse(id);
+const openHouse=async id=>(await import('./prb-today-v294.mjs?v=2.0.312')).openHouse(id);
 
 // ---- one form for one house
 export async function openForm(houseId,{after}={}){
@@ -88,7 +88,7 @@ export async function open(first='list'){
  async function paintMap(mine){
   const canvas=el('div',{class:'prb-map'}),info=el('p',{class:'prb-count',role:'status'}),sel=el('div',{class:'prb-list'}),pick=el('details',{class:'prb-card prb-frail-filter'}),L0=c.groups.filter(g=>g.people!=null);
   fill(body,pick,info,canvas,sel,say('wait','กำลังโหลดแผนที่…'));
-  let rows,L;try{[rows,L]=await Promise.all([rpc('prb_frail_map_v310',args(at,community)),import('./prb-map-v294.mjs?v=2.0.311').then(m=>m.mapLibrary().catch(()=>null))]);}catch(e){if(s.open&&mine===ticket)fill(body,say('bad',troubleText(e),draw));return;}
+  let rows,L;try{[rows,L]=await Promise.all([rpc('prb_frail_map_v310',args(at,community)),import('./prb-map-v294.mjs?v=2.0.312').then(m=>m.mapLibrary().catch(()=>null))]);}catch(e){if(s.open&&mine===ticket)fill(body,say('bad',troubleText(e),draw));return;}
   if(!s.open||mine!==ticket)return;body.querySelector('.prb-state')?.remove();let layer=null;
   // Without keyboard:false the first tap on a pin low on the screen only scrolls the page.
   if(L){map=L.map(canvas,{zoomAnimation:false,preferCanvas:true,keyboard:false}).setView([18.27,99.51],14);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);layer=L.layerGroup().addTo(map);}
